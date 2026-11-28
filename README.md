@@ -1,0 +1,31 @@
+# RIOSFARMA — Controle de Estoque Pulmão
+
+Versão inicial funcional, modular, para execução local. Frontend HTML/CSS/JavaScript; backend Python HTTP + SQLite (alternativa executável sem npm). Não é a implementação integral React/Node/MySQL do prompt e não foi homologada para produção.
+
+## Iniciar no Windows
+1. Instale Python 3.10+ com opção Add Python to PATH. Extraia o ZIP.
+2. Abra a pasta no VS Code e o terminal ou clique duas vezes em `iniciar-windows.bat`.
+3. Opcionalmente, no terminal: `python -m pip install -r requirements.txt` para XLS binário, XLSX e PDF. O relatório XML Spreadsheet original funciona sem instalar bibliotecas extras.
+4. Na primeira execução, informe o usuário administrador e crie uma senha de pelo menos 10 caracteres. Não existe senha padrão. A senha digitada não aparece no terminal.
+5. Abra http://127.0.0.1:8000 no navegador, entre com o usuário e senha e importe o arquivo original `Relatorio Pulmao.xls` (não incluído no ZIP). Selecione relatório completo e confirme.
+6. Na página Endereços fixos, importe o JSON privado entregue separadamente depois de conferir os códigos nas duas fotos. A capacidade física deve ser cadastrada em Cadastro de endereços.
+
+Para parar, Ctrl+C no terminal. Para recuperar a senha do administrador, com o servidor parado execute `python backend/server.py --reset-admin`. Outros usuários podem solicitar redefinição ao administrador. O servidor grava os dados em `private/estoque.sqlite3`. Não envie essa pasta ao GitHub.
+
+## O que funciona
+Login, hash PBKDF2, sessões, perfis, redefinição administrativa, importação com prévia, snapshots completos/parciais, mapa, filtros, endereços fixos, capacidade e bloqueio, alertas de controlados/validade/altura/abastecimento, sugestões condicionadas a destino confirmado, tarefas, contagem e divergências, CSV/impressão PDF, histórico, auditoria, backup manual, modo escuro e interface responsiva.
+
+## Limitações
+PDF: extração de tabelas de texto é experimental e depende do layout, sem OCR integrado. Arquivos com erros/avisos são bloqueados; use Excel como alternativa. XLS binário necessita xlrd; dependências opcionais não foram todas testadas. Não há recuperação por e-mail, QR Code/leitura por câmera, confirmação automática pelo ERP, exportação XLSX nativa, backup programado ou integração ERP. Confirmação de tarefa é manual, após conferência do ERP. O limite e exclusividade dos controlados são configuráveis; outras regras são definidas em backend/rules.py. Não há previsão de consumo nem otimização de rota avançada. O servidor HTTP da biblioteca padrão é adequado a testes locais, não produção direta; precisa de infraestrutura segura, revisão de segurança e homologação antes do uso empresarial. SQLite é suficiente para protótipo, mas a migração para MySQL e React/Node deve ser planejada se exigida pela empresa.
+
+## GitHub Pages
+O workflow manual publica somente `frontend/`. Nunca envie os relatórios, JSON de endereços fixos, banco ou backups ao GitHub. Use repositório privado, obtenha autorização da empresa e revise `.gitignore`. Em Settings > Pages selecione GitHub Actions. Execute o workflow manual apenas após revisão. No login do GitHub Pages, informe a URL HTTPS do servidor backend autorizado. Configure `FRONTEND_ORIGIN=https://SEU-USUARIO.github.io` no backend. GitHub Pages não executa Python nem banco de dados. Use um servidor de aplicação apropriado, HTTPS e controle de rede; não exponha diretamente a porta 8000 à internet. Nenhuma publicação foi feita.
+
+## Backup
+Configurações > Criar backup agora. Para restaurar integralmente, pare o servidor, preserve a cópia atual da pasta private, substitua `private/estoque.sqlite3` por um backup íntegro e remova arquivos WAL/SHM antigos somente após garantir o desligamento. Reinicie. Para restaurar apenas estoque, use Histórico de importações.
+
+## Testes
+`python -m unittest discover -s tests`.
+
+## GitHub + Netlify (alternativa ao GitHub Pages)
+O arquivo `netlify.toml` publica exclusivamente `frontend/`, sem comando de build. Não é necessário ativar GitHub Pages. Consulte `docs/publicacao-netlify.md` para os passos. O backend Python e o banco SQLite não rodam nessa publicação estática. Não use dados reais antes da autorização e homologação de segurança da empresa.
