@@ -1,3 +1,22 @@
+# RIOSFARMA — versão local V4 para computador
+
+A versão atual para uso individual no computador está em [frontend/index.html](frontend/index.html). Baixe o arquivo pelo botão **Download raw file** e abra no Chrome ou Edge. Não precisa de Python, Docker ou MySQL.
+
+- [Instruções, migração e limitações](docs/LEIA-ME_RIOSFARMA_V4.txt)
+- [Resultados dos 36 testes](docs/RESULTADOS_TESTES_V4.txt)
+
+Faça backup na versão anterior antes de atualizar. Se os dados não aparecerem, restaure o JSON privado pela tela inicial ou por Configurações. Contas existentes migram para Empilhador, preservando senhas. O banco continua no navegador, não no HTML.
+
+Esta cópia pública não inclui o cadastro interno inicial dos endereços fixos. Restaure seu backup ou importe a lista revisada. Nunca envie relatórios reais, cadastros privados, senhas, bancos ou backups ao repositório.
+
+A V4 inclui contador de vazios, prioridade para sequência 1 em altura 05/06, tabelas ordenáveis, mapa com rua central, revisão de importação de fixos, localização do produto esperado somente sequência 1, validade até três meses e perfil único Empilhador. PDF e imagens exigem transcrição/revisão manual, sem OCR automático. A identificação de vazios depende da cobertura do relatório e dos endereços confirmados.
+
+O arquivo `frontend/index.html` agora contém a V4 independente para computador, com armazenamento local no navegador. O backend e os arquivos auxiliares anteriores permanecem no repositório, mas esta interface não usa o banco do servidor. Backups SQLite da versão com servidor não são compatíveis com a restauração JSON local. A atualização do repositório não solicita uma publicação do site.
+
+---
+
+## Documentação da versão anterior com servidor
+
 # RIOSFARMA — Controle de Estoque Pulmão
 
 Versão inicial funcional, modular, para execução local. Frontend HTML/CSS/JavaScript; backend Python HTTP + SQLite (alternativa executável sem npm). Não é a implementação integral React/Node/MySQL do prompt e não foi homologada para produção.
