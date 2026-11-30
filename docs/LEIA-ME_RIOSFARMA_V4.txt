@@ -1,7 +1,5 @@
 RIOSFARMA — ESTOQUE PULMÃO V4 LOCAL
-Arquivo no repositório: frontend/index.html
-Esta interface é independente e não usa o backend/SQLite da versão anterior com servidor.
-Atualização da versão V3, somente para computador. Distribuição pelo GitHub; o envio desta atualização não solicita publicação do site.
+Atualização da versão V3, somente para computador. Distribuição pelo GitHub; este envio não solicita publicação do site.
 
 COMO ABRIR E MANTER OS DADOS
 1. No sistema antigo, abra Configurações e baixe um backup JSON.
@@ -51,14 +49,14 @@ Clique em Revisar alterações, confira o código atual e o novo código, marque
 LIMITAÇÕES DE OCR
 Não há reconhecimento automático de texto em imagens ou PDFs nesta versão offline. É necessário transcrever os endereços e códigos, ou colar texto obtido por outra ferramenta, e revisá-los antes de aplicar. Fotos desfocadas, cortes, caracteres parecidos e códigos com zeros à esquerda exigem atenção. O sistema não tenta adivinhar códigos nem associar produtos pela descrição. Esse novo importador é para cadastro de endereços fixos; a importação do relatório de estoque mantém os formatos da V3.
 
-LIMITAÇÕES DA IDENTIFICAÇÃO DE VAZIOS
-- Endereço sem registro só é considerado vazio se estiver na base confirmada e a cobertura do estoque for completa.
-- Em relatório parcial, ausência de registro significa “Sem informação”, não vazio. Saldo explicitamente igual a zero também permite identificar vazio.
-- A contagem depende de o relatório completo realmente representar todo o estoque. Ela reflete o relatório importado, não uma leitura física em tempo real.
-- Se o cadastro físico estiver incompleto, endereços ainda desconhecidos não serão contados nem inventados no mapa.
-- Endereços bloqueados podem estar vazios e entram na contagem, mas não são sugeridos como destino.
-- Restaurações antigas que não guardaram a cobertura do relatório são tratadas conservadoramente: sem inferir saldo zero para endereços ausentes.
-- Uma importação parcial mantém os demais saldos anteriores, conforme a regra da V3. Confirme a situação física antes de movimentar produtos.
+REGRAS ATUAIS DE VAZIOS E ALTURAS
+- Cada posição conhecida possui alturas 00 a 06. Ruas e posições nunca informadas não são inventadas.
+- Cada novo relatório substitui o estoque atual. Todo endereço conhecido sem produto fica vazio, mesmo se o arquivo enviado não incluir todo o estoque físico. Confira se o arquivo representa o estoque que deseja consultar.
+- Antes do primeiro relatório, o sistema não afirma que os endereços estão vazios.
+- O histórico anterior é preservado para consulta/restauração. Saldos de importações parciais antigas já mescladas não podem ser reconstruídos; envie um relatório novo para aplicar integralmente a nova regra.
+- Capacidade e bloqueios existentes são preservados. Alturas acrescentadas começam com capacidade não informada, e não recebem sugestões automáticas sem capacidade suficiente.
+- Produtos com sequência 3 ou maior nas alturas 00 a 04 são irregulares, inclusive em endereço fixo. As alturas permitidas são 05 e 06.
+- As consultas Fora do endereço e Sequência 3+ irregular possuem pesquisa, ordenação e exportação CSV. Fora do endereço considera código incorreto no fixo, local bloqueado, controlado fora da área permitida e sequência 1 em 05/06 quando não for seu fixo.
 
 TESTES
 Testes executados em Chrome, com perfil isolado e dados fictícios, sem acessar o banco real do usuário. Incluem migração de usuários, preservação de credenciais e vínculos, regras de estoque, validade, ordenação entre páginas, menu lateral, mapa, importações com revisão e backup/restauração. Dashboard e mapa também foram conferidos visualmente. Consulte RESULTADOS_TESTES.txt para os resultados.
