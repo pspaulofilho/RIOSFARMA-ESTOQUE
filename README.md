@@ -1,5 +1,10 @@
 # RIOSFARMA — versão local V4 para computador
 
+## Acesso e aparência atualizados
+
+A tela usa o acesso padrão **Rios**, com a senha definida pelo proprietário, sem opção de cadastrar novos usuários. Dados e contas anteriores são preservados. Em **Configurações > Aparência**, escolha RIOSFARMA, Escuro ou Corporativo acessível. A preferência é salva; animações discretas respeitam movimento reduzido. Veja [instruções de acesso e temas](docs/ACESSO_TEMAS.txt) e [testes](docs/TESTES_APARENCIA_ACESSO.txt).
+
+
 A versão atual para uso individual no computador está em [frontend/index.html](frontend/index.html). Baixe o arquivo pelo botão **Download raw file** e abra no Chrome ou Edge. Não precisa de Python, Docker ou MySQL.
 
 - [Instruções, migração e limitações](docs/LEIA-ME_RIOSFARMA_V4.txt)
