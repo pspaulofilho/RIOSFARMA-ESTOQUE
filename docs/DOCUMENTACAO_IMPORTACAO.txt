@@ -17,7 +17,7 @@ REVISÃO
 4. Clique em Validar relatório. Corrija todos os erros e registros duplicados.
 5. Marque que conferiu os dados e clique em Aplicar relatório ao estoque.
 
-Campos obrigatórios: endereço, código, produto, sequência, validade e estoque. Lote, fornecedor, classificação e grupo são preservados quando presentes; confira o grupo para que a regra de controlados possa ser aplicada corretamente. Código deve ser numérico; se tiver zeros à esquerda, guarde como texto no Excel ou use uma máscara numérica de zeros. Datas: DD/MM/AAAA ou AAAA-MM-DD. Quantidades aceitam decimal brasileiro com vírgula ou decimal com ponto, sem separador de milhares em inglês.
+Campos obrigatórios: endereço, código, produto, sequência, validade e estoque. Lote também é obrigatório. Fornecedor, classificação e grupo são preservados quando presentes; confira o grupo para que a regra de controlados possa ser aplicada corretamente. Código deve ser numérico; se tiver zeros à esquerda, guarde como texto no Excel ou use uma máscara numérica de zeros. Datas: DD/MM/AAAA ou AAAA-MM-DD. Quantidades aceitam decimal brasileiro com vírgula ou decimal com ponto, sem separador de milhares em inglês.
 
 LIMITE E EXCEÇÕES
 - Arquivos protegidos por senha, criptografados, corrompidos ou incompatíveis precisam ser desbloqueados ou convertidos no programa de origem.
@@ -35,3 +35,6 @@ Licença Apache 2.0: consulte SheetJS-LICENSE.txt. O texto da licença também e
 
 VALIDAÇÃO
 33 verificações de importação aprovadas com arquivos fictícios, incluindo formatos, seleção de abas, preservação de códigos, revisão obrigatória, erro de data, duplicatas, transcrição manual e operação offline. As fixtures XLTX/XLTM/XLT verificam leitura do conteúdo de planilha sob essas extensões; variantes de modelos reais devem ser conferidas na prévia. Também passaram os 17 testes de alturas, vazios e irregularidades.
+
+SEQUÊNCIA INFORMADA NO RELATÓRIO
+A coluna Sequência (ou Seq) é obrigatória e deve conter um inteiro positivo. O valor informado é preservado, inclusive quando não segue a ordem de validade ou quantidade. Não há cálculo nem renumeração automática. Campos ausentes ou inválidos bloqueiam a aplicação até revisão. As regras de altura e prioridade usam essa sequência. Estoque já salvo só muda após aplicação de um novo relatório.
