@@ -1,3 +1,26 @@
+# RIOSFARMA — versão HTML atual
+
+A versão atual está em [frontend/index.html](frontend/index.html), independente do servidor Python. Dados e contas ficam no navegador; use backup JSON para transferência.
+
+## Regras e recursos vigentes
+
+- Login RiosFarma, campo de usuário vazio e editável; senha existente preservada.
+- Sem classificação de estoque baixo. Dashboard separa total de vazios, vazios de controlados (Rua 03, lado ímpar, alturas 03–06) e outros vazios. Somente posições conhecidas são consideradas.
+- Sequência vem da planilha. Sequência 3 permitida em 04–06; sequências 4+ em 05–06. Sequência 1 em 05/06 tem prioridade máxima.
+- Relatórios Delage e Avaliador reconhecidos. No Avaliador, importa Base de Dados com classificação PULMAO; abas de resumo e outras áreas não são somadas. Aplicação substitui estoque anterior e recalcula indicadores, preservando histórico.
+- Linhas inválidas podem ser desconsideradas após confirmação explícita; descarte registrado no histórico. Relatórios sem válidos e duplicatas impeditivas continuam bloqueados.
+- Endereços fixos: COD é código, DESCRIÇÃO é nome, END é flowrack, END FIXO é pulmão. Os quatro campos são revisados e preservados; flowrack não vira endereço de pulmão.
+- Aba Lotes em vários endereços e indicador no dashboard: agrupa código, lote e validade iguais com saldo positivo em locais distintos; mostra quantidades por endereço, pesquisa e CSV.
+- PDF/imagens exigem revisão/transcrição manual; sem OCR automático.
+
+Testes locais validaram importação dos modelos, substituição do estoque, atualização de alertas e os quatro campos dos vínculos fixos. Nenhum relatório real ou cadastro privado está incluído no repositório.
+
+## Arquivos históricos
+
+Backend, database, tests e arquivos auxiliares de frontend pertencem à versão anterior com servidor. Os documentos antigos abaixo podem citar regras substituídas; prevalece a descrição vigente acima.
+
+<details><summary>Documentação anterior preservada</summary>
+
 # RIOSFARMA — versão local V4 para computador
 
 ## Acesso e aparência atualizados
@@ -53,3 +76,6 @@ Configurações > Criar backup agora. Para restaurar integralmente, pare o servi
 
 ## GitHub + Netlify (alternativa ao GitHub Pages)
 O arquivo `netlify.toml` publica exclusivamente `frontend/`, sem comando de build. Não é necessário ativar GitHub Pages. Consulte `docs/publicacao-netlify.md` para os passos. O backend Python e o banco SQLite não rodam nessa publicação estática. Não use dados reais antes da autorização e homologação de segurança da empresa.
+
+
+</details>
