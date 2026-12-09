@@ -1,0 +1,14 @@
+/* RIOSFARMA — Impressão / salvar em PDF. */
+#print-area { display: none; }
+@media print {
+  body.printing > *:not(#print-area) { display: none !important; }
+  body.printing #print-area { display: block; color: #000; background: #fff; font-size: 10pt; }
+  body.printing { overflow: visible !important; background: #fff; }
+  .print-head { border-bottom: 3px solid #f7821b; margin-bottom: 8pt; padding-bottom: 4pt; }
+  .print-head h1 { color: #0b3b94; font-size: 14pt; margin: 2pt 0; }
+  .print-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .print-table th, .print-table td { border: 1px solid #999; padding: 2pt 3pt; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
+  .print-table th { background: #e9efff; }
+  .print-table tr { page-break-inside: avoid; }
+  @page { margin: 12mm; }
+}
