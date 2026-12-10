@@ -8,16 +8,16 @@
 
   /* ---------------- Relatórios ---------------- */
   const REPORTS = [
-    { key: 'produtos', label: 'Produtos (saldo positivo)', rows: (an) => an.recordsPositive, cols: [C.endereco, C.codigo, C.descricao, C.fornecedor, C.lote, C.validade, C.sequencia, C.estoque] },
+    { key: 'produtos', label: 'Produtos', rows: (an) => an.recordsPositive, cols: [C.endereco, C.codigo, C.descricao, C.fornecedor, C.lote, C.validade, C.sequencia, C.estoque] },
     { key: 'vazios', label: 'Endereços vazios', rows: (an) => an.empties, cols: [C.endereco, { key: 'categoria', label: 'Categoria', get: (r) => RF.analysis.CATEGORY_LABEL[r.categoria] }], seq: false },
     { key: 'fora', label: 'Fora do endereço correto', rows: (an) => an.outOfPlace, cols: [{ key: 'tipo', label: 'Irregularidade' }, C.endereco, C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque, { key: 'detalhe', label: 'Detalhe' }] },
     { key: 'fixos', label: 'Produto incorreto no fixo (com localizações em sequência 1)', rows: (an) => an.fixedWrong, cols: [C.endereco, { key: 'codigo', label: 'Esperado' }, { key: 'descricao', label: 'Descrição esperada' }, { key: 'presente', label: 'Esperado presente?', get: (r) => (r.esperadoPresente ? 'Sim' : 'Não') }, { key: 'encontrado', label: 'Encontrado(s)', get: (r) => r.outros.map((o) => `${o.codigo} (${o.quantidade})`).join(' | ') }, { key: 'seq1', label: 'Esperado em seq. 1', get: (r) => r.localizacoesSeq1.map((l) => `${l.endereco}: ${l.quantidade}`).join(' | ') || 'não encontrado' }], seq: false },
-    { key: 'sequencia', label: 'Sequência 4+ irregular', rows: (an) => an.seqIrregular, cols: [C.endereco, C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque] },
-    { key: 'lotes', label: 'Lotes em vários endereços', rows: (an) => an.multiLots, cols: [C.codigo, C.descricao, C.lote, C.validade, { key: 'enderecos', label: 'Endereços', get: (r) => r.enderecos.map((x) => `${x.endereco}: ${x.quantidade}`).join(' | ') }, { key: 'total', label: 'Total', type: 'num' }], rua: false, seq: false },
+    { key: 'fixosvazios', label: 'Endereços fixos vazios (onde pegar o produto em sequência 1)', rows: (an) => an.fixedEmpty, cols: [C.endereco, { key: 'codigo', label: 'Produto' }, { key: 'descricao', label: 'Descrição' }, { key: 'origem', label: 'Pegar em (seq. 1)', get: (r) => (r.origemSugerida ? `${r.origemSugerida.endereco}: ${r.origemSugerida.quantidade}` : 'não encontrado em seq. 1') }, { key: 'seq1', label: 'Todos os locais em seq. 1', get: (r) => r.localizacoesSeq1.map((l) => `${l.endereco}: ${l.quantidade}`).join(' | ') || '—' }], seq: false },
+    { key: 'sequencia', label: 'Sequência 5+ em altura irregular', rows: (an) => an.seqIrregular, cols: [C.endereco, C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque] },
+    { key: 'lotes', label: 'Lotes em vários endereços (mesmo lote, validade e sequência)', rows: (an) => an.multiLots, cols: [C.codigo, C.descricao, C.lote, C.validade, C.sequencia, { key: 'fixo', label: 'Endereço fixo', get: (r) => (r.temFixo ? r.enderecosFixos.join(' | ') : '') }, { key: 'enderecos', label: 'Endereços', get: (r) => r.enderecos.map((x) => `${x.endereco}: ${x.quantidade}`).join(' | ') }, { key: 'total', label: 'Total', type: 'num' }], rua: false },
     { key: 'validades', label: 'Validades (vencidos e até 14 meses)', rows: (an) => an.validity, cols: [{ key: 'situacao', label: 'Situação' }, C.validade, { key: 'dias', label: 'Dias', type: 'num' }, C.codigo, C.descricao, C.lote, C.endereco, C.sequencia, C.estoque] },
     { key: 'controlados', label: 'Controlados fora da área', rows: (an) => an.controlledOutside, cols: [C.endereco, C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque] },
     { key: 'sugestoes', label: 'Sugestões de organização', rows: (an) => an.suggestions, cols: [{ key: 'tipo', label: 'Tipo' }, C.codigo, C.descricao, C.sequencia, C.estoque, { key: 'origem', label: 'Origem' }, { key: 'destino', label: 'Destino', get: (r) => r.destino || '—' }, { key: 'observacao', label: 'Observação' }] },
-    { key: 'conferencia', label: 'Conferência: saldo em altura inexistente', rows: (an) => an.invalidHeightPositive, cols: [{ key: 'endereco', label: 'Endereço' }, C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque] },
   ];
 
   RF.router.register('relatorios', {
@@ -51,7 +51,7 @@
         </section>
         <section class="panel">
           <h2>Backup completo</h2>
-          <p>Gera um arquivo JSON com estoque atual, histórico (com cópias restauráveis), cadastro fixo, base física de endereços, bloqueios, produtos controlados, contas (somente hash das senhas) e preferências. Use-o para transferir os dados para outro computador ou navegador.</p>
+          <p>Gera um arquivo JSON com estoque atual, histórico (com cópias restauráveis), cadastro fixo, produtos controlados, contas (somente hash das senhas) e preferências. Use-o para transferir os dados para outro computador ou navegador.</p>
           <p class="small warn-text">⚠ O backup contém dados da empresa e os hashes das senhas: guarde-o em local seguro e não o publique em repositórios.</p>
           <button class="btn primary" id="bk-make">⬇ Baixar backup completo</button>
         </section>
@@ -66,9 +66,8 @@
           <p class="small">Os dados ficam no IndexedDB deste navegador, nesta origem (${esc(location.protocol === 'file:' ? 'arquivo local' : location.origin)}), banco “${esc(RF.db.name)}”. Não há sincronização entre computadores, navegadores ou cópias do arquivo: use o backup para transferir. Limpar os dados de navegação apaga estas informações.</p>
           <dl class="facts small">
             <dt>Registros no estoque atual</dt><dd>${U.fmtNum(st.stock.length)}</dd>
-            <dt>Posições físicas conhecidas</dt><dd>${U.fmtNum(new Set([...st.positions, ...RF.physical.specialPositions()]).size)}</dd>
+            <dt>Endereços no mapa do pulmão</dt><dd>${U.fmtNum(RF.physical.allAddresses().length)}</dd>
             <dt>Vínculos fixos</dt><dd>${U.fmtNum(Object.keys(st.fixed).length)}</dd>
-            <dt>Endereços bloqueados</dt><dd>${U.fmtNum(Object.keys(st.blocked).length)}</dd>
             <dt>Produtos controlados cadastrados</dt><dd>${U.fmtNum(Object.keys(st.controlledCodes).length)}</dd>
             ${st.migration ? `<dt>Migração</dt><dd>Dados importados do sistema anterior em ${esc(U.fmtDateTime(st.migration.at))} (o banco antigo foi mantido intacto).</dd>` : ''}
           </dl>

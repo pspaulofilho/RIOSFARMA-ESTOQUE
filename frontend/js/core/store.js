@@ -117,13 +117,6 @@
     changed();
   }
 
-  const setBlocked = (addr, value) => {
-    const b = { ...state.blocked };
-    if (value) b[addr] = true;
-    else delete b[addr];
-    return saveKv('blocked', b);
-  };
-
   const saveControlled = (codes) => saveKv('controlledCodes', codes);
   const saveUsers = (users) => saveKv('users', users);
   const saveSettings = (s) => saveKv('settings', { ...state.settings, ...s });
@@ -184,7 +177,7 @@
   }
 
   RF.store = {
-    state, load, analysis, applyImport, listImports, restoreImport, saveFixed, setBlocked, saveControlled, saveUsers, saveSettings,
+    state, load, analysis, applyImport, listImports, restoreImport, saveFixed, saveControlled, saveUsers, saveSettings,
     buildBackup, inspectBackup, restoreBackup, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

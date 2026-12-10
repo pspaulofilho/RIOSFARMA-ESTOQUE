@@ -20,7 +20,7 @@
       const v = (n) => (h ? U.fmtNum(n) : '—');
       const venc = an.validity.filter((x) => x.situacao === 'Vencido').length;
       el.innerHTML = `
-        ${RF.layout.heading('Dashboard', 'Visão geral do pulmão calculada sobre o último relatório aplicado e a base física conhecida (Rua 07 e alturas inexistentes não participam).')}
+        ${RF.layout.heading('Dashboard', 'Visão geral do pulmão calculada sobre o último relatório aplicado e o mapa do pulmão (Rua 07 não participa).')}
         ${RF.layout.noImportNotice()}
         <section class="kpis" aria-label="Indicadores">
           ${card('Unidades no pulmão', v(an.units), 'produtos', null, 'blue', '📦')}
@@ -30,12 +30,11 @@
           ${card('Endereços vazios (demais)', v(an.emptyCounts.outros), 'vazios', { cat: 'outros' }, 'green', '□')}
           ${card('Endereços fixos vazios', v(an.emptyCounts.fixos), 'vazios', { cat: 'fixos' }, 'orange', '★')}
           ${card('Produtos fora do endereço correto', v(an.outOfPlace.length), 'fora', null, an.outOfPlace.length ? 'red' : '', '↪', 'registros')}
-          ${card('Sequência 4+ em altura irregular', v(an.seqIrregular.length), 'sequencia', null, an.seqIrregular.length ? 'red' : '', '⚠', 'alturas 00–04')}
-          ${card('Fixos sem produto correto', v(an.fixedWithoutCorrect.length), 'fixos', null, an.fixedWithoutCorrect.length ? 'orange' : '', '★', h ? `${an.fixedWrong.length} com produto incorreto` : '')}
+          ${card('Sequência 5+ em altura irregular', v(an.seqIrregular.length), 'sequencia', null, an.seqIrregular.length ? 'red' : '', '⚠', 'altura 04 ou abaixo')}
+          ${card('Fixos sem produto correto', v(an.fixedWithoutCorrect.length), 'fixos', null, an.fixedWithoutCorrect.length ? 'orange' : '', '★', h ? `${an.fixedEmpty.length} vazio(s) · ${an.fixedWrong.length} com produto incorreto` : '')}
           ${card('Controlados irregulares', v(an.controlledOutside.length), 'controlados', { ver: 'fora' }, an.controlledOutside.length ? 'red' : '', '🔒', 'fora da área permitida')}
           ${card('Alertas de validade', v(an.validity.length), 'validades', null, an.validity.length ? 'orange' : '', '⏳', h ? `${U.fmtNum(venc)} vencido(s) · até 14 meses` : '')}
-          ${card('Lotes em vários endereços', v(an.multiLots.length), 'lotes', null, '', '🧩', 'produto/lote/validade')}
-          ${card('Conferência: alturas inexistentes', v(an.invalidHeightPositive.length), 'alertas', { sec: 'conferencia' }, an.invalidHeightPositive.length ? 'red' : '', '⛔', 'registros com saldo')}
+          ${card('Lotes em vários endereços', v(an.multiLots.length), 'lotes', null, '', '🧩', 'mesmo lote, validade e sequência')}
         </section>
         <section class="panel-grid">
           <div class="panel">

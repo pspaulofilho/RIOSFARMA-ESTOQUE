@@ -1,4 +1,4 @@
-/* RIOSFARMA — Produtos: todos os registros operacionais do último relatório (Rua 07 e alturas inexistentes excluídas). */
+/* RIOSFARMA — Produtos: todos os registros operacionais do último relatório (Rua 07 excluída). */
 (function (g) {
   'use strict';
   const RF = (g.RF = g.RF || {});
@@ -25,20 +25,20 @@
         flagsCache.set(r, f);
         return f;
       };
-      const FLAG = { 'fixo-ok': ['★ Fixo', 'orange'], 'fixo-errado': ['⚠ Fixo incorreto', 'red'], controlado: ['🔒 Controlado', 'purple'], seq: ['⚠ Seq. 4+ baixa', 'red'], zero: ['Saldo zero', 'gray'] };
+      const FLAG = { 'fixo-ok': ['★ Fixo', 'orange'], 'fixo-errado': ['⚠ Fixo incorreto', 'red'], controlado: ['🔒 Controlado', 'purple'], seq: ['⚠ Seq. 5+ baixa', 'red'], zero: ['Saldo zero', 'gray'] };
       let incluirZero = params.zero === '1';
       el.innerHTML = `
         ${RF.layout.heading('Produtos', 'Consulta de produtos, códigos, lotes, validades, sequências, quantidades e endereços do último relatório.')}
         ${RF.layout.noImportNotice()}
         ${addr ? `<div class="chip-bar"><span class="chip">Endereço exato: <strong>${esc(addr)}</strong></span><a class="btn secondary sm" href="#/produtos">✕ Mostrar todos os produtos</a></div>` : ''}
         <div id="t"></div>
-        <p class="small muted">${U.fmtNum(an.invalidHeightPositive.length)} registro(s) em altura inexistente estão em <a href="#/alertas?sec=conferencia">Conferência</a>. ${U.fmtNum(an.rua07.length)} registro(s) da Rua 07 ficam fora das consultas.</p>`;
+        <p class="small muted">${U.fmtNum(an.rua07.length)} registro(s) da Rua 07 ficam fora das consultas.</p>`;
       bindAddrLinks(el);
       RF.ui.table(el.querySelector('#t'), {
         id: 'produtos', title: addr ? `Produtos do endereço ${addr}` : 'Produtos', rows: an.records,
         reset: !!addr, sort: 'endereco',
         extraFilter: (r) => (addr ? r.endereco === addr : incluirZero || Number(r.estoque) > 0),
-        extraDescribe: () => (addr ? `endereço ${addr}` : incluirZero ? 'incluindo linhas com saldo zero' : 'somente saldo positivo'),
+        extraDescribe: () => (addr ? `endereço ${addr}` : incluirZero ? 'incluindo linhas com saldo zero' : ''),
         extraFilters: addr ? null : (box, apply) => {
           box.innerHTML = `<label class="check"><input type="checkbox" ${incluirZero ? 'checked' : ''}> Incluir linhas com saldo zero</label>`;
           box.querySelector('input').onchange = (e) => { incluirZero = e.target.checked; apply(); };

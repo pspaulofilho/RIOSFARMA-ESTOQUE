@@ -1,4 +1,4 @@
-/* RIOSFARMA — Validades: vencidos e a vencer em até 14 meses de calendário (somente saldo positivo). */
+/* RIOSFARMA — Validades: vencidos e a vencer em até 14 meses de calendário . */
 (function (g) {
   'use strict';
   const RF = (g.RF = g.RF || {});

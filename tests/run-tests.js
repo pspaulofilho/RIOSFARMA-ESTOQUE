@@ -61,11 +61,32 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     assert(!an.empties.some((a) => a.endereco === '01.50.00'), '01.50.00 apareceu como vaga');
     assert(an.empties.some((a) => a.endereco === '01.50.04'), '01.50.04 deveria ser vaga');
   });
-  await test('06b. Saldo em altura inexistente vira divergência (não ocupação)', () => {
-    const an = A.analyze(baseState([rec('01.50.02', 9, 30, 1)]));
-    eq(an.invalidHeightPositive.length, 1, 'divergência');
-    assert(!an.addrIndex.has('01.50.02'), 'altura inexistente como endereço');
+  await test('06b. Saldo fora do mapa do pulmão é guardado, mas não conta como ocupação', () => {
+    const an = A.analyze(baseState([rec('01.50.02', 9, 30, 1), rec('01.03.00', 8, 5, 1), rec('03.40.01', 7, 5, 1)]));
+    eq(an.outsideMap.length, 3, 'guardados fora do mapa');
+    assert(!an.addrIndex.has('01.50.02') && !an.addrIndex.has('01.03.00') && !an.addrIndex.has('03.40.01'), 'não viram endereços');
     eq(an.units, 0, 'não conta unidades');
+  });
+  await test('06c. Mapa do pulmão pelo início e fim de cada rua', () => {
+    const ex = (a) => P.isOperational(a);
+    // Rua 01: 01.01.01 … 01.51.01 e 01.02.01 … 01.52.04 (sem altura 00)
+    assert(ex('01.01.01') && ex('01.02.01') && ex('01.51.01') && ex('01.52.04') && !ex('01.01.00') && !ex('01.53.01') && !ex('01.54.04'), 'rua 01');
+    // Rua 02: 02.01.00 … 02.51.04 e 02.02.00 … 02.52.04
+    assert(ex('02.01.00') && ex('02.02.00') && ex('02.48.00') && ex('02.51.04') && ex('02.52.04') && !ex('02.51.03') && !ex('02.53.04'), 'rua 02');
+    // Rua 03: ímpar até 51, par até 38
+    assert(ex('03.01.00') && ex('03.02.00') && ex('03.51.04') && ex('03.38.00') && !ex('03.40.00') && !ex('03.53.04'), 'rua 03');
+    // Rua 04: ímpar até 37, par até 40
+    assert(ex('04.01.00') && ex('04.37.00') && ex('04.40.00') && !ex('04.39.00') && !ex('04.42.00'), 'rua 04');
+    // Ruas 05 e 06: começam na altura 01; ímpar até 39, par até 40
+    for (const r of ['05', '06']) assert(ex(`${r}.01.01`) && ex(`${r}.39.01`) && ex(`${r}.40.01`) && !ex(`${r}.01.00`) && !ex(`${r}.41.01`) && !ex(`${r}.42.01`), 'rua ' + r);
+    // Posições que começam em 04 continuam valendo
+    assert(!ex('05.21.03') && ex('05.21.04') && !ex('06.23.01') && ex('06.22.01'), 'exceções 04–06');
+    const all = P.allAddresses();
+    eq(new Set(all).size, all.length, 'sem repetição');
+    assert(!all.some((a) => a.startsWith('07.')), 'sem rua 07');
+    const an = A.analyze(baseState([rec('02.01.00', 1, 5, 1)]));
+    eq(an.addresses.length, all.length, 'todos os endereços do mapa participam');
+    eq(an.emptyCounts.total, all.length - 1, 'vazios = mapa − ocupados');
   });
   await test('07. Área de controlados: Rua 03, ímpar e par, alturas 03–06, exceções 04–06', () => {
     assert(P.isControlledArea('03.01.03') && P.isControlledArea('03.02.06') && P.isControlledArea('03.10.03'), 'ímpar/par 03–06');
@@ -106,12 +127,28 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
   await test('10. Sequência 3 não gera irregularidade de altura', () => {
     for (let h = 0; h <= 6; h++) assert(!A.isSeqIrregular(rec(`01.01.0${h}`, 1, 5, 3)), 'seq 3 altura ' + h);
   });
-  await test('11. Sequência 4+ irregular em 00–04 e regular em 05–06 (somente com saldo)', () => {
-    for (const s of [4, 5, 9, 24]) {
-      for (let h = 0; h <= 4; h++) assert(A.isSeqIrregular(rec(`01.01.0${h}`, 1, 5, s)), `seq ${s} alt ${h}`);
-      for (const h of [5, 6]) assert(!A.isSeqIrregular(rec(`01.01.0${h}`, 1, 5, s)), `seq ${s} alt ${h} regular`);
+  await test('11. Alerta de sequência só para seq. 5+ na altura 04 ou abaixo, fora da altura permitida', () => {
+    for (let h = 0; h <= 6; h++) assert(!A.isSeqIrregular(rec(`02.01.0${h}`, 1, 5, 4)), `seq 4 alt ${h} sem alerta`);
+    for (let h = 0; h <= 3; h++) assert(A.isSeqIrregular(rec(`02.01.0${h}`, 1, 5, 5)), `seq 5 alt ${h}`);
+    for (const h of [4, 5, 6]) assert(!A.isSeqIrregular(rec(`02.01.0${h}`, 1, 5, 5)), `seq 5 alt ${h} permitida`);
+    for (const s of [6, 9, 24]) {
+      for (let h = 0; h <= 4; h++) assert(A.isSeqIrregular(rec(`02.01.0${h}`, 1, 5, s)), `seq ${s} alt ${h}`);
+      for (const h of [5, 6]) assert(!A.isSeqIrregular(rec(`02.01.0${h}`, 1, 5, s)), `seq ${s} alt ${h} regular`);
     }
-    assert(!A.isSeqIrregular(rec('01.01.01', 1, 0, 5)), 'sem saldo não gera');
+    assert(!A.isSeqIrregular(rec('02.01.01', 1, 0, 6)), 'sem saldo não gera');
+    assert(!A.isSeqIrregular(rec('02.01.00', 1, 5, 9), true), 'controlado não gera');
+  });
+  await test('11b. Alturas permitidas por sequência (geral e controlados)', () => {
+    eq(A.allowedHeights(1, false), [0, 1, 2, 3, 4], 'seq 1 nunca em 05/06');
+    eq(A.allowedHeights(2, false), [0, 1, 2, 3, 4, 5, 6], 'seq 2 em qualquer altura');
+    eq(A.allowedHeights(3, false), [3, 4, 5, 6], 'seq 3 a partir de 03');
+    eq(A.allowedHeights(4, false), [3, 4, 5, 6], 'seq 4 a partir de 03');
+    eq(A.allowedHeights(5, false), [4, 5, 6], 'seq 5 a partir de 04');
+    eq(A.allowedHeights(6, false), [5, 6], 'seq 6+ só 05/06');
+    eq(A.allowedHeights(1, true), [0, 1, 2, 3, 4], 'controlado seq 1 nunca em 05/06');
+    for (const s of [2, 3, 5, 8]) eq(A.allowedHeights(s, true), [0, 1, 2, 3, 4, 5, 6], 'controlado seq ' + s + ' em qualquer altura');
+    const an = A.analyze(baseState([rec('02.01.00', 50, 5, 8), rec('02.03.00', 51, 5, 8)], { controlledCodes: { 50: {} } }));
+    eq(an.seqIrregular.map((r) => r.codigo), ['51'], 'controlado fora do alerta de sequência');
   });
   await test('12. Sequência preservada conforme a planilha; ausente/inválida não vira 1', () => {
     const rows = [['CodigoProduto', 'Endereco', 'Estoque', 'Sequencia', 'Lote', 'ValidadeLote'], [10, '01.01.01', 5, 7, '001', '01/02/27'], [11, '01.01.02', 5, '', 'A', '01/02/27'], [12, '01.01.03', 5, 0, 'A', '01/02/27'], [13, '01.01.04', 5, 2.5, 'A', '01/02/27'], [14, '01.01.05', 5, 3, '007', '01/02/27']];
@@ -152,12 +189,40 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
   });
 
   console.log('Lotes');
-  await test('18. Agrupamento produto/lote/validade em endereços distintos', () => {
-    const stock = [rec('01.01.01', 1, 10, 1), rec('01.01.01', 1, 5, 2), rec('01.02.01', 1, 7, 1), rec('01.03.01', 1, 3, 1, { lote: 'OUTRO' }), rec('01.04.01', 2, 3, 1), rec('01.04.01', 2, 3, 1)];
-    const an = A.analyze(baseState(stock));
-    eq(an.multiLots.length, 1, 'um grupo');
+  await test('18. Mesmo lote em vários endereços: mesmo código, lote, validade e sequência; avisa endereço fixo', () => {
+    const stock = [rec('01.01.01', 1, 10, 1), rec('01.01.01', 1, 5, 1), rec('01.02.01', 1, 7, 1), rec('01.05.01', 1, 4, 2), rec('01.03.01', 1, 3, 1, { lote: 'OUTRO' }), rec('01.04.01', 2, 3, 1), rec('01.04.01', 2, 3, 1)];
+    const an = A.analyze(baseState(stock, { fixed: { '01.09.01': { codigo: '1' } } }));
+    eq(an.multiLots.length, 1, 'um grupo (sequência diferente não agrupa)');
     eq(an.multiLots[0].enderecos, [{ endereco: '01.01.01', quantidade: 15 }, { endereco: '01.02.01', quantidade: 7 }]);
     eq(an.multiLots[0].total, 22);
+    eq(an.multiLots[0].sequencia, 1);
+    eq([an.multiLots[0].temFixo, an.multiLots[0].enderecosFixos], [true, ['01.09.01']], 'aviso de endereço fixo');
+  });
+  await test('18b. Fixo vazio: indica onde pegar o produto correto em sequência 1', () => {
+    const stock = [rec('02.10.00', 7, 30, 1), rec('02.20.06', 7, 12, 1), rec('02.12.00', 7, 99, 2), rec('02.30.00', 8, 5, 1)];
+    const an = A.analyze(baseState(stock, { fixed: { '02.11.00': { codigo: '7' }, '02.30.00': { codigo: '8' }, '02.31.00': { codigo: '9' } } }));
+    eq(an.fixedEmpty.map((f) => f.endereco), ['02.11.00', '02.31.00'], 'fixos vazios');
+    const f7 = an.fixedEmpty[0];
+    eq(f7.localizacoesSeq1.map((l) => l.endereco), ['02.10.00', '02.20.06'], 'somente sequência 1');
+    eq(f7.origemSugerida.endereco, '02.20.06', 'prefere seq. 1 em 05/06');
+    eq(an.fixedEmpty[1].origemSugerida, null, 'sem seq. 1: nada inventado');
+    const sug = an.suggestions.find((x) => x.codigo === '7' && x.origem === '02.20.06');
+    eq([sug.prioridade, sug.destino], [1, '02.11.00'], 'sugestão leva ao fixo vazio');
+  });
+  await test('18c. Cadastro fixo com várias abas (CODIGO, END.FLOWRACK, ENDEREÇO.FIXO) e aba CONTROLADO', () => {
+    const H1 = ['     CODIGO', '   DESCRIÇAO DO PRODUTO', ' END.FLOWRACK', ' ENDEREÇO.FIXO'];
+    const sh = (name, rows) => ({ ...sheetFrom(rows), name });
+    const b = RF.validate.validateFixedBook([
+      sh('CONTROLADO ', [H1, [95362, 'CARBA', 5185, '03.01.03'], ['', '', '', ''], ['', 'NOVOS ENDEREÇOS', '', ''], [86410, 'CLONA', 5114, '03.01.02']]),
+      sh('RUA 1 ', [H1, ['198072', 'SORO', 10013, '01.01.01']]),
+      sh('1,2,3', [H1, ['198072', 'SORO', 10013, '01.01.01'], [5, 'X', 1, '03.01.03']]),
+      sh('Planilha1', [['Código', 'Produto', 'Endereço', 'Und Separadas Flowrack'], [1, 'A', '13.042', 5]]),
+    ]);
+    eq(b.items.map((i) => [i.endereco, i.codigo, i.flowrack]), [['03.01.03', '95362', '5185'], ['03.01.02', '86410', '5114'], ['01.01.01', '198072', '10013']], 'vínculos');
+    eq(b.abasIgnoradas, ['Planilha1'], 'aba sem END FIXO ignorada');
+    eq(b.ignored.titulos, 1, 'título de seção ignorado');
+    eq(b.errors.length, 1, 'mesmo endereço com outro código é erro');
+    eq(b.controlados.map((c) => c.codigo), ['95362', '86410'], 'códigos da aba CONTROLADO');
   });
 
   console.log('Validades');
@@ -333,9 +398,9 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     const first = w.document.querySelector('tbody tr td:nth-child(3)').textContent;
     eq(first, String(Math.max(...rows.map((r) => r.estoque))), 'maior quantidade do conjunto inteiro na 1ª linha');
     eq(w.document.querySelectorAll('tbody tr').length, 25, 'paginação');
-    w.document.querySelector('[data-k=seq]').value = '4+';
+    w.document.querySelector('[data-k=seq]').value = '5+';
     w.document.querySelector('[data-k=seq]').dispatchEvent(new w.Event('change', { bubbles: true }));
-    eq(t.getFiltered().length, rows.filter((r) => r.sequencia >= 4).length, 'filtro sequência 4+');
+    eq(t.getFiltered().length, rows.filter((r) => r.sequencia >= 5).length, 'filtro sequência 5+');
     assert(t.getFiltered().every((r, i, a) => i === 0 || a[i - 1].estoque >= r.estoque), 'ordem mantida após filtro');
     w.document.querySelector('[data-sort=validade]').click();
     const vals = t.getFiltered().map((r) => r.validade);
@@ -382,18 +447,21 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
       const seqCount = (arr, f) => arr.reduce((m, r) => ((m[f(r)] = (m[f(r)] || 0) + 1), m), {});
       eq(seqCount(v.records, (r) => r.sequencia), seqCount(pul, (r) => Number(r.Sequencia)), 'sequências idênticas à planilha');
       let fixed = {};
+      const controlledCodes = {};
       if (process.env.RF_REAL_FIXED && fs.existsSync(process.env.RF_REAL_FIXED)) {
         const fs2 = H.readSheetLikeBrowser(ctx.XLSX, process.env.RF_REAL_FIXED);
-        const fd = RF.mapping.detect(fs2, RF.mapping.FIXED_FIELDS);
-        for (const i of RF.validate.validateFixed(fs2[fd.sheet], fd.headerRow, fd.map).items) fixed[i.endereco] = i;
+        const book = RF.validate.validateFixedBook(fs2);
+        for (const i of book.items) fixed[i.endereco] = i;
+        for (const c of book.controlados) controlledCodes[c.codigo] = c;
+        console.log(`     cadastro fixo: ${book.items.length} vínculos · ${book.errors.length} erro(s) · abas ${book.abas.map((x) => x.name.trim()).join(', ')} · ${book.controlados.length} controlados`);
       }
-      const an = A.analyze(baseState(v.records, { fixed }));
+      const an = A.analyze(baseState(v.records, { fixed, controlledCodes }));
       const c = an.emptyCounts;
       eq(c.controlados + c.fixos + c.outros, c.total, 'soma das categorias');
       const occAddrs = new Set(pul.filter((r) => Number(r.Estoque) > 0 && !String(r.Endereco).startsWith('07.')).map((r) => r.Endereco));
       eq(an.occupied, occAddrs.size, 'ocupados = endereços distintos com saldo (sem rua 07)');
       assert(an.empties.every((e) => !occAddrs.has(e.endereco)), 'nenhum endereço com saldo marcado como vazio');
-      console.log(`     registros ${v.records.length} · erros ${v.errors.length} · endereços ${an.addresses.length} · ocupados ${an.occupied} · vazios ${c.total} (controlados ${c.controlados}, fixos ${c.fixos}, demais ${c.outros}) · seq4+ irregular ${an.seqIrregular.length} · fixos incorretos ${an.fixedWrong.length} · lotes em vários endereços ${an.multiLots.length} · validade ${an.validity.length}`);
+      console.log(`     registros ${v.records.length} · erros ${v.errors.length} · endereços ${an.addresses.length} · ocupados ${an.occupied} · vazios ${c.total} (controlados ${c.controlados}, fixos ${c.fixos}, demais ${c.outros}) · seq. irregular ${an.seqIrregular.length} · fixos vazios ${an.fixedEmpty.length} · fixos incorretos ${an.fixedWrong.length} · lotes em vários endereços ${an.multiLots.length} · validade ${an.validity.length}`);
     });
   }
 

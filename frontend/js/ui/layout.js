@@ -13,7 +13,7 @@
     { key: 'mapa', label: 'Mapa do pulmão', icon: '🗺' },
     { key: 'vazios', label: 'Endereços vazios', icon: '⬜' },
     { key: 'fora', label: 'Fora do endereço', icon: '↪' },
-    { key: 'sequencia', label: 'Sequência 4+ irregular', icon: '⚠' },
+    { key: 'sequencia', label: 'Sequência irregular', icon: '⚠' },
     { key: 'lotes', label: 'Lotes em vários endereços', icon: '🧩' },
     { key: 'fixos', label: 'Endereços fixos', icon: '★' },
     { key: 'controlados', label: 'Controlados', icon: '🔒' },
@@ -145,7 +145,7 @@
     const badges = {
       alertas: an.hasImport ? an.suggestions.length : 0, fora: an.outOfPlace.length, sequencia: an.seqIrregular.length,
       lotes: an.multiLots.length, validades: an.validity.length, controlados: an.controlledOutside.length,
-      fixos: an.fixedWrong.length,
+      fixos: an.fixedWrong.length + an.fixedEmpty.length,
     };
     for (const b of document.querySelectorAll('[data-badge]')) {
       const n = badges[b.dataset.badge];
@@ -188,6 +188,15 @@
     const page = pages[key];
     document.title = `${page.title} — RIOSFARMA`;
     content.innerHTML = '';
+    if (!content.__printBound) {
+      content.__printBound = true;
+      content.addEventListener('click', (e) => {
+        if (e.target.closest('[data-print-page]')) {
+          const h = content.querySelector('.page-head h1');
+          RF.ui.printPage(content, h ? h.textContent : document.title);
+        }
+      });
+    }
     try {
       page.render(content, params);
     } catch (e) {
@@ -203,7 +212,8 @@
 
   /** Cabeçalho padrão de página. */
   function heading(title, desc, actionsHtml) {
-    return `<div class="page-head"><div><h1>${esc(title)}</h1>${desc ? `<p class="lead">${desc}</p>` : ''}</div>${actionsHtml ? `<div class="page-actions">${actionsHtml}</div>` : ''}</div>`;
+    const printBtn = `<button class="btn secondary sm" data-print-page title="Imprimir ou salvar em PDF os dados desta página">🖨 Imprimir página</button>`;
+    return `<div class="page-head"><div><h1>${esc(title)}</h1>${desc ? `<p class="lead">${desc}</p>` : ''}</div><div class="page-actions">${actionsHtml || ''}${printBtn}</div></div>`;
   }
 
   function noImportNotice() {

@@ -12,11 +12,27 @@
   const isPositive = (r) => Number(r.estoque) > 0;
   const validSeq = (s) => Number.isInteger(s) && s >= 1;
 
-  /** Sequência 4+ com saldo positivo nas alturas 00–04. Sequência 3 nunca gera esta irregularidade. */
-  function isSeqIrregular(r) {
-    if (!isPositive(r) || !validSeq(r.sequencia) || r.sequencia < 4) return false;
+  /** Alturas permitidas por sequência.
+   *  Produtos não controlados: seq. 1 → 00–04 (nunca 05/06) · seq. 2 → todas · seq. 3 e 4 → 03 em diante ·
+   *  seq. 5 → 04 em diante · seq. 6+ → somente 05 e 06.
+   *  Produtos controlados: seq. 1 → nunca 05/06; demais sequências em qualquer altura. */
+  function seqAllowed(seq, alt, controlled) {
+    if (!validSeq(seq)) return true;
+    if (seq === 1) return alt <= 4;
+    if (controlled) return true;
+    if (seq === 2) return true;
+    if (seq <= 4) return alt >= 3;
+    if (seq === 5) return alt >= 4;
+    return alt >= 5;
+  }
+  const allowedHeights = (seq, controlled) => [0, 1, 2, 3, 4, 5, 6].filter((h) => seqAllowed(seq, h, controlled));
+
+  /** Alerta de sequência: somente sequência 5 ou maior, com saldo positivo, na altura 04 ou abaixo,
+   *  fora das alturas permitidas (seq. 5 em 00–03; seq. 6+ em 00–04). Produtos controlados não geram este alerta. */
+  function isSeqIrregular(r, controlled) {
+    if (!isPositive(r) || !validSeq(r.sequencia) || r.sequencia < 5 || controlled) return false;
     const p = P.parse(r.endereco);
-    return !!p && p.alt <= 4;
+    return !!p && p.alt <= 4 && !seqAllowed(r.sequencia, p.alt, false);
   }
 
   function isControlledProduct(r, controlledCodes) {
@@ -54,38 +70,30 @@
     const todayIso = opts.today || U.today();
     const stock = state.stock || [];
     const fixed = state.fixed || {};
-    const blocked = state.blocked || {};
     const controlledCodes = state.controlledCodes || {};
     const hasImport = !!state.lastImport;
+    const isCtrl = (r) => isControlledProduct(r, controlledCodes);
 
     // ---------- Classificação física dos registros ----------
     const op = []; // operacionais (todas as linhas, inclusive saldo zero)
     const rua07 = [];
-    const invalidHeight = []; // alturas inexistentes (todas)
-    const otherInvalid = [];
+    const outsideMap = []; // fora do mapa do pulmão (guardados, não exibidos nas consultas)
     for (const r of stock) {
       const c = P.classify(r.endereco);
       if (c === 'operacional') op.push(r);
       else if (c === 'rua07') rua07.push(r);
-      else if (c === 'altura-inexistente') invalidHeight.push(r);
-      else otherInvalid.push(r);
+      else outsideMap.push(r);
     }
-    const invalidHeightPositive = invalidHeight.filter(isPositive);
     const opPositive = op.filter(isPositive);
 
-    // ---------- Base física conhecida ----------
-    const positions = new Set(P.specialPositions());
-    for (const p of state.positions || []) positions.add(p);
-    for (const r of op) positions.add(String(r.endereco).slice(0, 5));
-    for (const a of Object.keys(fixed)) if (P.isOperational(a)) positions.add(a.slice(0, 5));
-    const allAddrs = P.expandPositions([...positions]);
+    // ---------- Base física: mapa completo do pulmão ----------
+    const allAddrs = P.allAddresses();
 
     // ---------- Por endereço ----------
     const byAddr = new Map();
     for (const a of allAddrs) byAddr.set(a, { endereco: a, registros: [], total: 0, produtos: new Set() });
     for (const r of op) {
-      let e = byAddr.get(r.endereco);
-      if (!e) byAddr.set(r.endereco, (e = { endereco: r.endereco, registros: [], total: 0, produtos: new Set() }));
+      const e = byAddr.get(r.endereco);
       e.registros.push(r);
       if (isPositive(r)) {
         e.total += Number(r.estoque);
@@ -93,8 +101,22 @@
       }
     }
 
-    // ---------- Irregularidades ----------
-    const seqIrregular = opPositive.filter(isSeqIrregular);
+    // ---------- Vínculos fixos por código ----------
+    const fixedEntries = Object.entries(fixed).map(([endereco, f]) => ({ endereco, ...f }));
+    const fixedValid = fixedEntries.filter((f) => P.isOperational(f.endereco));
+    const fixedInvalid = fixedEntries.filter((f) => !P.isOperational(f.endereco));
+    const fixedByCode = new Map();
+    for (const f of fixedValid) {
+      const k = String(f.codigo);
+      if (!fixedByCode.has(k)) fixedByCode.set(k, []);
+      fixedByCode.get(k).push(f.endereco);
+    }
+    for (const v of fixedByCode.values()) v.sort();
+    const fixedOf = (code) => fixedByCode.get(String(code)) || [];
+    const isOwnFixed = (r) => !!fixed[r.endereco] && String(fixed[r.endereco].codigo) === String(r.codigo);
+
+    // ---------- Irregularidades de sequência ----------
+    const seqIrregular = opPositive.filter((r) => isSeqIrregular(r, isCtrl(r)));
     const seqIrregularAddrs = new Set(seqIrregular.map((r) => r.endereco));
 
     // Localizações em sequência 1 com saldo positivo, por código
@@ -112,9 +134,21 @@
       return [...m.entries()].map(([endereco, quantidade]) => ({ endereco, quantidade })).sort((a, b) => (a.endereco < b.endereco ? -1 : 1));
     };
 
-    const fixedEntries = Object.entries(fixed).map(([endereco, f]) => ({ endereco, ...f }));
-    const fixedValid = fixedEntries.filter((f) => P.isOperational(f.endereco));
-    const fixedInvalid = fixedEntries.filter((f) => !P.isOperational(f.endereco));
+    /** Melhor local de onde retirar o produto (sequência 1) para abastecer um endereço fixo.
+     *  Não usa outro endereço fixo do próprio produto. Prefere sequência 1 em 05/06 (que também precisa descer),
+     *  depois a mesma rua e a posição mais próxima. */
+    function seq1Source(code, target) {
+      const own = new Set(fixedOf(code));
+      const t = P.parse(target);
+      let best = null, bestScore = Infinity;
+      for (const l of seq1Locations(code)) {
+        if (own.has(l.endereco)) continue;
+        const p = P.parse(l.endereco);
+        const score = (p.alt >= 5 ? 0 : 100000) + (p.rua === t.rua ? 0 : 1000 + Math.abs(p.rua - t.rua) * 100) + Math.abs(p.pos - t.pos) * 2 + Math.abs(p.alt - t.alt) * 0.1;
+        if (score < bestScore) { bestScore = score; best = l; }
+      }
+      return best;
+    }
 
     const fixedStatus = []; // um item por fixo válido
     const fixedWrong = []; // produto incorreto no fixo
@@ -132,16 +166,21 @@
       const item = {
         endereco: f.endereco, codigo: expected, descricao: f.descricao || '', flowrack: f.flowrack || '', obs: f.obs || '',
         encontrados: found, esperadoPresente: !!expectedFound, quantidadeEsperado: expectedFound ? expectedFound.quantidade : 0, status,
+        localizacoesSeq1: [], origemSugerida: null,
       };
-      fixedStatus.push(item);
-      if (status === 'incorreto') {
-        fixedWrong.push({ ...item, outros: others, localizacoesSeq1: seq1Locations(expected) });
+      if (hasImport && !expectedFound) {
+        item.localizacoesSeq1 = seq1Locations(expected).filter((l) => l.endereco !== f.endereco);
+        item.origemSugerida = seq1Source(expected, f.endereco);
       }
+      fixedStatus.push(item);
+      if (status === 'incorreto') fixedWrong.push({ ...item, outros: others, localizacoesSeq1: seq1Locations(expected) });
     }
+    const fixedEmpty = fixedStatus.filter((f) => f.status === 'vazio');
     const fixedWithoutCorrect = fixedStatus.filter((f) => hasImport && !f.esperadoPresente);
     const fixedWrongAddrs = new Set(fixedWrong.map((f) => f.endereco));
 
-    const controlledOutside = opPositive.filter((r) => isControlledProduct(r, controlledCodes) && !P.isControlledArea(r.endereco));
+    // Controlado fora da área (o próprio endereço fixo do produto não é considerado irregular)
+    const controlledOutside = opPositive.filter((r) => isCtrl(r) && !P.isControlledArea(r.endereco) && !isOwnFixed(r));
     const controlledOutsideAddrs = new Set(controlledOutside.map((r) => r.endereco));
 
     // ---------- Fora do endereço correto (lista por registro) ----------
@@ -153,22 +192,19 @@
       }
     }
     for (const r of controlledOutside) outOfPlace.push({ tipo: 'Controlado fora da área', ...pick(r), detalhe: 'Área permitida: Rua 03, alturas 03–06' });
-    for (const r of opPositive) if (blocked[r.endereco]) outOfPlace.push({ tipo: 'Endereço bloqueado', ...pick(r), detalhe: 'Endereço marcado como bloqueado' });
 
     // ---------- Status por endereço ----------
     const addresses = [];
     for (const a of allAddrs) {
       const e = byAddr.get(a);
       const isFixed = !!fixed[a];
-      const ctrlArea = P.isControlledArea(a);
       let status;
       if (!hasImport) status = 'sem-info';
       else if (e.total > 0) status = 'ocupado';
-      else if (blocked[a]) status = 'bloqueado';
       else status = 'vazio';
-      const irregular = seqIrregularAddrs.has(a) || fixedWrongAddrs.has(a) || controlledOutsideAddrs.has(a) || (status === 'ocupado' && !!blocked[a]);
+      const irregular = seqIrregularAddrs.has(a) || fixedWrongAddrs.has(a) || controlledOutsideAddrs.has(a);
       addresses.push({
-        endereco: a, rua: a.slice(0, 2), status, irregular, fixo: isFixed, areaControlados: ctrlArea, bloqueado: !!blocked[a],
+        endereco: a, rua: a.slice(0, 2), status, irregular, fixo: isFixed, areaControlados: P.isControlledArea(a),
         total: e.total, produtos: [...e.produtos], registros: e.registros,
         categoria: status === 'vazio' ? emptyCategory(a, fixed) : null,
       });
@@ -189,12 +225,13 @@
       else if (r.validade <= limit) validity.push({ ...pick(r), situacao: 'A vencer', dias: U.daysBetween(todayIso, r.validade) });
     }
 
-    // ---------- Lotes em vários endereços ----------
+    // ---------- Mesmo lote em vários endereços: mesmo código, lote, validade e sequência ----------
     const lotGroups = new Map();
     for (const r of opPositive) {
-      const k = [r.codigo, r.lote || '', r.validade || ''].join('\u0001');
+      const seq = r.sequencia == null ? '' : r.sequencia;
+      const k = [r.codigo, r.lote || '', r.validade || '', seq].join('\u0001');
       let gr = lotGroups.get(k);
-      if (!gr) lotGroups.set(k, (gr = { codigo: String(r.codigo), descricao: r.descricao || '', lote: r.lote || '', validade: r.validade || null, porEndereco: new Map(), total: 0 }));
+      if (!gr) lotGroups.set(k, (gr = { codigo: String(r.codigo), descricao: r.descricao || '', lote: r.lote || '', validade: r.validade || null, sequencia: r.sequencia == null ? null : r.sequencia, porEndereco: new Map(), total: 0 }));
       gr.porEndereco.set(r.endereco, (gr.porEndereco.get(r.endereco) || 0) + Number(r.estoque));
       gr.total += Number(r.estoque);
     }
@@ -202,7 +239,8 @@
     for (const gr of lotGroups.values()) {
       if (gr.porEndereco.size < 2) continue;
       const enderecos = [...gr.porEndereco.entries()].map(([endereco, quantidade]) => ({ endereco, quantidade })).sort((a, b) => (a.endereco < b.endereco ? -1 : 1));
-      multiLots.push({ codigo: gr.codigo, descricao: gr.descricao, lote: gr.lote, validade: gr.validade, enderecos, qtdEnderecos: enderecos.length, total: gr.total });
+      const fixos = fixedOf(gr.codigo);
+      multiLots.push({ codigo: gr.codigo, descricao: gr.descricao, lote: gr.lote, validade: gr.validade, sequencia: gr.sequencia, enderecos, qtdEnderecos: enderecos.length, total: gr.total, enderecosFixos: fixos, temFixo: fixos.length > 0 });
     }
 
     // ---------- Totais ----------
@@ -210,22 +248,22 @@
     const occupied = addresses.filter((x) => x.status === 'ocupado').length;
     const byStreet = {};
     for (const x of addresses) {
-      const s = (byStreet[x.rua] = byStreet[x.rua] || { rua: x.rua, total: 0, ocupados: 0, vazios: 0, bloqueados: 0 });
+      const s = (byStreet[x.rua] = byStreet[x.rua] || { rua: x.rua, total: 0, ocupados: 0, vazios: 0 });
       s.total++;
       if (x.status === 'ocupado') s.ocupados++;
       else if (x.status === 'vazio') s.vazios++;
-      else if (x.status === 'bloqueado') s.bloqueados++;
     }
 
     const result = {
       today: todayIso, validityLimit: limit, hasImport,
-      records: op, recordsPositive: opPositive, rua07, invalidHeight, invalidHeightPositive, otherInvalid,
+      records: op, recordsPositive: opPositive, rua07, outsideMap,
       addresses, addrIndex, byStreet: Object.values(byStreet).sort((a, b) => (a.rua < b.rua ? -1 : 1)),
       streets: [...new Set(addresses.map((x) => x.rua))].sort(),
       empties, emptyCounts,
-      seqIrregular, fixedStatus, fixedWrong, fixedWithoutCorrect, fixedInvalid, controlledOutside, outOfPlace,
-      validity, semValidade, multiLots, units, occupied, seq1Locations,
-      isControlledProduct: (r) => isControlledProduct(r, controlledCodes),
+      seqIrregular, fixedStatus, fixedEmpty, fixedWrong, fixedWithoutCorrect, fixedInvalid, controlledOutside, outOfPlace,
+      validity, semValidade, multiLots, units, occupied, seq1Locations, fixedOf,
+      isControlledProduct: isCtrl,
+      isSeqIrregular: (r) => isSeqIrregular(r, isCtrl(r)),
     };
     result.suggestions = RF.suggestions ? RF.suggestions.build(result, state) : [];
     return result;
@@ -238,5 +276,5 @@
     };
   }
 
-  RF.analysis = { analyze, isSeqIrregular, isControlledProduct, sumByCode, emptyCategory, CATEGORY_LABEL, VALIDITY_MONTHS, pick };
+  RF.analysis = { analyze, isSeqIrregular, seqAllowed, allowedHeights, isControlledProduct, sumByCode, emptyCategory, CATEGORY_LABEL, VALIDITY_MONTHS, pick };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -12,9 +12,8 @@
 - O login local não é autenticação de servidor nem proteção multiusuário: quem tem acesso ao computador e ao perfil do navegador tem acesso aos dados.
 
 ## Identificação de vazios
-- Um endereço vazio significa “sem saldo positivo **no último relatório aplicado**”, dentro da **base física conhecida**. Se o relatório estiver incompleto, se o cadastro de posições não tiver sido visto antes ou se linhas com erro forem desconsideradas, a conclusão fica limitada. Confirme sempre no local.
-- Posições que nunca apareceram em relatórios nem no cadastro fixo não são criadas, para não inventar endereços. A exceção são as posições da tabela de alturas 04–06.
-- A capacidade física dos endereços não consta nos relatórios. As sugestões de destino precisam ser confirmadas no local.
+- Um endereço vazio significa “sem saldo **no último relatório aplicado**”, dentro do mapa do pulmão definido nas regras. Se o relatório estiver incompleto ou se linhas com erro forem desconsideradas, a conclusão fica limitada.
+- A capacidade física dos endereços não consta nos relatórios.
 
 ## Classificação de controlados
-O relatório “Avaliador de Sequência” atual não informa se um produto é controlado. Para gerar o aviso de “controlado fora da área”, cadastre os códigos em *Controlados → Produtos classificados como controlados*, ou use um relatório com a coluna Grupo/Controlado.
+O relatório “Avaliador de Sequência” atual não informa se um produto é controlado. Para gerar o aviso de “controlado fora da área”, importe o cadastro fixo com a aba CONTROLADO, cadastre os códigos em *Controlados → Produtos classificados como controlados*, ou use um relatório com a coluna Grupo/Controlado.

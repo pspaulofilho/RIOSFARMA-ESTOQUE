@@ -17,7 +17,7 @@ As duas versões são geradas **da mesma fonte** (`frontend/`). O HTML independe
 
 ### Primeiro acesso
 - A conta padrão das versões anteriores (**RiosFarma**) continua valendo, com a mesma senha. A tela de login começa com os campos vazios.
-- Se o sistema anterior (v1–v7) já foi usado neste navegador, os dados dele são **migrados automaticamente**: contas e senhas, estoque, histórico, cadastro fixo, endereços conhecidos e bloqueios. O banco antigo não é apagado.
+- Se o sistema anterior (v1–v7) já foi usado neste navegador, os dados dele são **migrados automaticamente**: contas e senhas, estoque, histórico e cadastro fixo. O banco antigo não é apagado.
 - Depois, troque a senha em *Minha conta*.
 
 ### Fluxo diário
@@ -25,7 +25,7 @@ As duas versões são geradas **da mesma fonte** (`frontend/`). O HTML independe
 2. Confira a revisão: registros válidos, erros com o número da linha e o motivo, registros novos e os que vão sair. Depois confirme.
 3. Consulte *Dashboard*, *Mapa do pulmão*, *Endereços vazios*, *Alertas e sugestões* e as demais páginas.
 
-O cadastro fixo (COD, DESCRIÇÃO, END, END FIXO) é importado uma vez em *Endereços fixos* ou em *Importar relatórios → Cadastro fixo* e fica guardado entre os relatórios.
+O cadastro fixo (CODIGO, DESCRIÇÃO, END.FLOWRACK, ENDEREÇO.FIXO; aceita várias abas) é importado uma vez em *Endereços fixos* ou em *Importar relatórios → Cadastro fixo* e fica guardado entre os relatórios.
 
 ## Desenvolvimento
 

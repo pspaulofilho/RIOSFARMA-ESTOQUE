@@ -1,26 +1,30 @@
 # Testes e verificações
 
-Execução de 08/12/2026, v8.0.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
+Execução de 10/12/2026, v8.1.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
 
-## 1. Testes automatizados (`npm test`): 32/32 aprovados
+## 1. Testes automatizados (`npm test`): 36/36 aprovados
 
 | Nº do requisito | Teste | Resultado |
 |---|---|---|
-| 2 | Migração do sistema anterior: senhas preservadas (login com a senha antiga), perfis viram Empilhador, Rios vira RiosFarma, fixo e detalhes, bloqueios, histórico e grupo CONTROLADOS migrados, banco antigo intacto, migração não repete | ✔ |
+| 2 | Migração do sistema anterior: senhas preservadas (login com a senha antiga), perfis viram Empilhador, Rios vira RiosFarma, fixo e detalhes, histórico e grupo CONTROLADOS migrados, banco antigo intacto, migração não repete | ✔ |
 | 3 | Somente dois temas; preferências antigas (light, accessible, dark) convertidas | ✔ |
 | 5 | Rua 07 fora de consultas, mapas, ocupação e vazios, com o registro preservado | ✔ |
-| 6 | Todas as posições especiais têm só as alturas 04–06; 01.50.00 não é vaga; saldo em altura inexistente vira divergência | ✔ |
+| 6 | Todas as posições especiais têm só as alturas 04–06; 01.50.00 não é vaga; saldo fora do mapa é guardado e não conta como ocupação | ✔ |
+| — | Mapa do pulmão pelo início e fim de cada rua (ímpar/par, altura inicial 00 ou 01); todos os 1.672 endereços participam | ✔ |
 | 7 | Área de controlados (Rua 03, ímpar e par, 03–06) e exceções 49/51/22/24; classificação não deduzida da localização | ✔ |
 | 8 | Endereço com saldo positivo nunca é vazio, mesmo com uma linha de saldo zero | ✔ |
 | 9 | Soma das categorias = total; endereços distintos; sem vazios antes da 1ª importação | ✔ |
 | 10 | Sequência 3 não gera irregularidade | ✔ |
-| 11 | Sequência 4+ irregular em 00–04 e regular em 05–06; sem saldo não gera | ✔ |
+| 11 | Alerta só para seq. 5 em 00–03 e seq. 6+ em 00–04; seq. 4 nunca alerta; sem saldo e controlado não geram | ✔ |
+| — | Alturas permitidas por sequência (geral e controlados) | ✔ |
 | 12 | Sequência preservada conforme a planilha; ausente, zero ou fracionária é erro e não vira 1; lote com zeros à esquerda; data dd/mm/aa | ✔ |
 | 14 | Mapa de fixos só com fixos fisicamente válidos | ✔ |
-| 15, 19 | Substituição completa do estoque; cadastro fixo preservado; ausência torna o endereço conhecido vazio | ✔ |
+| 15, 19 | Substituição completa do estoque; cadastro fixo preservado; ausência torna o endereço vazio | ✔ |
 | 16 | Mapeamento COD, DESCRIÇÃO, END (flowrack) e END FIXO (pulmão) | ✔ |
 | 17 | Produto incorreto no fixo: esperado somente em sequência 1, quantidades somadas, nada inventado | ✔ |
-| 18 | Agrupamento produto/lote/validade por endereço distinto | ✔ |
+| 18 | Mesmo lote em vários endereços: código, lote, validade e sequência; aviso de endereço fixo | ✔ |
+| — | Fixo vazio: onde pegar o produto em sequência 1 (prefere 05/06; nada inventado); sugestão leva ao fixo | ✔ |
+| — | Cadastro fixo com várias abas (CODIGO, END.FLOWRACK, ENDEREÇO.FIXO), título de seção ignorado, aba CONTROLADO | ✔ |
 | 20 | Linhas desconsideradas registradas no histórico | ✔ |
 | 21 | Importação sem registros é bloqueada sem alterar dados | ✔ |
 | 22 | Backup completo, restauração e recusa de backup inválido | ✔ |
@@ -36,13 +40,14 @@ Execução de 08/12/2026, v8.0.0. Todos os testes usaram **bancos isolados**: In
 | — | **Relatórios reais** (opcional, arquivos não distribuídos) | ✔ |
 
 ### Conferência com os relatórios reais
-“Avaliador de Sequêcia – Pulmão – 240.xlsx” e “endereço fixo .xlsx”:
-- Linhas lidas da aba **Base de Dados**: **4.566** registros PULMAO válidos e **0** erros. Também foram contadas e mostradas 2.542 de FLOWRACK, 5.191 de SEGREGADO, 45 de STAGING e 11.567 linhas de catálogo sem saldo.
-- As sequências importadas são idênticas às da planilha (comparação independente por valor).
-- 40 registros da Rua 07 ficam guardados, mas fora das consultas.
-- **1.761** endereços físicos conhecidos, **1.166** ocupados (= endereços distintos com saldo, sem Rua 07) e **595** vazios: 43 de controlados + 10 fixos + 542 demais = 595.
-- Sequência 4+ irregular: **286**. Fixos válidos: **56**, dos quais 28 com produto incorreto e 38 sem o produto correto.
-- Lotes em vários endereços: **812**. Alertas de validade: **425**. Saldo em altura inexistente: 0.
+“Avaliador de Sequêcia – Pulmão – 240.xlsx” e “ENDEREÇO FIXO PULMAO..xlsx”:
+- Linhas lidas da aba **Base de Dados**: **4.566** registros PULMAO válidos e **0** erros. As sequências importadas são idênticas às da planilha.
+- Todos os endereços do relatório estão dentro do mapa do pulmão; 40 registros da Rua 07 ficam guardados, mas fora das consultas.
+- Cadastro fixo: **278** vínculos (abas CONTROLADO 48, RUA 1 100, RUA 2 48, RUA 3 82; a aba “1,2,3” repete 230 vínculos, que entram uma vez), **0** erros, 1 linha de título ignorada, Planilha1–3 ignoradas, **48** códigos controlados.
+- Mapa: **1.672** endereços, **1.166** ocupados e **506** vazios (43 de controlados + 43 fixos + 420 demais = 506).
+- Fixos: 161 corretos, **47 vazios** (37 com local em sequência 1 para pegar o produto) e 70 com outro produto.
+- Alerta de sequência: **94** (com os 48 controlados cadastrados; 121 sem eles). Lotes em vários endereços: **812**. Alertas de validade: **425**.
+- Controlados fora da área: **94**, dos quais 63 estão na Rua 03, altura 02 (onde a aba CONTROLADO tem “NOVOS ENDEREÇOS”). A área continua definida como Rua 03, alturas 03–06.
 
 ## 2. Verificações de interface (navegador de testes, Chromium do app, origem localhost isolada)
 
@@ -50,6 +55,9 @@ Execução de 08/12/2026, v8.0.0. Todos os testes usaram **bancos isolados**: In
 |---|---|---|
 | 1 | Login abre com Usuário e Senha vazios e o foco em Usuário, inclusive depois de Sair | ✔ |
 | 3 | Configurações oferece só “Claro vivo” e “Escuro”; tema escuro aplicado | ✔ |
+| — | Importação do cadastro fixo de várias abas pela tela; mapa dos fixos; janela do fixo vazio indica onde pegar (ex.: 01.01.02 ← 05.01.05) | ✔ |
+| — | Mapa dos vazios mostra só os 506 vazios; “Imprimir página” inclui o mapa e as 506 linhas da tabela, sem paginação nem controles | ✔ |
+| — | As 16 páginas têm “Imprimir página”, sem erros no console e sem os textos removidos (altura inexistente, bloqueado, sem informação, capacidade) | ✔ |
 | 4 | Menu rolado até o fim (208 px); clique real em “Relatórios” mantém a rolagem em 208 px | ✔ |
 | 13 | Clique em 01.01.01 com o filtro “Vazios” ativo (endereço esmaecido) abre o conteúdo exato; “Ver na lista de produtos” mostra só o endereço, com o botão “Mostrar todos” | ✔ |
 | 20, 21 | CSV com erro: “Aplicar” sem a escolha explícita é recusado (estoque inalterado, 4.566); Cancelar não altera nada | ✔ |

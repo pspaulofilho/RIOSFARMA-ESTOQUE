@@ -229,7 +229,7 @@
         ${ign.continuacoes ? `<li>Linhas de continuação de descrição unidas ao registro anterior: ${U.fmtNum(ign.continuacoes)}</li>` : ''}
         ${ign.vazias ? `<li>Linhas vazias: ${U.fmtNum(ign.vazias)}</li>` : ''}
         ${r.rua07 ? `<li>Registros da Rua 07: ${U.fmtNum(r.rua07)} — serão guardados, mas ficam fora das consultas, mapas e vazios.</li>` : ''}
-        ${r.alturaInexistente.length ? `<li class="warn-text">⚠ ${U.fmtNum(r.alturaInexistente.length)} registro(s) com saldo em altura inexistente — serão preservados para conferência como divergência, sem contar como ocupação.</li>` : ''}
+        ${r.alturaInexistente.length ? `<li class="warn-text">⚠ ${U.fmtNum(r.alturaInexistente.length)} registro(s) com saldo em endereço fora do mapa do pulmão — serão guardados, mas não aparecem nas consultas.</li>` : ''}
         ${r.duplicados ? `<li class="warn-text">⚠ ${U.fmtNum(r.duplicados)} registro(s) repetidos (mesmo endereço, código, lote, validade e sequência) — as quantidades serão somadas nas consultas.</li>` : ''}
       </ul>`;
     revEl.appendChild(sum);
@@ -253,7 +253,7 @@
       ], true);
     }
     if (doubtful.length) addTable('⚠ Valores duvidosos para conferir (sem lote, validade ou descrição)', 'imp-duvidosos', doubtful, recCols, true);
-    if (r.alturaInexistente.length) addTable('⛔ Saldo em altura inexistente (divergência)', 'imp-altura', r.alturaInexistente, recCols, false);
+    if (r.alturaInexistente.length) addTable('⚠ Endereço fora do mapa do pulmão', 'imp-altura', r.alturaInexistente, recCols, false);
     addTable('Registros novos', 'imp-novos', ctx.cmp.novos, recCols, false);
     addTable('Registros anteriores ausentes (sairão do estoque)', 'imp-ausentes', ctx.cmp.ausentes, recCols.slice(1), false);
     addTable('Quantidades alteradas', 'imp-alterados', ctx.cmp.alterados, [...recCols.slice(1), { key: 'estoqueAnterior', label: 'Anterior', type: 'num', width: '6rem' }], false);
@@ -271,7 +271,7 @@
         <label><input type="radio" name="err" value="discard"> Desconsiderar as ${U.fmtNum(r.errors.length)} linha(s) com erro e aplicar somente os ${U.fmtNum(r.records.length)} válidos (ficará registrado no histórico)</label>
       </fieldset>` : ''}
       ${noSeq ? `<fieldset class="choice"><legend>⚠ O arquivo não informa sequência (${U.fmtNum(r.semSequencia)} registro(s) com saldo)</legend>
-        <p class="small">A sequência não é inventada. Sem ela, estes registros não participam das regras de sequência (4+ irregular, prioridade da sequência 1, localizações em sequência 1). Você pode complementar a sequência na grade antes de aplicar.</p>
+        <p class="small">A sequência não é inventada. Sem ela, estes registros não participam das regras de sequência (sequência irregular, prioridade da sequência 1, localizações em sequência 1). Você pode complementar a sequência na grade antes de aplicar.</p>
         <button class="btn secondary sm" data-complement>✎ Complementar sequência na grade</button>
         <label><input type="checkbox" name="noseq"> Aplicar sem sequência mesmo assim</label>
       </fieldset>` : ''}
@@ -327,7 +327,7 @@
   function openFixed(host, done) {
     host.innerHTML = '<div class="fx-imp"></div>';
     const box = host.firstChild;
-    dropZone(box, 'Selecionar arquivo do cadastro fixo (COD, DESCRIÇÃO, END, END FIXO)', async (file) => {
+    dropZone(box, 'Selecionar arquivo do cadastro fixo (CODIGO, DESCRIÇÃO, END.FLOWRACK, ENDEREÇO.FIXO)', async (file) => {
       const progEl = box.querySelector('.import-progress');
       const revEl = box.querySelector('.import-review');
       revEl.innerHTML = '';
@@ -339,6 +339,10 @@
           if (read.semTexto && !ctx.manualDone) return;
           const det = ctx.mapped ? null : RF.mapping.detect(ctx.read.sheets, RF.mapping.FIXED_FIELDS);
           if (det) { ctx.sheetIdx = det.sheet; ctx.headerRow = det.headerRow; ctx.map = det.map; }
+          if (!ctx.mapped) {
+            const book = RF.validate.validateFixedBook(ctx.read.sheets);
+            if (book.abas.length > 1 || book.controlados.length) ctx.book = book;
+          }
           ctx.mapped = true;
           renderFixedReview(box, ctx, done);
           prog(100, 'Revisão pronta. Nada foi alterado até você confirmar.');
@@ -358,15 +362,28 @@
   function renderFixedReview(box, ctx, done) {
     const revEl = box.querySelector('.import-review');
     revEl.innerHTML = '';
-    const missing = RF.mapping.missingRequired(ctx.map, RF.mapping.FIXED_FIELDS);
-    revEl.appendChild(mappingEditor(ctx, RF.mapping.FIXED_FIELDS, () => renderFixedReview(box, ctx, done)));
+    const missing = ctx.book ? [] : RF.mapping.missingRequired(ctx.map, RF.mapping.FIXED_FIELDS);
+    if (ctx.book) {
+      const b = ctx.book;
+      const d = document.createElement('div');
+      d.className = 'panel';
+      d.innerHTML = `<h3>Abas lidas</h3>
+        <ul class="small">${b.abas.map((a) => `<li><strong>${esc(a.name.trim())}</strong>: ${a.vinculos} vínculo(s)${a.repetidos ? `, ${a.repetidos} repetido(s) de outras abas (entram uma vez)` : ''}${a.erros ? `, <span class="warn-text">${a.erros} com erro</span>` : ''}</li>`).join('')}
+        ${b.abasIgnoradas.length ? `<li class="muted">Ignoradas (sem as colunas COD e END FIXO): ${b.abasIgnoradas.map((n) => esc(n.trim())).join(', ')}</li>` : ''}
+        ${b.ignored.titulos ? `<li class="muted">Linhas de título sem COD e END FIXO ignoradas: ${b.ignored.titulos}</li>` : ''}</ul>
+        <button class="btn secondary sm" data-single>Ler uma única aba com mapeamento manual</button>`;
+      d.querySelector('[data-single]').onclick = () => { ctx.book = null; ctx.forceMapping = true; renderFixedReview(box, ctx, done); };
+      revEl.appendChild(d);
+    } else revEl.appendChild(mappingEditor(ctx, RF.mapping.FIXED_FIELDS, () => renderFixedReview(box, ctx, done)));
     if (missing.length) {
       const d = document.createElement('div');
       d.innerHTML = '<div class="alert error">✖ Identifique as colunas COD e END FIXO no mapeamento acima.</div>';
       revEl.appendChild(d);
       return;
     }
-    const v = RF.validate.validateFixed(ctx.read.sheets[ctx.sheetIdx], ctx.headerRow, ctx.map);
+    const v = ctx.book || RF.validate.validateFixed(ctx.read.sheets[ctx.sheetIdx], ctx.headerRow, ctx.map);
+    const ctrlList = (ctx.book && ctx.book.controlados) || [];
+    const ctrlNew = ctrlList.filter((c) => !RF.store.state.controlledCodes[c.codigo]);
     const cur = RF.store.state.fixed;
     const novos = v.items.filter((i) => !cur[i.endereco]);
     const alterados = v.items.filter((i) => cur[i.endereco] && (cur[i.endereco].codigo !== i.codigo || (cur[i.endereco].descricao || '') !== i.descricao || (cur[i.endereco].flowrack || '') !== i.flowrack || (cur[i.endereco].obs || '') !== i.obs));
@@ -377,7 +394,7 @@
     sec.className = 'panel';
     sec.innerHTML = `
       <h3>Revisão do cadastro fixo — ${esc(ctx.file.name)}</h3>
-      <p class="small">Mapeamento: COD → código · DESCRIÇÃO → nome · <strong>END → endereço do flowrack</strong> · <strong>END FIXO → endereço fixo do pulmão</strong>.</p>
+      <p class="small">Mapeamento: COD/CODIGO → código · DESCRIÇÃO → nome · <strong>END / END.FLOWRACK → endereço do flowrack</strong> · <strong>END FIXO / ENDEREÇO.FIXO → endereço fixo do pulmão</strong>.</p>
       <div class="kpis compact">
         <div class="kpi green"><span class="kpi-label">Vínculos válidos</span><strong class="kpi-value">${v.items.length}</strong></div>
         <div class="kpi ${v.errors.length ? 'red' : ''}"><span class="kpi-label">Linhas com erro</span><strong class="kpi-value">${v.errors.length}</strong></div>
@@ -385,17 +402,18 @@
         <div class="kpi orange"><span class="kpi-label">Alterados</span><strong class="kpi-value">${alterados.length}</strong></div>
         <div class="kpi"><span class="kpi-label">Atuais fora do arquivo</span><strong class="kpi-value">${removidos.length}</strong></div>
       </div>
-      ${inexist.length ? `<div class="alert warn">⚠ ${inexist.length} END FIXO em local fisicamente inexistente (Rua 07 ou altura inexistente): ${inexist.map((i) => esc(i.endereco)).join(', ')}. Serão guardados, mas não aparecem no mapa.</div>` : ''}
+      ${inexist.length ? `<div class="alert warn">⚠ ${inexist.length} END FIXO fora do mapa do pulmão: ${inexist.map((i) => esc(i.endereco)).join(', ')}. Serão guardados, mas não aparecem no mapa.</div>` : ''}
       <div data-err></div><div data-items></div>
       <fieldset class="choice"><legend>Modo de aplicação</legend>
         <label><input type="radio" name="fxmode" value="merge" checked> Mesclar: incluir novos e atualizar alterados, mantendo os ${removidos.length} vínculo(s) atuais que não estão no arquivo</label>
         <label><input type="radio" name="fxmode" value="replace"> Substituir todo o cadastro fixo pelo arquivo (${removidos.length} vínculo(s) atuais serão removidos)</label>
       </fieldset>
+      ${ctrlList.length ? `<label class="check"><input type="checkbox" name="fxctrl" checked> Cadastrar os ${ctrlList.length} código(s) da aba CONTROLADO como produtos controlados (${ctrlNew.length} novo(s)). Isso ativa a regra de sequência dos controlados e o aviso de controlado fora da área.</label>` : ''}
       ${v.errors.length ? `<label class="check"><input type="checkbox" name="fxdiscard"> Desconsiderar as ${v.errors.length} linha(s) com erro e aplicar somente os vínculos válidos</label>` : ''}
       <div class="row-actions"><button class="btn secondary" data-cancel>Cancelar</button><button class="btn primary" data-apply ${v.items.length ? '' : 'disabled'}>Aplicar cadastro fixo</button></div>`;
     revEl.appendChild(sec);
-    if (v.errors.length) RF.ui.table(sec.querySelector('[data-err]'), { id: 'fx-err', title: 'Linhas com erro', rows: v.errors, reset: true, ruaKey: null, seqKey: null, columns: [{ key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'motivo', label: 'Motivo' }, { key: 'dados', label: 'Dados', get: (x) => Object.entries(x.dados).map(([k, val]) => `${k}: ${val}`).join(' · ') }] });
-    RF.ui.table(sec.querySelector('[data-items]'), { id: 'fx-items', title: 'Vínculos do arquivo', rows: v.items, reset: true, seqKey: null, pageSize: 25, columns: [{ key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'codigo', label: 'COD', width: '6rem' }, { key: 'descricao', label: 'DESCRIÇÃO' }, { key: 'flowrack', label: 'END (flowrack)', width: '8rem' }, { key: 'endereco', label: 'END FIXO', width: '7rem' }, { key: 'obs', label: 'Obs.', width: '8rem' }, { key: 'situacao', label: 'Situação', width: '7rem', get: (i) => (!cur[i.endereco] ? 'Novo' : alterados.includes(i) ? 'Alterado' : 'Sem mudança') }] });
+    if (v.errors.length) RF.ui.table(sec.querySelector('[data-err]'), { id: 'fx-err', title: 'Linhas com erro', rows: v.errors, reset: true, ruaKey: null, seqKey: null, columns: [{ key: 'aba', label: 'Aba', width: '7rem', hidden: !ctx.book }, { key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'motivo', label: 'Motivo' }, { key: 'dados', label: 'Dados', get: (x) => Object.entries(x.dados).map(([k, val]) => `${k}: ${val}`).join(' · ') }] });
+    RF.ui.table(sec.querySelector('[data-items]'), { id: 'fx-items', title: 'Vínculos do arquivo', rows: v.items, reset: true, seqKey: null, pageSize: 25, columns: [{ key: 'aba', label: 'Aba', width: '7rem', hidden: !ctx.book }, { key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'codigo', label: 'COD', width: '6rem' }, { key: 'descricao', label: 'DESCRIÇÃO' }, { key: 'flowrack', label: 'END (flowrack)', width: '8rem' }, { key: 'endereco', label: 'END FIXO', width: '7rem' }, { key: 'obs', label: 'Obs.', width: '8rem' }, { key: 'situacao', label: 'Situação', width: '7rem', get: (i) => (!cur[i.endereco] ? 'Novo' : alterados.includes(i) ? 'Alterado' : 'Sem mudança') }] });
     sec.querySelector('[data-cancel]').onclick = () => { box.querySelector('.import-review').innerHTML = ''; box.querySelector('.import-progress').innerHTML = '<div class="alert info">Importação do cadastro fixo cancelada. Nada foi alterado.</div>'; };
     sec.querySelector('[data-apply]').onclick = async () => {
       if (v.errors.length && !sec.querySelector('[name=fxdiscard]').checked) return RF.ui.toast('Marque a opção para desconsiderar as linhas com erro, ou cancele.', 'warn');
@@ -405,6 +423,12 @@
       const next = mode === 'replace' ? {} : { ...cur };
       for (const i of v.items) next[i.endereco] = { codigo: i.codigo, descricao: i.descricao, flowrack: i.flowrack, obs: i.obs };
       await RF.store.saveFixed(next);
+      const ck = sec.querySelector('[name=fxctrl]');
+      if (ck && ck.checked && ctrlNew.length) {
+        const cc = { ...RF.store.state.controlledCodes };
+        for (const c of ctrlNew) cc[c.codigo] = { descricao: c.descricao, origem: 'Aba CONTROLADO do cadastro fixo', addedAt: U.stamp() };
+        await RF.store.saveControlled(cc);
+      }
       RF.ui.toast(`Cadastro fixo atualizado: ${Object.keys(next).length} vínculo(s).`);
       done && done();
     };

@@ -6,21 +6,27 @@
   const U = RF.util;
   const P = RF.physical;
   const { esc } = U;
-  const { addrLink, bindAddrLinks } = RF.pagesCommon;
+  const { addrLink, bindAddrLinks, locList } = RF.pagesCommon;
 
-  const STATUS = { correto: ['✔ Correto', 'green'], vazio: ['□ Vazio', 'orange'], incorreto: ['⚠ Produto incorreto', 'red'], 'sem-info': ['? Sem informação', 'gray'] };
+  const STATUS = { correto: ['✔ Correto', 'green'], vazio: ['□ Vazio', 'orange'], incorreto: ['⚠ Produto incorreto', 'red'], 'sem-info': ['Aguardando relatório', 'gray'] };
+  const mem = { rua: '' };
 
-  function fixedMap(an) {
-    const byStreet = U.groupBy(an.fixedStatus.slice().sort((a, b) => (a.endereco < b.endereco ? -1 : 1)), (f) => f.endereco.slice(0, 2));
-    if (!an.fixedStatus.length) return '<p class="muted">Nenhum endereço fixo cadastrado. Importe o cadastro abaixo.</p>';
-    return [...byStreet.entries()].map(([rua, list]) => `
-      <section class="fx-street"><h3>Rua ${rua}</h3><div class="fx-grid">
-        ${list.map((f) => `<button class="fx-card st-${f.status}" data-addr="${f.endereco}" title="Abrir ${f.endereco}">
-          <span class="fx-addr">★ ${f.endereco} ${RF.ui.pill(STATUS[f.status][0], STATUS[f.status][1])}</span>
-          <span class="fx-exp"><b>${esc(f.codigo)}</b> ${esc(f.descricao || '')}</span>
-          <span class="fx-found">${f.encontrados.length ? f.encontrados.map((x) => `${x.codigo === f.codigo ? '✔' : '✖'} ${esc(x.codigo)} · ${U.fmtNum(x.quantidade)} un.`).join('<br>') : an.hasImport ? 'Nenhum produto com saldo' : 'Ocupação desconhecida'}</span>
-        </button>`).join('')}
-      </div></section>`).join('');
+  function drawFixedMap(host, an) {
+    const byAddr = new Map(an.fixedStatus.map((f) => [f.endereco, f]));
+    return RF.ui.map.render(host, an, {
+      streets: mem.rua ? [mem.rua] : an.streets,
+      onlyAddrs: new Set(byAddr.keys()),
+      hideEmptyPositions: true,
+      compactHeights: true,
+      emptyText: an.fixedStatus.length ? 'Nenhum endereço fixo nesta rua.' : 'Nenhum endereço fixo cadastrado. Importe o cadastro abaixo.',
+      cellClass: (a) => 'fx-' + byAddr.get(a.endereco).status,
+      cellContent: (a) => {
+        const f = byAddr.get(a.endereco);
+        const qty = f.status === 'correto' ? U.fmtNum(f.quantidadeEsperado) : f.status === 'vazio' ? (f.origemSugerida ? '← ' + f.origemSugerida.endereco : 'vazio') : f.status === 'incorreto' ? '⚠ outro produto' : '';
+        const tip = `Fixo de ${f.codigo}${f.descricao ? ' — ' + f.descricao : ''} · ${STATUS[f.status][0]}${f.origemSugerida ? ` · pegar em ${f.origemSugerida.endereco} (seq. 1)` : ''}`;
+        return { main: f.codigo, qty, tip };
+      },
+    });
   }
 
   RF.router.register('fixos', {
@@ -31,14 +37,20 @@
       const counts = { correto: 0, vazio: 0, incorreto: 0, 'sem-info': 0 };
       for (const f of an.fixedStatus) counts[f.status]++;
       el.innerHTML = `
-        ${RF.layout.heading('Endereços fixos', 'Mapa somente dos endereços fixos fisicamente válidos, com os produtos presentes no último relatório. O cadastro é preservado entre importações de estoque.')}
+        ${RF.layout.heading('Endereços fixos', 'Mapa do pulmão somente com os endereços fixos e a situação do produto esperado em cada um. Endereço fixo vazio mostra onde pegar o produto correto em sequência 1. O cadastro é preservado entre importações de estoque.')}
         ${RF.layout.noImportNotice()}
-        <div class="chip-bar">${Object.entries(counts).filter(([, n]) => n).map(([k, n]) => `${RF.ui.pill(`${STATUS[k][0]}: ${n}`, STATUS[k][1])}`).join(' ')} <span class="muted small">${an.fixedStatus.length} fixo(s) válido(s)${an.fixedInvalid.length ? ` · ${an.fixedInvalid.length} em local inexistente` : ''}</span></div>
-        <div id="fx-map">${fixedMap(an)}</div>
-        ${an.fixedInvalid.length ? `<div class="alert warn">⚠ Fixos cadastrados em endereço fisicamente inexistente (fora do mapa): ${an.fixedInvalid.map((f) => `${esc(f.endereco)} (${esc(f.codigo)})`).join(', ')}.</div>` : ''}
+        <div class="chip-bar">${Object.entries(counts).filter(([, n]) => n).map(([k, n]) => `${RF.ui.pill(`${STATUS[k][0]}: ${n}`, STATUS[k][1])}`).join(' ')} <span class="muted small">${an.fixedStatus.length} endereço(s) fixo(s) no mapa</span></div>
+        <section class="panel">
+          <div class="panel-head-row"><h2>Mapa dos endereços fixos</h2>
+            <label class="dt-field"><span>Rua</span><select id="fx-rua"><option value="">Todas</option>${an.streets.map((r) => `<option value="${r}">Rua ${r}</option>`).join('')}</select></label></div>
+          <div class="legend"><span class="lg fx-correto">✔ Produto correto</span><span class="lg fx-vazio">□ Vazio (← onde pegar em seq. 1)</span><span class="lg fx-incorreto">⚠ Outro produto no fixo</span><span class="lg ctrl">▌Área de controlados</span></div>
+          <div id="fx-map"></div>
+        </section>
+        ${an.fixedInvalid.length ? `<div class="alert warn">⚠ Fixos cadastrados fora do mapa do pulmão: ${an.fixedInvalid.map((f) => `${esc(f.endereco)} (${esc(f.codigo)})`).join(', ')}.</div>` : ''}
+        <section class="panel"><h2>★ Endereços fixos vazios — onde pegar o produto correto (sequência 1)</h2><div id="fx-empty"></div></section>
         <section class="panel"><h2>⚠ Produto incorreto no fixo</h2>${RF.pagesCommon.fixedWrongDetail(an.fixedWrong)}</section>
         <details class="panel collapsible" id="fx-maint">
-          <summary><h2>Cadastro fixo — importar e manter</h2><span class="muted small">${Object.keys(st.fixed).length} vínculo(s) · COD, DESCRIÇÃO, END (flowrack) e END FIXO (pulmão)</span></summary>
+          <summary><h2>Cadastro fixo — importar e manter</h2><span class="muted small">${Object.keys(st.fixed).length} vínculo(s) · CODIGO, DESCRIÇÃO, END.FLOWRACK (flowrack) e ENDEREÇO.FIXO (pulmão)</span></summary>
           <div class="maint-actions">
             <button class="btn primary" id="fx-import">⬆ Importar cadastro fixo</button>
             <button class="btn secondary" id="fx-add">＋ Adicionar vínculo</button>
@@ -47,15 +59,28 @@
           <div id="fx-table"></div>
         </details>`;
       bindAddrLinks(el);
-      el.querySelector('#fx-map').onclick = (e) => { const b = e.target.closest('[data-addr]'); if (b) RF.ui.map.showAddress(b.dataset.addr); };
+      el.querySelector('#fx-rua').value = mem.rua;
+      el.querySelector('#fx-rua').onchange = (e) => { mem.rua = e.target.value; drawFixedMap(el.querySelector('#fx-map'), an); };
+      drawFixedMap(el.querySelector('#fx-map'), an);
+      RF.ui.table(el.querySelector('#fx-empty'), {
+        id: 'fixos-vazios', title: 'Endereços fixos vazios — onde pegar o produto', rows: an.fixedEmpty, sort: 'endereco', seqKey: null,
+        emptyText: an.hasImport ? 'Nenhum endereço fixo vazio.' : 'Disponível após a primeira importação.',
+        columns: [
+          { key: 'endereco', label: 'Fixo vazio', type: 'addr', width: '7.5rem', render: (r) => addrLink(r.endereco) },
+          { key: 'codigo', label: 'Produto', width: '6rem' },
+          { key: 'descricao', label: 'Descrição' },
+          { key: 'origem', label: 'Pegar em (seq. 1)', width: '10rem', get: (r) => (r.origemSugerida ? `${r.origemSugerida.endereco} (${r.origemSugerida.quantidade} un.)` : 'Não encontrado em seq. 1'), render: (r) => (r.origemSugerida ? `${addrLink(r.origemSugerida.endereco)} <b>${U.fmtNum(r.origemSugerida.quantidade)}</b> un.` : '<span class="muted">Não encontrado em seq. 1</span>') },
+          { key: 'outros', label: 'Outros locais em seq. 1', width: '22%', get: (r) => r.localizacoesSeq1.filter((l) => !r.origemSugerida || l.endereco !== r.origemSugerida.endereco).map((l) => `${l.endereco}: ${l.quantidade}`).join(' | '), render: (r) => locList(r.localizacoesSeq1.filter((l) => !r.origemSugerida || l.endereco !== r.origemSugerida.endereco)) },
+        ],
+      });
       const rows = Object.entries(st.fixed).map(([endereco, f]) => ({ endereco, ...f, fisico: P.classify(endereco) }));
       RF.ui.table(el.querySelector('#fx-table'), {
         id: 'fixos-cadastro', title: 'Cadastro de endereços fixos', rows, sort: 'endereco', seqKey: null,
         columns: [
           { key: 'codigo', label: 'COD', width: '6rem' },
           { key: 'descricao', label: 'DESCRIÇÃO' },
-          { key: 'flowrack', label: 'END (flowrack)', width: '8rem' },
-          { key: 'endereco', label: 'END FIXO (pulmão)', width: '9rem', render: (r) => addrLink(r.endereco) + (r.fisico !== 'operacional' ? ' ' + RF.ui.pill('inexistente', 'red') : '') },
+          { key: 'flowrack', label: 'END.FLOWRACK', width: '8rem' },
+          { key: 'endereco', label: 'ENDEREÇO.FIXO (pulmão)', width: '9rem', render: (r) => addrLink(r.endereco) + (r.fisico !== 'operacional' ? ' ' + RF.ui.pill('fora do mapa', 'red') : '') },
           { key: 'obs', label: 'Obs.', width: '8rem' },
           { key: 'acoes', label: 'Ações', type: 'actions', width: '10rem' },
         ],
@@ -98,7 +123,7 @@
         const addr = P.normalizeAddr(fd.endereco);
         if (!String(fd.codigo).trim()) throw new Error('Informe o COD.');
         if (!addr || !P.isWellFormed(addr)) throw new Error('END FIXO deve estar no formato RR.PP.AA (alturas 00–06).');
-        if (!P.isOperational(addr) && !(await RF.ui.confirm('Endereço inexistente', `${addr} não existe fisicamente (Rua 07 ou altura inexistente). Salvar assim mesmo? Ele não aparecerá no mapa.`, 'Salvar mesmo assim'))) return false;
+        if (!P.isOperational(addr) && !(await RF.ui.confirm('Endereço fora do mapa', `${addr} não faz parte do mapa do pulmão. Salvar assim mesmo? Ele não aparecerá no mapa.`, 'Salvar mesmo assim'))) return false;
         const f = { ...RF.store.state.fixed };
         const other = f[addr];
         if (other && (!r || r.endereco !== addr) && !(await RF.ui.confirm('Endereço já vinculado', `${addr} já é fixo de ${other.codigo}. Substituir?`, 'Substituir'))) return false;

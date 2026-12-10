@@ -20,10 +20,10 @@
   ];
 
   const FIXED_FIELDS = [
-    { key: 'codigo', label: 'COD — código do produto', required: true, syn: ['cod', 'codigo', 'codigoproduto', 'codproduto', 'produto'] },
-    { key: 'descricao', label: 'DESCRIÇÃO — nome do produto', syn: ['descricao', 'descricaoproduto', 'desc', 'nome', 'nomeproduto'] },
-    { key: 'flowrack', label: 'END — endereço do flowrack', syn: ['end', 'enderecoflowrack', 'flowrack', 'endflowrack', 'enderecodeflowrack'] },
-    { key: 'endereco', label: 'END FIXO — endereço fixo do pulmão', required: true, syn: ['endfixo', 'enderecofixo', 'enderecopulmao', 'fixo', 'enderecofixopulmao'] },
+    { key: 'codigo', label: 'COD — código do produto', required: true, syn: ['cod', 'codigo', 'codigoproduto', 'codproduto', 'produto', 'codigodoproduto'] },
+    { key: 'descricao', label: 'DESCRIÇÃO — nome do produto', syn: ['descricao', 'descricaoproduto', 'descricaodoproduto', 'desc', 'nome', 'nomeproduto'] },
+    { key: 'flowrack', label: 'END — endereço do flowrack', syn: ['end', 'enderecoflowrack', 'flowrack', 'endflowrack', 'enderecodeflowrack', 'enderecodoflowrack'] },
+    { key: 'endereco', label: 'END FIXO — endereço fixo do pulmão', required: true, syn: ['endfixo', 'enderecofixo', 'enderecopulmao', 'fixo', 'enderecofixopulmao', 'enderecofixodopulmao', 'endfixopulmao'] },
     { key: 'obs', label: 'Observação', syn: ['obs', 'observacao', 'observacoes'] },
   ];
 

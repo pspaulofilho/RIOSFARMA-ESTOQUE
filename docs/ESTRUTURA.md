@@ -50,7 +50,7 @@ RIOSFARMA-ESTOQUE/
 ## Fluxo de dados
 1. `app.js` aplica o tema, executa `migrate.ensure()` (cria ou migra o banco, sem apagar dados), carrega o estado (`store.load()`) e mostra o login ou o sistema.
 2. Todas as páginas leem `RF.store.analysis()`, que executa `domain/analysis.js` **uma vez por versão do estado**. O resultado fica em cache, e por isso o dashboard, os mapas e as consultas usam sempre os mesmos números.
-3. Alterações (importação, cadastro fixo, bloqueios, contas, backup) passam por `core/store.js`. O store grava no IndexedDB em transação e só depois atualiza a memória.
+3. Alterações (importação, cadastro fixo, controlados, contas, backup) passam por `core/store.js`. O store grava no IndexedDB em transação e só depois atualiza a memória.
 
 ## Banco de dados (IndexedDB)
 Banco `riosfarma-gestao`, versão 1:

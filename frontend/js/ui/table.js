@@ -130,7 +130,7 @@
       if (seqSel) {
         const vals = [...new Set(rows.map((r) => r[seqKey]).filter((x) => Number.isInteger(x)))].sort((a, b) => a - b);
         const hasNull = rows.some((r) => r[seqKey] == null);
-        seqSel.innerHTML = '<option value="">Todas</option><option value="4+">4 ou maior</option>' + vals.map((v) => `<option value="${v}">${v}</option>`).join('') + (hasNull ? '<option value="sem">Sem sequência</option>' : '');
+        seqSel.innerHTML = '<option value="">Todas</option><option value="5+">5 ou maior</option><option value="6+">6 ou maior</option>' + vals.map((v) => `<option value="${v}">${v}</option>`).join('') + (hasNull ? '<option value="sem">Sem sequência</option>' : '');
         seqSel.value = st.seq;
         if (seqSel.value !== st.seq) st.seq = '';
       }
@@ -161,7 +161,7 @@
         if (st.rua && String(r[ruaKey] || '').slice(0, 2) !== st.rua) return false;
         if (st.seq) {
           const s = r[seqKey];
-          if (st.seq === '4+') { if (!(Number.isInteger(s) && s >= 4)) return false; }
+          if (st.seq === '5+' || st.seq === '6+') { if (!(Number.isInteger(s) && s >= Number(st.seq[0]))) return false; }
           else if (st.seq === 'sem') { if (s != null) return false; }
           else if (String(s) !== st.seq) return false;
         }
@@ -311,8 +311,7 @@
         } else if (d.dataset.do === 'csv') {
           RF.ui.download(`${title.replace(/[^\w\-]+/g, '_')}_${U.today()}.csv`, toCsv(title, filtersText(), vis, filtered), 'text/csv;charset=utf-8');
         } else if (d.dataset.do === 'print') {
-          const t = `<p class="print-filters"><strong>Filtros:</strong> ${esc(filtersText() || 'nenhum (todos os registros)')} · <strong>Registros:</strong> ${filtered.length}</p><table class="print-table"><thead><tr>${vis.map((c) => `<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${filtered.map((r) => `<tr>${vis.map((c) => `<td>${esc(c.csv ? c.csv(r) : display(c, r))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-          RF.ui.printHtml(title, t);
+          RF.ui.printHtml(title, printTable());
         }
         return;
       }
@@ -322,9 +321,17 @@
       }
     });
 
+    /** Tabela completa para impressão: todos os registros filtrados (sem paginação), colunas visíveis. */
+    function printTable(withTitle) {
+      const vis = cols.filter((c) => !st.hidden.includes(c.key) && c.type !== 'actions');
+      return `${withTitle ? `<h2 class="print-sub">${esc(opt.title || '')}</h2>` : ''}<p class="print-filters"><strong>Filtros:</strong> ${esc(filtersText() || 'nenhum (todos os registros)')} · <strong>Registros:</strong> ${filtered.length}</p><table class="print-table"><thead><tr>${vis.map((c) => `<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${filtered.length ? filtered.map((r) => `<tr>${vis.map((c) => `<td>${esc(c.csv ? c.csv(r) : display(c, r))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${vis.length}">${esc(opt.emptyText || 'Nenhum registro.')}</td></tr>`}</tbody></table>`;
+    }
+
     fillOptions();
     refresh();
+    root.__printTable = printTable;
     return {
+      printTable,
       update(newRows) { rows = newRows; fillOptions(); renderBody(); },
       refresh,
       state: st,

@@ -1,5 +1,12 @@
 /* RIOSFARMA — Regras físicas do pulmão (fonte única).
- * Endereço: RR.PP.AA (rua, posição, altura). Alturas 00–06.
+ * Endereço: RR.PP.AA (rua, posição, altura). Alturas até 06.
+ * Mapa definido pelo início e fim de cada rua (lado ímpar e lado par) e pela altura inicial:
+ *   Rua 01: 01.01.01 a 01.51.01 (ímpar) · 01.02.01 a 01.52.04 (par) — começa na altura 01
+ *   Rua 02: 02.01.00 a 02.51.04 · 02.02.00 a 02.52.04
+ *   Rua 03: 03.01.00 a 03.51.04 · 03.02.00 a 03.38.00
+ *   Rua 04: 04.01.00 a 04.37.00 · 04.02.00 a 04.40.00
+ *   Rua 05: 05.01.01 a 05.39.01 · 05.02.01 a 05.40.01 — começa na altura 01
+ *   Rua 06: 06.01.01 a 06.39.01 · 06.02.01 a 06.40.01 — começa na altura 01
  * Rua 07: fora das consultas operacionais.
  * Posições que começam na altura 04 (somente 04, 05 e 06 existem).
  * Área de controlados: Rua 03, lados ímpar e par, alturas 03–06 (respeitando as exceções físicas). */
@@ -10,6 +17,16 @@
 
   const EXCLUDED_STREETS = [7];
   const MAX_HEIGHT = 6;
+
+  /** Última posição de cada lado e altura inicial de cada rua. */
+  const STREETS = {
+    1: { impar: 51, par: 52, min: 1 },
+    2: { impar: 51, par: 52, min: 0 },
+    3: { impar: 51, par: 38, min: 0 },
+    4: { impar: 37, par: 40, min: 0 },
+    5: { impar: 39, par: 40, min: 1 },
+    6: { impar: 39, par: 40, min: 1 },
+  };
 
   /** Posições cuja primeira altura existente é 04. */
   const UPPER_ONLY = {
@@ -48,7 +65,14 @@
     return !!p && p.alt <= MAX_HEIGHT && p.rua >= 1 && p.pos >= 1;
   };
 
-  const minHeight = (rua, pos) => ((UPPER_ONLY[rua] || []).includes(pos) ? 4 : 0);
+  /** A posição RR.PP existe no mapa do pulmão? */
+  function positionExists(rua, pos) {
+    const st = STREETS[rua];
+    if (!st || pos < 1) return false;
+    return pos <= (pos % 2 === 1 ? st.impar : st.par);
+  }
+
+  const minHeight = (rua, pos) => ((UPPER_ONLY[rua] || []).includes(pos) ? 4 : STREETS[rua] ? STREETS[rua].min : 0);
 
   const isExcludedStreet = (addr) => {
     const p = parse(addr);
@@ -59,6 +83,7 @@
   function heightExists(addr) {
     const p = parse(addr);
     if (!p || p.alt > MAX_HEIGHT) return false;
+    if (!positionExists(p.rua, p.pos)) return false;
     return p.alt >= minHeight(p.rua, p.pos);
   }
 
@@ -88,9 +113,22 @@
     const p = parse(addr);
     if (!p || p.alt > MAX_HEIGHT || p.rua < 1 || p.pos < 1) return 'invalido';
     if (EXCLUDED_STREETS.includes(p.rua)) return 'rua07';
-    if (!heightExists(addr)) return 'altura-inexistente';
+    if (!heightExists(addr)) return 'fora-do-mapa';
     return 'operacional';
   }
+
+  /** Todas as posições do mapa ("RR.PP"). */
+  function allPositions() {
+    const out = [];
+    for (const [r, st] of Object.entries(STREETS)) {
+      const last = Math.max(st.impar, st.par);
+      for (let p = 1; p <= last; p++) if (positionExists(+r, p)) out.push(`${pad2(+r)}.${pad2(p)}`);
+    }
+    return out;
+  }
+
+  /** Todos os endereços físicos do pulmão. */
+  const allAddresses = () => expandPositions(allPositions());
 
   /** Posições definidas pela regra física (sempre conhecidas). */
   function specialPositions() {
@@ -106,7 +144,7 @@
       const m = /^(\d{2})\.(\d{2})$/.exec(pos);
       if (!m) continue;
       const r = +m[1], p = +m[2];
-      if (EXCLUDED_STREETS.includes(r) || r < 1 || p < 1) continue;
+      if (EXCLUDED_STREETS.includes(r) || !positionExists(r, p)) continue;
       for (const h of heightsFor(r, p)) out.push(`${m[1]}.${m[2]}.${pad2(h)}`);
     }
     return out.sort();
@@ -119,8 +157,9 @@
   };
 
   RF.physical = {
-    UPPER_ONLY, EXCLUDED_STREETS, CONTROLLED_STREET, CONTROLLED_MIN_HEIGHT, MAX_HEIGHT,
+    UPPER_ONLY, STREETS, EXCLUDED_STREETS, CONTROLLED_STREET, CONTROLLED_MIN_HEIGHT, MAX_HEIGHT,
     normalizeAddr, parse, isWellFormed, minHeight, heightExists, isOperational, isControlledArea,
     isExcludedStreet, heightsFor, classify, specialPositions, expandPositions, ruaOf, isOdd,
+    positionExists, allPositions, allAddresses,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

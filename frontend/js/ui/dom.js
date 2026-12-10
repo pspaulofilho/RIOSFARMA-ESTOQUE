@@ -103,6 +103,24 @@
     setTimeout(() => { window.print(); setTimeout(done, 500); }, 50);
   }
 
+  /** Imprime a página atual como relatório: indicadores, mapas e cartões como aparecem na tela,
+   *  e cada tabela com TODOS os registros filtrados (sem paginação). Controles interativos são omitidos. */
+  function printPage(el, title) {
+    const clone = el.cloneNode(true);
+    const orig = [...el.querySelectorAll('.dt')];
+    [...clone.querySelectorAll('.dt')].forEach((c, i) => {
+      const o = orig[i];
+      const box = document.createElement('div');
+      box.className = 'print-dt';
+      box.innerHTML = o && o.__printTable ? o.__printTable(true) : '';
+      c.replaceWith(box);
+    });
+    clone.querySelectorAll('details').forEach((d) => { if (!d.open) d.remove(); });
+    clone.querySelectorAll('.page-actions, .filters-bar, .seg, form, .maint-actions, .row-actions, .dt-search, input, select, textarea, [data-noprint], .print-hide').forEach((x) => x.remove());
+    clone.querySelectorAll('.page-head h1').forEach((x) => x.remove());
+    RF.ui.printHtml(title, `<div class="print-page">${clone.innerHTML}</div>`);
+  }
+
   const pill = (text, kind, icon) => raw(`<span class="pill ${esc(kind || '')}">${icon ? `<span aria-hidden="true">${esc(icon)}</span> ` : ''}${esc(text)}</span>`);
 
   function progress(container) {
@@ -111,5 +129,5 @@
     return (pct, text) => { bar.style.width = Math.max(0, Math.min(100, pct)) + '%'; pb.setAttribute('aria-valuenow', pct); if (text) msg.textContent = text; };
   }
 
-  RF.ui = Object.assign(RF.ui || {}, { $, $$, html, raw, toast, modal, confirm, download, printHtml, pill, progress });
+  RF.ui = Object.assign(RF.ui || {}, { $, $$, html, raw, toast, modal, confirm, download, printHtml, printPage, pill, progress });
 })(window);

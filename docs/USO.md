@@ -10,14 +10,14 @@
 | Página | Para que serve |
 |---|---|
 | Dashboard | Indicadores do último relatório. Cada cartão abre a consulta correspondente. |
-| Alertas e sugestões | Resumo das irregularidades, sugestões de organização e conferência das alturas inexistentes. |
+| Alertas e sugestões | Resumo das irregularidades e sugestões de organização, inclusive onde pegar o produto para abastecer um fixo vazio. |
 | Produtos | Todos os registros, com pesquisa e filtros. Abre filtrada por endereço quando você vem do mapa. |
 | Mapa do pulmão | Rua central, posições ímpares à esquerda e pares à direita. Filtros: rua, ocupados, vazios, vazios de controlados, outros vazios, fixos vazios, irregulares e sequência. Também destaca um produto. |
-| Endereços vazios | Total e categorias (controlados, demais, fixos), com conferência da soma. |
-| Fora do endereço | Produto incorreto no fixo, controlado fora da área e endereço bloqueado. |
-| Sequência 4+ irregular | Sequência ≥ 4 com saldo nas alturas 00–04. |
-| Lotes em vários endereços | Mesmo produto, lote e validade em mais de um endereço. |
-| Endereços fixos | Mapa só dos fixos, produto incorreto com localizações em sequência 1, e cadastro (importar, adicionar, editar, remover). |
+| Endereços vazios | Total e categorias (controlados, demais, fixos), com conferência da soma e um mapa só com os endereços vazios. |
+| Fora do endereço | Produto incorreto no fixo e controlado fora da área. |
+| Sequência irregular | Sequência 5 ou maior na altura 04 ou abaixo, fora da altura permitida. Mostra a tabela de alturas por sequência. |
+| Lotes em vários endereços | Mesmo produto, lote, validade e sequência em mais de um endereço, com aviso quando o produto tem endereço fixo. |
+| Endereços fixos | Mapa do pulmão só com os fixos; fixos vazios com o local de onde pegar o produto em sequência 1; produto incorreto; cadastro (importar, adicionar, editar, remover). |
 | Controlados | Mapa da área, produtos na área, controlados fora da área, todos os produtos e cadastro de produtos controlados. |
 | Validades | Vencidos e a vencer em até 14 meses. |
 | Importar relatórios | Estoque e cadastro fixo, sempre com revisão antes de aplicar. |
@@ -27,7 +27,7 @@
 | Minha conta | Trocar a própria senha e sair. |
 
 ## Clique em um endereço
-Em qualquer mapa ou tabela, clicar em um endereço abre **exatamente o conteúdo daquele endereço**, independentemente dos filtros: produtos, lotes, validades, sequências, quantidades, vínculo fixo e irregularidades. Na janela, “Ver na lista de produtos” abre a lista filtrada por esse endereço, com o botão “✕ Mostrar todos os produtos”. Também é possível marcar ou desmarcar o endereço como **bloqueado**.
+Em qualquer mapa ou tabela, clicar em um endereço abre **exatamente o conteúdo daquele endereço**, independentemente dos filtros: produtos, lotes, validades, sequências, quantidades, vínculo fixo e irregularidades. Na janela, “Ver na lista de produtos” abre a lista filtrada por esse endereço, com o botão “✕ Mostrar todos os produtos”. O botão “🖨 Imprimir” imprime o conteúdo do endereço.
 
 ## Tabelas
 - Pesquisa por produto, código, lote, endereço ou fornecedor (todas as palavras precisam aparecer).
@@ -43,7 +43,7 @@ Em qualquer mapa ou tabela, clicar em um endereço abre **exatamente o conteúdo
 3. Revise:
    - registros válidos, linhas com erro (linha, motivo e dados), novos, ausentes e quantidades alteradas;
    - linhas ignoradas, com o motivo: outros setores, catálogo sem saldo, cabeçalhos, rodapés e Rua 07;
-   - divergências: saldo em altura inexistente.
+   - avisos: registros com endereço fora do mapa do pulmão.
 4. Se houver erros, escolha **“Desconsiderar as N linhas com erro e aplicar somente os válidos”** ou cancele.
 5. Clique em **Aplicar relatório** e confirme. O estoque anterior é substituído por inteiro e continua restaurável pelo Histórico.
 
@@ -54,3 +54,9 @@ Em qualquer mapa ou tabela, clicar em um endereço abre **exatamente o conteúdo
 
 ## Backup e transferência
 *Configurações → Baixar backup completo* gera um arquivo JSON com tudo, inclusive o histórico e os hashes das senhas. Em outro computador ou navegador, use *Restaurar backup*. O arquivo é validado, um resumo aparece antes, e a restauração substitui todos os dados daquele navegador. Backups do sistema anterior também são aceitos.
+
+## Imprimir
+Toda página tem o botão **🖨 Imprimir página**, no canto superior direito. Ele imprime, ou salva em PDF, o que a página mostra: indicadores, mapas, cartões e **todas as linhas** das tabelas com os filtros aplicados, sem paginação. Cada tabela tem também o botão **🖨 Imprimir**, só para ela. A janela de um endereço também tem o botão Imprimir.
+
+## Cadastro fixo com várias abas
+O arquivo “ENDEREÇO FIXO PULMAO” tem as abas CONTROLADO, RUA 1, RUA 2, RUA 3 e “1,2,3”. Todas são lidas juntas: vínculos repetidos entram uma vez e as abas Planilha1–3, que não têm ENDEREÇO.FIXO, são ignoradas. A revisão oferece, já marcado, cadastrar os códigos da aba CONTROLADO como produtos controlados.

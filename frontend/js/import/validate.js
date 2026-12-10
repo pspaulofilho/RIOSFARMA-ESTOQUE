@@ -136,7 +136,7 @@
 
     // Informações de conferência (não são erros)
     const rua07 = records.filter((x) => P.isExcludedStreet(x.endereco)).length;
-    const alturaInexistente = records.filter((x) => P.classify(x.endereco) === 'altura-inexistente' && x.estoque > 0);
+    const alturaInexistente = records.filter((x) => P.classify(x.endereco) === 'fora-do-mapa' && x.estoque > 0);
     const keys = new Map();
     let duplicados = 0;
     for (const x of records) {
@@ -172,12 +172,13 @@
   }
 
   /** Valida o cadastro fixo (COD, DESCRIÇÃO, END, END FIXO). */
-  function validateFixed(sheet, headerRow, map) {
+  function validateFixed(sheet, headerRow, map, shared) {
     const header = sheet.text[headerRow] || [];
     const headerNorm = new Set(header.map(norm).filter(Boolean));
     const items = [], errors = [];
-    const ignored = { vazias: 0, cabecalhos: 0 };
-    const seen = new Map();
+    const ignored = { vazias: 0, cabecalhos: 0, repetidos: 0, titulos: 0 };
+    const seen = (shared && shared.seen) || new Map();
+    const aba = shared ? sheet.name : undefined;
     for (let r = headerRow + 1; r < sheet.text.length; r++) {
       const row = sheet.text[r];
       const linha = r + 1;
@@ -186,27 +187,57 @@
       const codigo = cellOf(sheet, r, map.codigo, true);
       const endTxt = cellOf(sheet, r, map.endereco, true);
       const endereco = P.normalizeAddr(endTxt);
+      if (!codigo && !endTxt) { ignored.titulos++; continue; } // título de seção (ex.: "NOVOS ENDEREÇOS")
       const motivos = [];
       if (!codigo) motivos.push('COD ausente');
       if (!endTxt) motivos.push('END FIXO ausente');
       else if (!endereco || !P.isWellFormed(endereco)) motivos.push(`END FIXO fora do padrão RR.PP.AA (“${endTxt}”)`);
       if (endereco && seen.has(endereco) && seen.get(endereco) !== String(codigo)) motivos.push(`END FIXO ${endereco} repetido com outro código (${seen.get(endereco)})`);
-      if (motivos.length) { errors.push({ linha, motivo: motivos.join('; '), dados: rowData(sheet, r, header) }); continue; }
+      if (motivos.length) { errors.push({ aba, linha, motivo: motivos.join('; '), dados: rowData(sheet, r, header) }); continue; }
+      if (shared && shared.done.has(endereco)) { ignored.repetidos++; continue; } // mesmo vínculo em outra aba
       seen.set(endereco, String(codigo));
       const item = {
         endereco, codigo: String(codigo),
         descricao: map.descricao != null ? String(cellOf(sheet, r, map.descricao, true)) : '',
         flowrack: map.flowrack != null ? String(cellOf(sheet, r, map.flowrack, true)) : '',
         obs: map.obs != null ? String(cellOf(sheet, r, map.obs, true)) : '',
-        linha,
+        linha, aba,
         fisico: P.classify(endereco),
       };
       const dup = items.findIndex((x) => x.endereco === endereco);
       if (dup >= 0) items[dup] = item;
       else items.push(item);
     }
+    if (shared) for (const i of items) shared.done.add(i.endereco);
     return { items, errors, ignored };
   }
 
-  RF.validate = { validateStock, validateFixed, compare, SECTORS };
+  /** Lê todas as abas no formato do cadastro fixo (COD + END FIXO). Abas sem esse formato são ignoradas.
+   *  Vínculos repetidos entre abas (mesmo endereço e código) entram uma vez; endereço com códigos diferentes é erro.
+   *  Códigos de abas chamadas CONTROLADO(S) são devolvidos à parte, para cadastro opcional como controlados. */
+  function validateFixedBook(sheets) {
+    const shared = { seen: new Map(), done: new Set() };
+    const out = { items: [], errors: [], ignored: { vazias: 0, cabecalhos: 0, repetidos: 0, titulos: 0 }, abas: [], abasIgnoradas: [], controlados: [] };
+    const ctrl = new Map();
+    for (const sheet of sheets) {
+      const det = RF.mapping.detect([sheet], RF.mapping.FIXED_FIELDS);
+      if (!det || RF.mapping.missingRequired(det.map, RF.mapping.FIXED_FIELDS).length) { out.abasIgnoradas.push(sheet.name); continue; }
+      const v = validateFixed(sheet, det.headerRow, det.map, shared);
+      out.items.push(...v.items);
+      out.errors.push(...v.errors);
+      for (const k of Object.keys(out.ignored)) out.ignored[k] += v.ignored[k] || 0;
+      out.abas.push({ name: sheet.name, vinculos: v.items.length, erros: v.errors.length, repetidos: v.ignored.repetidos });
+      if (/controlad/i.test(U.upperNoAccent(sheet.name))) {
+        for (let r = det.headerRow + 1; r < sheet.text.length; r++) {
+          const c = cellOf(sheet, r, det.map.codigo, true);
+          if (c && /^\d+$/.test(String(c).trim())) ctrl.set(String(c).trim(), map0(sheet, r, det.map));
+        }
+      }
+    }
+    out.controlados = [...ctrl.entries()].map(([codigo, descricao]) => ({ codigo, descricao }));
+    return out;
+  }
+  const map0 = (sheet, r, map) => (map.descricao != null ? String(cellOf(sheet, r, map.descricao, true)).trim() : '');
+
+  RF.validate = { validateStock, validateFixed, validateFixedBook, compare, SECTORS };
 })(typeof window !== 'undefined' ? window : globalThis);
