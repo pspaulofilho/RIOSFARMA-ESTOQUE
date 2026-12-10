@@ -88,9 +88,9 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     eq(an.addresses.length, all.length, 'todos os endereços do mapa participam');
     eq(an.emptyCounts.total, all.length - 1, 'vazios = mapa − ocupados');
   });
-  await test('07. Área de controlados: Rua 03, ímpar e par, alturas 03–06, exceções 04–06', () => {
-    assert(P.isControlledArea('03.01.03') && P.isControlledArea('03.02.06') && P.isControlledArea('03.10.03'), 'ímpar/par 03–06');
-    assert(!P.isControlledArea('03.01.02') && !P.isControlledArea('03.02.00'), 'alturas 00–02 fora');
+  await test('07. Área de controlados: Rua 03, ímpar e par, alturas 02–06, exceções 04–06', () => {
+    assert(P.isControlledArea('03.01.02') && P.isControlledArea('03.01.03') && P.isControlledArea('03.02.06') && P.isControlledArea('03.10.02'), 'ímpar/par 02–06');
+    assert(!P.isControlledArea('03.01.01') && !P.isControlledArea('03.02.00'), 'alturas 00–01 fora');
     assert(!P.isControlledArea('03.49.03') && P.isControlledArea('03.49.04') && !P.isControlledArea('03.51.03'), 'exceção 49/51');
     assert(!P.isControlledArea('03.22.03') && P.isControlledArea('03.24.05'), 'exceção 22/24');
     assert(!P.isControlledArea('02.01.05') && !P.isControlledArea('04.01.05'), 'outras ruas fora');

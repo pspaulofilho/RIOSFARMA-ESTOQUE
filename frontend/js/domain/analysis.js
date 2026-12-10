@@ -191,7 +191,7 @@
         outOfPlace.push({ tipo: 'Produto incorreto no fixo', ...pick(r), detalhe: `Esperado ${f.codigo}${f.descricao ? ' — ' + f.descricao : ''}${f.esperadoPresente ? ' (também presente)' : ' (ausente)'}` });
       }
     }
-    for (const r of controlledOutside) outOfPlace.push({ tipo: 'Controlado fora da área', ...pick(r), detalhe: 'Área permitida: Rua 03, alturas 03–06' });
+    for (const r of controlledOutside) outOfPlace.push({ tipo: 'Controlado fora da área', ...pick(r), detalhe: 'Área permitida: Rua 03, alturas 02–06' });
 
     // ---------- Status por endereço ----------
     const addresses = [];

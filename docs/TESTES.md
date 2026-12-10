@@ -11,7 +11,7 @@ Execução de 10/12/2026, v8.1.0. Todos os testes usaram **bancos isolados**: In
 | 5 | Rua 07 fora de consultas, mapas, ocupação e vazios, com o registro preservado | ✔ |
 | 6 | Todas as posições especiais têm só as alturas 04–06; 01.50.00 não é vaga; saldo fora do mapa é guardado e não conta como ocupação | ✔ |
 | — | Mapa do pulmão pelo início e fim de cada rua (ímpar/par, altura inicial 00 ou 01); todos os 1.672 endereços participam | ✔ |
-| 7 | Área de controlados (Rua 03, ímpar e par, 03–06) e exceções 49/51/22/24; classificação não deduzida da localização | ✔ |
+| 7 | Área de controlados (Rua 03, ímpar e par, 02–06) e exceções 49/51/22/24; classificação não deduzida da localização | ✔ |
 | 8 | Endereço com saldo positivo nunca é vazio, mesmo com uma linha de saldo zero | ✔ |
 | 9 | Soma das categorias = total; endereços distintos; sem vazios antes da 1ª importação | ✔ |
 | 10 | Sequência 3 não gera irregularidade | ✔ |
@@ -44,10 +44,10 @@ Execução de 10/12/2026, v8.1.0. Todos os testes usaram **bancos isolados**: In
 - Linhas lidas da aba **Base de Dados**: **4.566** registros PULMAO válidos e **0** erros. As sequências importadas são idênticas às da planilha.
 - Todos os endereços do relatório estão dentro do mapa do pulmão; 40 registros da Rua 07 ficam guardados, mas fora das consultas.
 - Cadastro fixo: **278** vínculos (abas CONTROLADO 48, RUA 1 100, RUA 2 48, RUA 3 82; a aba “1,2,3” repete 230 vínculos, que entram uma vez), **0** erros, 1 linha de título ignorada, Planilha1–3 ignoradas, **48** códigos controlados.
-- Mapa: **1.672** endereços, **1.166** ocupados e **506** vazios (43 de controlados + 43 fixos + 420 demais = 506).
+- Mapa: **1.672** endereços, **1.166** ocupados e **506** vazios (45 de controlados + 42 fixos + 419 demais = 506).
 - Fixos: 161 corretos, **47 vazios** (37 com local em sequência 1 para pegar o produto) e 70 com outro produto.
 - Alerta de sequência: **94** (com os 48 controlados cadastrados; 121 sem eles). Lotes em vários endereços: **812**. Alertas de validade: **425**.
-- Controlados fora da área: **94**, dos quais 63 estão na Rua 03, altura 02 (onde a aba CONTROLADO tem “NOVOS ENDEREÇOS”). A área continua definida como Rua 03, alturas 03–06.
+- Controlados fora da área: **31** (área de controlados: Rua 03, alturas 02–06, incluindo os “NOVOS ENDEREÇOS” da altura 02).
 
 ## 2. Verificações de interface (navegador de testes, Chromium do app, origem localhost isolada)
 

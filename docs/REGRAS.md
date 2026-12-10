@@ -28,7 +28,7 @@ Cada regra existe em **um único lugar** no código. Entre parênteses está o a
 - Antes da primeira importação, nenhum endereço é tratado como vazio.
 
 ## Controlados
-- **Área de controlados** (endereço): Rua 03, lados ímpar e par, alturas 03 a 06, respeitando as exceções físicas (49, 51, 22 e 24 só têm 04 a 06).
+- **Área de controlados** (endereço): Rua 03, lados ímpar e par, alturas 02 a 06, respeitando as exceções físicas (49, 51, 22 e 24 só têm 04 a 06).
 - **Produto controlado** (classificação): código incluído no cadastro *Controlados → Produtos classificados como controlados*, código da aba **CONTROLADO** do cadastro fixo (quando a opção é marcada na importação), ou coluna Grupo/Controlado do relatório com o valor “CONTROLADO(S)”. **A classificação nunca é deduzida da localização.**
 - Um produto controlado com saldo fora da área gera um aviso próprio. O próprio endereço fixo do produto não gera esse aviso.
 

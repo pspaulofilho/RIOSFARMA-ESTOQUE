@@ -9,7 +9,7 @@
  *   Rua 06: 06.01.01 a 06.39.01 · 06.02.01 a 06.40.01 — começa na altura 01
  * Rua 07: fora das consultas operacionais.
  * Posições que começam na altura 04 (somente 04, 05 e 06 existem).
- * Área de controlados: Rua 03, lados ímpar e par, alturas 03–06 (respeitando as exceções físicas). */
+ * Área de controlados: Rua 03, lados ímpar e par, alturas 02–06 (respeitando as exceções físicas). */
 (function (g) {
   'use strict';
   const RF = (g.RF = g.RF || {});
@@ -39,7 +39,7 @@
   };
 
   const CONTROLLED_STREET = 3;
-  const CONTROLLED_MIN_HEIGHT = 3;
+  const CONTROLLED_MIN_HEIGHT = 2;
 
   const ADDR_RE = /^(\d{2})\.(\d{2})\.(\d{2})$/;
 
