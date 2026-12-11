@@ -1,6 +1,6 @@
 # Testes e verificações
 
-Execução de 10/12/2026, v8.1.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
+Execução de 10/12/2026, v8.2.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
 
 ## 1. Testes automatizados (`npm test`): 36/36 aprovados
 
@@ -23,12 +23,12 @@ Execução de 10/12/2026, v8.1.0. Todos os testes usaram **bancos isolados**: In
 | 16 | Mapeamento COD, DESCRIÇÃO, END (flowrack) e END FIXO (pulmão) | ✔ |
 | 17 | Produto incorreto no fixo: esperado somente em sequência 1, quantidades somadas, nada inventado | ✔ |
 | 18 | Mesmo lote em vários endereços: código, lote, validade e sequência; aviso de endereço fixo | ✔ |
-| — | Fixo vazio: onde pegar o produto em sequência 1 (prefere 05/06; nada inventado); sugestão leva ao fixo | ✔ |
+| — | Fixo vazio: produto correto em sequência 1 (prefere 05/06), senão a menor sequência; sem o produto, outro produto em seq. 1 de 05/06 (temporário), sempre com lote; sugestões; sequência 1 em altura irregular; tabela sequência × altura | ✔ |
 | — | Cadastro fixo com várias abas (CODIGO, END.FLOWRACK, ENDEREÇO.FIXO), título de seção ignorado, aba CONTROLADO | ✔ |
 | 20 | Linhas desconsideradas registradas no histórico | ✔ |
 | 21 | Importação sem registros é bloqueada sem alterar dados | ✔ |
 | 22 | Backup completo, restauração e recusa de backup inválido | ✔ |
-| 23 | Tabela: ordenação e filtro sobre o conjunto completo antes da paginação; datas cronológicas; opção Todos; ações corretas após ordenar; CSV protegido contra fórmulas | ✔ |
+| 23 | Tabela: filtro lista cada sequência disponível; ordenação e filtro sobre o conjunto completo antes da paginação; datas cronológicas; opção Todos; ações corretas após ordenar; CSV protegido contra fórmulas | ✔ |
 | 25 | HTML independente contém todos os scripts da fonte, na mesma ordem e com conteúdo idêntico; bibliotecas embutidas; sem dependências externas | ✔ |
 | — | Aplicação atômica: falha no meio da transação mantém o estoque anterior | ✔ |
 | — | Restauração do histórico preserva o cadastro fixo | ✔ |
@@ -56,6 +56,9 @@ Execução de 10/12/2026, v8.1.0. Todos os testes usaram **bancos isolados**: In
 | 1 | Login abre com Usuário e Senha vazios e o foco em Usuário, inclusive depois de Sair | ✔ |
 | 3 | Configurações oferece só “Claro vivo” e “Escuro”; tema escuro aplicado | ✔ |
 | — | Importação do cadastro fixo de várias abas pela tela; mapa dos fixos; janela do fixo vazio indica onde pegar (ex.: 01.01.02 ← 05.01.05) | ✔ |
+| — | Relatórios reais (v8.2): 47 fixos vazios, todos com origem (37 com o produto correto em seq. 1, 10 com produto temporário em seq. 1 de 05/06); 70 fixos com produto incorreto; 88 registros de sequência 1 em 05/06; gráfico sequência × altura no Dashboard | ✔ |
+| — | Janela de endereço aberta pela origem/destino em Alertas fecha com um clique, mesmo depois de visitar a página várias vezes | ✔ |
+| — | Mapa do pulmão: rua central destacada; células com nº de produtos e total de unidades (1366 px) | ✔ |
 | — | Mapa dos vazios mostra só os 506 vazios; “Imprimir página” inclui o mapa e as 506 linhas da tabela, sem paginação nem controles | ✔ |
 | — | As 16 páginas têm “Imprimir página”, sem erros no console e sem os textos removidos (altura inexistente, bloqueado, sem informação, capacidade) | ✔ |
 | 4 | Menu rolado até o fim (208 px); clique real em “Relatórios” mantém a rolagem em 208 px | ✔ |

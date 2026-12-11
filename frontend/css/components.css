@@ -195,3 +195,24 @@ table.mini tr.zero { color: var(--muted); }
 .fixed-info { background: var(--warn-bg); padding: .5rem .7rem; border-radius: 8px; }
 .panel-head-row { display: flex; justify-content: space-between; align-items: flex-end; gap: .8rem; flex-wrap: wrap; }
 .panel-head-row h2 { margin: 0; }
+
+/* Mapa de calor sequência × altura (dashboard) */
+.hm-wrap { overflow-x: auto; }
+.heatmap { border-collapse: separate; border-spacing: 2px; width: 100%; font-variant-numeric: tabular-nums; }
+.heatmap th { font-size: .75rem; color: var(--muted); font-weight: 700; padding: .3rem .4rem; text-align: center; }
+.heatmap tbody th { color: var(--text); font-size: .9rem; }
+.heatmap td { text-align: center; padding: .35rem .3rem; border-radius: 4px; min-width: 3.6rem; }
+.hm-cell { background: color-mix(in oklab, #1452c9 var(--p), var(--surface)); color: var(--text); border: 1px solid var(--border); }
+.hm-cell[data-dark="1"] { color: #fff; }
+.hm-cell.zero { background: var(--surface); color: var(--muted); }
+.hm-cell.off { outline: 2px dashed #d9480f; outline-offset: -3px; }
+.hm-cell.top .hm-n { font-weight: 900; }
+.hm-n { display: block; font-weight: 700; font-size: .9rem; }
+.hm-p { display: block; font-size: .7rem; opacity: .85; }
+.hm-top { font-weight: 700; font-size: .8rem; white-space: nowrap; }
+.hm-legend { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
+.hm-ramp { width: 120px; height: 10px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in oklab, #1452c9 8%, var(--surface)), #1452c9); border: 1px solid var(--border); }
+.hm-off-key { width: 18px; height: 12px; border: 2px dashed #d9480f; border-radius: 3px; margin-left: .8rem; }
+[data-theme="escuro"] .hm-cell { background: color-mix(in oklab, #3a6fe0 var(--p), var(--surface)); }
+[data-theme="escuro"] .hm-cell[data-dark="1"] { color: #fff; }
+@media print { .hm-cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

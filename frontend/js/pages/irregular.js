@@ -59,8 +59,13 @@
           <p class="small muted">Sequência 1 em 05/06 aparece em Alertas e sugestões com prioridade máxima. As regras também orientam os destinos sugeridos.</p>
         </details>
         ${RF.layout.noImportNotice()}
-        <div id="t"></div>`;
+        <div id="t"></div><div id="t1"></div>`;
       bindAddrLinks(el);
+      RF.ui.table(el.querySelector('#t1'), {
+        id: 'seq1alta', title: 'Sequência 1 em altura irregular (05 e 06)', rows: an.seq1High, sort: 'endereco',
+        emptyText: an.hasImport ? 'Nenhum produto em sequência 1 nas alturas 05 e 06.' : 'Disponível após a primeira importação.',
+        columns: [C.endereco, { key: 'altura', label: 'Altura', width: '4.5rem', get: (r) => r.endereco.slice(6) }, C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque],
+      });
       RF.ui.table(el.querySelector('#t'), {
         id: 'sequencia', title: 'Sequência 5+ em altura irregular', rows: an.seqIrregular, sort: 'endereco',
         emptyText: an.hasImport ? 'Nenhuma irregularidade de sequência.' : 'Disponível após a primeira importação.',

@@ -178,7 +178,7 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     const f = an.fixedWrong[0];
     eq(f.outros, [{ codigo: '2', descricao: 'P2', quantidade: 15, registros: 2 }], 'encontrado somado');
     eq(f.esperadoPresente, false);
-    eq(f.localizacoesSeq1, [{ endereco: '02.01.01', quantidade: 50 }], 'somente seq 1');
+    eq(f.localizacoesSeq1, [{ endereco: '02.01.01', quantidade: 50, lotes: ['L1', 'L2'] }], 'somente seq 1, com lotes');
     const an2 = A.analyze(baseState([rec('01.01.01', 2, 1, 1)], { fixed: { '01.01.01': { codigo: '77' } } }));
     eq(an2.fixedWrong[0].localizacoesSeq1, [], 'não inventa locais');
   });
@@ -198,16 +198,23 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     eq(an.multiLots[0].sequencia, 1);
     eq([an.multiLots[0].temFixo, an.multiLots[0].enderecosFixos], [true, ['01.09.01']], 'aviso de endereço fixo');
   });
-  await test('18b. Fixo vazio: indica onde pegar o produto correto em sequência 1', () => {
-    const stock = [rec('02.10.00', 7, 30, 1), rec('02.20.06', 7, 12, 1), rec('02.12.00', 7, 99, 2), rec('02.30.00', 8, 5, 1)];
-    const an = A.analyze(baseState(stock, { fixed: { '02.11.00': { codigo: '7' }, '02.30.00': { codigo: '8' }, '02.31.00': { codigo: '9' } } }));
-    eq(an.fixedEmpty.map((f) => f.endereco), ['02.11.00', '02.31.00'], 'fixos vazios');
-    const f7 = an.fixedEmpty[0];
-    eq(f7.localizacoesSeq1.map((l) => l.endereco), ['02.10.00', '02.20.06'], 'somente sequência 1');
-    eq(f7.origemSugerida.endereco, '02.20.06', 'prefere seq. 1 em 05/06');
-    eq(an.fixedEmpty[1].origemSugerida, null, 'sem seq. 1: nada inventado');
+  await test('18b. Fixo vazio: seq. 1, depois a menor sequência; sem o produto, outro produto em seq. 1 de 05/06 (temporário)', () => {
+    const stock = [rec('02.10.00', 7, 30, 1), rec('02.20.06', 7, 12, 1, { lote: 'LX' }), rec('02.12.00', 7, 99, 2), rec('02.30.00', 8, 5, 1),
+      rec('02.40.03', 11, 40, 3), rec('02.41.00', 11, 9, 2, { lote: 'L9' }), rec('02.33.05', 12, 20, 1, { lote: 'T1' })];
+    const an = A.analyze(baseState(stock, { fixed: { '02.11.00': { codigo: '7' }, '02.30.00': { codigo: '8' }, '02.31.00': { codigo: '9' }, '02.48.00': { codigo: '11' } } }));
+    eq(an.fixedEmpty.map((f) => f.endereco), ['02.11.00', '02.31.00', '02.48.00'], 'fixos vazios');
+    const [f7, f9, f11] = an.fixedEmpty;
+    eq([f7.origemSugerida.endereco, f7.origemSugerida.sequencia, f7.origemSugerida.lote, f7.origemSugerida.tipo], ['02.20.06', 1, 'LX', 'correto'], 'prefere seq. 1 em 05/06, com lote');
+    eq(f7.localizacoes.map((l) => [l.endereco, l.sequencia]), [['02.10.00', 1], ['02.20.06', 1], ['02.12.00', 2]], 'todos os locais em ordem de sequência');
+    eq([f11.origemSugerida.endereco, f11.origemSugerida.sequencia, f11.origemSugerida.lote], ['02.41.00', 2, 'L9'], 'sem seq. 1: menor sequência disponível');
+    eq([f9.origemSugerida.codigo, f9.origemSugerida.endereco, f9.origemSugerida.tipo], ['12', '02.33.05', 'temporario'], 'sem o produto: outro em seq. 1 de 05/06');
     const sug = an.suggestions.find((x) => x.codigo === '7' && x.origem === '02.20.06');
     eq([sug.prioridade, sug.destino], [1, '02.11.00'], 'sugestão leva ao fixo vazio');
+    const tmp = an.suggestions.find((x) => x.codigo === '12');
+    eq([tmp.prioridade, tmp.destino, tmp.lote], [1, '02.31.00', 'T1'], 'temporário sugerido ao fixo vazio');
+    eq(an.seq1High.map((r) => r.endereco), ['02.20.06', '02.33.05'], 'sequência 1 em altura irregular');
+    const s1 = an.seqByHeight.find((r) => r.rotulo === '1');
+    eq([s1.alturas[0].registros, s1.alturas[5].registros, s1.alturas[6].registros], [2, 1, 1], 'sequência × altura');
   });
   await test('18c. Cadastro fixo com várias abas (CODIGO, END.FLOWRACK, ENDEREÇO.FIXO) e aba CONTROLADO', () => {
     const H1 = ['     CODIGO', '   DESCRIÇAO DO PRODUTO', ' END.FLOWRACK', ' ENDEREÇO.FIXO'];
@@ -398,9 +405,10 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     const first = w.document.querySelector('tbody tr td:nth-child(3)').textContent;
     eq(first, String(Math.max(...rows.map((r) => r.estoque))), 'maior quantidade do conjunto inteiro na 1ª linha');
     eq(w.document.querySelectorAll('tbody tr').length, 25, 'paginação');
-    w.document.querySelector('[data-k=seq]').value = '5+';
+    eq([...w.document.querySelectorAll('[data-k=seq] option')].map((o) => o.value).slice(0, 3), ['', '1', '2'], 'filtro lista cada sequência');
+    w.document.querySelector('[data-k=seq]').value = '5';
     w.document.querySelector('[data-k=seq]').dispatchEvent(new w.Event('change', { bubbles: true }));
-    eq(t.getFiltered().length, rows.filter((r) => r.sequencia >= 5).length, 'filtro sequência 5+');
+    eq(t.getFiltered().length, rows.filter((r) => r.sequencia === 5).length, 'filtro somente a sequência 5');
     assert(t.getFiltered().every((r, i, a) => i === 0 || a[i - 1].estoque >= r.estoque), 'ordem mantida após filtro');
     w.document.querySelector('[data-sort=validade]').click();
     const vals = t.getFiltered().map((r) => r.validade);

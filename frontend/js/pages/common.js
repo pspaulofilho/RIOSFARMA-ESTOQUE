@@ -20,15 +20,20 @@
 
   /** Liga cliques em [data-open-addr] dentro de um elemento (abre o endereço exato). */
   function bindAddrLinks(el) {
+    // Liga uma única vez por elemento: as páginas são desenhadas sempre no mesmo #content,
+    // e ligar de novo a cada visita abria várias janelas sobrepostas para um só clique.
+    if (el.__addrLinksBound) return;
+    el.__addrLinksBound = true;
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-open-addr]');
       if (b) { e.preventDefault(); RF.ui.map.showAddress(b.dataset.openAddr); }
     });
   }
 
+  const lotTxt = (l) => (l.lotes && l.lotes.length ? l.lotes.join(', ') : l.lote || '');
   const locList = (list) => list.length
-    ? list.map((l) => `<span class="loc">${addrLink(l.endereco)} <b>${U.fmtNum(l.quantidade)}</b></span>`).join(' ')
+    ? list.map((l) => `<span class="loc">${addrLink(l.endereco)} <b>${U.fmtNum(l.quantidade)}</b>${l.sequencia != null && l.lote !== undefined ? ` <span class="muted">seq. ${l.sequencia}</span>` : ''}${lotTxt(l) ? ` <span class="muted">lote ${esc(lotTxt(l))}</span>` : ''}</span>`).join(' ')
     : '<span class="muted">nenhuma</span>';
 
-  RF.pagesCommon = { C, addrLink, bindAddrLinks, locList };
+  RF.pagesCommon = { C, addrLink, bindAddrLinks, locList, lotTxt };
 })(window);

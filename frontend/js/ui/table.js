@@ -130,7 +130,7 @@
       if (seqSel) {
         const vals = [...new Set(rows.map((r) => r[seqKey]).filter((x) => Number.isInteger(x)))].sort((a, b) => a - b);
         const hasNull = rows.some((r) => r[seqKey] == null);
-        seqSel.innerHTML = '<option value="">Todas</option><option value="5+">5 ou maior</option><option value="6+">6 ou maior</option>' + vals.map((v) => `<option value="${v}">${v}</option>`).join('') + (hasNull ? '<option value="sem">Sem sequência</option>' : '');
+        seqSel.innerHTML = '<option value="">Todas as sequências</option>' + vals.map((v) => `<option value="${v}">Somente a ${v}</option>`).join('') + (hasNull ? '<option value="sem">Sem sequência</option>' : '');
         seqSel.value = st.seq;
         if (seqSel.value !== st.seq) st.seq = '';
       }
@@ -161,8 +161,7 @@
         if (st.rua && String(r[ruaKey] || '').slice(0, 2) !== st.rua) return false;
         if (st.seq) {
           const s = r[seqKey];
-          if (st.seq === '5+' || st.seq === '6+') { if (!(Number.isInteger(s) && s >= Number(st.seq[0]))) return false; }
-          else if (st.seq === 'sem') { if (s != null) return false; }
+          if (st.seq === 'sem') { if (s != null) return false; }
           else if (String(s) !== st.seq) return false;
         }
         if (terms.length) {

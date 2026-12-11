@@ -11,20 +11,24 @@
   const STATUS = { correto: ['✔ Correto', 'green'], vazio: ['□ Vazio', 'orange'], incorreto: ['⚠ Produto incorreto', 'red'], 'sem-info': ['Aguardando relatório', 'gray'] };
   const mem = { rua: '' };
 
+  /** Origem sugerida em texto curto (endereço, sequência e lote). */
+  const origemTxt = (o) => (o ? `${o.endereco} · seq. ${o.sequencia ?? '—'}${o.lote ? ' · lote ' + o.lote : ''}` : '');
+
+  /** Mapa do pulmão completo (todas as alturas), com destaque somente nos endereços fixos. */
   function drawFixedMap(host, an) {
     const byAddr = new Map(an.fixedStatus.map((f) => [f.endereco, f]));
     return RF.ui.map.render(host, an, {
       streets: mem.rua ? [mem.rua] : an.streets,
-      onlyAddrs: new Set(byAddr.keys()),
-      hideEmptyPositions: true,
-      compactHeights: true,
-      emptyText: an.fixedStatus.length ? 'Nenhum endereço fixo nesta rua.' : 'Nenhum endereço fixo cadastrado. Importe o cadastro abaixo.',
-      cellClass: (a) => 'fx-' + byAddr.get(a.endereco).status,
+      match: (a) => byAddr.has(a.endereco),
+      emptyText: 'Nenhum endereço para exibir.',
+      cellClass: (a) => (byAddr.has(a.endereco) ? 'fx-' + byAddr.get(a.endereco).status : ''),
       cellContent: (a) => {
         const f = byAddr.get(a.endereco);
-        const qty = f.status === 'correto' ? U.fmtNum(f.quantidadeEsperado) : f.status === 'vazio' ? (f.origemSugerida ? '← ' + f.origemSugerida.endereco : 'vazio') : f.status === 'incorreto' ? '⚠ outro produto' : '';
-        const tip = `Fixo de ${f.codigo}${f.descricao ? ' — ' + f.descricao : ''} · ${STATUS[f.status][0]}${f.origemSugerida ? ` · pegar em ${f.origemSugerida.endereco} (seq. 1)` : ''}`;
-        return { main: f.codigo, qty, tip };
+        if (!f) return { main: a.status === 'ocupado' ? `${a.produtos.length} prod.` : a.status === 'vazio' ? 'vazio' : '', qty: '' };
+        const o = f.origemSugerida;
+        const qty = f.status === 'correto' ? `${U.fmtNum(f.quantidadeEsperado)} un.` : f.status === 'vazio' ? (o ? `← ${o.endereco}${o.tipo === 'temporario' ? ' (temp.)' : ''}` : 'vazio') : f.status === 'incorreto' ? '⚠ outro produto' : '';
+        const tip = `Fixo de ${f.codigo}${f.descricao ? ' — ' + f.descricao : ''} · ${STATUS[f.status][0]}${o ? ` · pegar em ${origemTxt(o)}${o.tipo === 'temporario' ? ` (produto ${o.codigo}, temporário)` : ''}` : ''}`;
+        return { main: `★ ${f.codigo}`, qty, tip };
       },
     });
   }
@@ -37,17 +41,17 @@
       const counts = { correto: 0, vazio: 0, incorreto: 0, 'sem-info': 0 };
       for (const f of an.fixedStatus) counts[f.status]++;
       el.innerHTML = `
-        ${RF.layout.heading('Endereços fixos', 'Mapa do pulmão somente com os endereços fixos e a situação do produto esperado em cada um. Endereço fixo vazio mostra onde pegar o produto correto em sequência 1. O cadastro é preservado entre importações de estoque.')}
+        ${RF.layout.heading('Endereços fixos', 'Mapa do pulmão com todas as alturas e destaque nos endereços fixos, com a situação do produto esperado em cada um. Endereço fixo vazio mostra onde pegar o produto: o correto em sequência 1 ou, se não houver, na menor sequência disponível; sem o produto em nenhum local, sugere temporariamente outro produto em sequência 1 das alturas 05/06. O cadastro é preservado entre importações de estoque.')}
         ${RF.layout.noImportNotice()}
         <div class="chip-bar">${Object.entries(counts).filter(([, n]) => n).map(([k, n]) => `${RF.ui.pill(`${STATUS[k][0]}: ${n}`, STATUS[k][1])}`).join(' ')} <span class="muted small">${an.fixedStatus.length} endereço(s) fixo(s) no mapa</span></div>
         <section class="panel">
           <div class="panel-head-row"><h2>Mapa dos endereços fixos</h2>
             <label class="dt-field"><span>Rua</span><select id="fx-rua"><option value="">Todas</option>${an.streets.map((r) => `<option value="${r}">Rua ${r}</option>`).join('')}</select></label></div>
-          <div class="legend"><span class="lg fx-correto">✔ Produto correto</span><span class="lg fx-vazio">□ Vazio (← onde pegar em seq. 1)</span><span class="lg fx-incorreto">⚠ Outro produto no fixo</span><span class="lg ctrl">▌Área de controlados</span></div>
+          <div class="legend"><span class="lg fx-correto">✔ Produto correto</span><span class="lg fx-vazio">□ Vazio (← onde pegar)</span><span class="lg fx-incorreto">⚠ Outro produto no fixo</span><span class="lg ctrl">▌Área de controlados</span><span class="lg">Esmaecidos: endereços que não são fixos</span></div>
           <div id="fx-map"></div>
         </section>
         ${an.fixedInvalid.length ? `<div class="alert warn">⚠ Fixos cadastrados fora do mapa do pulmão: ${an.fixedInvalid.map((f) => `${esc(f.endereco)} (${esc(f.codigo)})`).join(', ')}.</div>` : ''}
-        <section class="panel"><h2>★ Endereços fixos vazios — onde pegar o produto correto (sequência 1)</h2><div id="fx-empty"></div></section>
+        <section class="panel"><h2>★ Endereços fixos vazios — onde pegar o produto</h2><div id="fx-empty"></div></section>
         <section class="panel"><h2>⚠ Produto incorreto no fixo</h2>${RF.pagesCommon.fixedWrongDetail(an.fixedWrong)}</section>
         <details class="panel collapsible" id="fx-maint">
           <summary><h2>Cadastro fixo — importar e manter</h2><span class="muted small">${Object.keys(st.fixed).length} vínculo(s) · CODIGO, DESCRIÇÃO, END.FLOWRACK (flowrack) e ENDEREÇO.FIXO (pulmão)</span></summary>
@@ -66,11 +70,14 @@
         id: 'fixos-vazios', title: 'Endereços fixos vazios — onde pegar o produto', rows: an.fixedEmpty, sort: 'endereco', seqKey: null,
         emptyText: an.hasImport ? 'Nenhum endereço fixo vazio.' : 'Disponível após a primeira importação.',
         columns: [
-          { key: 'endereco', label: 'Fixo vazio', type: 'addr', width: '7.5rem', render: (r) => addrLink(r.endereco) },
-          { key: 'codigo', label: 'Produto', width: '6rem' },
+          { key: 'endereco', label: 'Fixo vazio', type: 'addr', width: '7rem', render: (r) => addrLink(r.endereco) },
+          { key: 'codigo', label: 'Produto do fixo', width: '6rem' },
           { key: 'descricao', label: 'Descrição' },
-          { key: 'origem', label: 'Pegar em (seq. 1)', width: '10rem', get: (r) => (r.origemSugerida ? `${r.origemSugerida.endereco} (${r.origemSugerida.quantidade} un.)` : 'Não encontrado em seq. 1'), render: (r) => (r.origemSugerida ? `${addrLink(r.origemSugerida.endereco)} <b>${U.fmtNum(r.origemSugerida.quantidade)}</b> un.` : '<span class="muted">Não encontrado em seq. 1</span>') },
-          { key: 'outros', label: 'Outros locais em seq. 1', width: '22%', get: (r) => r.localizacoesSeq1.filter((l) => !r.origemSugerida || l.endereco !== r.origemSugerida.endereco).map((l) => `${l.endereco}: ${l.quantidade}`).join(' | '), render: (r) => locList(r.localizacoesSeq1.filter((l) => !r.origemSugerida || l.endereco !== r.origemSugerida.endereco)) },
+          { key: 'tipo', label: 'Sugestão', width: '9rem', get: (r) => (!r.origemSugerida ? 'Sem sugestão' : r.origemSugerida.tipo === 'temporario' ? 'Outro produto (temporário)' : `Produto correto, seq. ${r.origemSugerida.sequencia ?? '—'}`), render: (r) => (!r.origemSugerida ? '<span class="muted">Sem sugestão</span>' : r.origemSugerida.tipo === 'temporario' ? RF.ui.pill('Outro produto (temporário)', 'orange') : RF.ui.pill(`Produto correto · seq. ${r.origemSugerida.sequencia ?? '—'}`, r.origemSugerida.sequencia === 1 ? 'green' : 'blue')) },
+          { key: 'origem', label: 'Pegar em', width: '8rem', get: (r) => (r.origemSugerida ? r.origemSugerida.endereco : ''), render: (r) => (r.origemSugerida ? `${addrLink(r.origemSugerida.endereco)} <b>${U.fmtNum(r.origemSugerida.quantidade)}</b> un.` : '—') },
+          { key: 'produtoOrigem', label: 'Produto a pegar', width: '12rem', get: (r) => (r.origemSugerida ? `${r.origemSugerida.codigo} — ${r.origemSugerida.descricao}` : '') },
+          { key: 'loteOrigem', label: 'Lote', width: '7rem', get: (r) => (r.origemSugerida ? r.origemSugerida.lote : '') },
+          { key: 'outros', label: 'Outros locais do produto do fixo', width: '20%', get: (r) => r.localizacoes.filter((l) => !r.origemSugerida || r.origemSugerida.tipo === 'temporario' || l.endereco !== r.origemSugerida.endereco || l.lote !== r.origemSugerida.lote).map((l) => `${l.endereco} seq. ${l.sequencia ?? '—'} lote ${l.lote || '—'}: ${l.quantidade}`).join(' | '), render: (r) => locList(r.localizacoes.filter((l) => !r.origemSugerida || r.origemSugerida.tipo === 'temporario' || l.endereco !== r.origemSugerida.endereco || l.lote !== r.origemSugerida.lote)) },
         ],
       });
       const rows = Object.entries(st.fixed).map(([endereco, f]) => ({ endereco, ...f, fisico: P.classify(endereco) }));

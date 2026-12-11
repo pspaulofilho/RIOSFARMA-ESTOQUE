@@ -45,7 +45,7 @@ Cada regra existe em **um único lugar** no código. Entre parênteses está o a
   | 6 ou mais | somente 05 e 06 | qualquer altura |
 
 - **Alerta de sequência**: somente sequência 5 ou maior, com saldo, na altura 04 ou abaixo e fora da altura permitida (sequência 5 em 00–03; 6 ou mais em 00–04). Produtos controlados não geram esse alerta.
-- Sequência 1 em 05/06 aparece nas sugestões com prioridade máxima. As outras regras da tabela orientam os destinos sugeridos.
+- **Sequência 1 em altura irregular** (05 e 06) tem tabela própria na página de sequência e indicador no Dashboard, e aparece nas sugestões com prioridade máxima. As outras regras da tabela orientam os destinos sugeridos.
 - Arquivo sem coluna de sequência (ex.: PDF do WMS): a sequência fica “sem sequência”. A revisão exige complementar na grade ou confirmar a aplicação sem ela.
 
 ## Endereços fixos
@@ -53,8 +53,13 @@ Cada regra existe em **um único lugar** no código. Entre parênteses está o a
 - Arquivo com várias abas: todas as abas com código e endereço fixo são lidas (ex.: CONTROLADO, RUA 1, RUA 2, RUA 3). Vínculos repetidos em outra aba entram uma vez. Abas sem essas colunas são ignoradas e listadas. Linhas de título, como “NOVOS ENDEREÇOS”, são ignoradas.
 - O cadastro só muda por edição, importação explícita (mesclar ou substituir) ou restauração de backup. Ele **não** muda ao importar estoque.
 - **Produto incorreto no fixo**: há produto com saldo diferente do esperado. A tela mostra o endereço, os produtos encontrados (registros repetidos somados), o produto esperado, se ele está ausente ou também presente, e **todas as localizações do código esperado em sequência 1 com saldo positivo**, com a quantidade de cada uma. Outras sequências nunca entram nessa lista. Se não houver nenhuma, isso é informado.
-- **Endereço fixo vazio**: nenhum produto no fixo. O sistema mostra **onde pegar o produto correto em sequência 1**. Prefere um local em sequência 1 nas alturas 05/06, que também precisa descer. Depois prefere a mesma rua e a posição mais próxima. Outro endereço fixo do mesmo produto nunca é usado como origem. Também lista os demais locais em sequência 1.
-- A página de endereços fixos mostra o **mapa do pulmão** só com os fixos, colorido pela situação: correto, vazio (com o local de onde pegar) e outro produto.
+- **Endereço fixo vazio**: nenhum produto no fixo. O sistema mostra **onde pegar o produto**, sempre com o **lote** e a sequência:
+  1. o produto correto em **sequência 1**, preferindo um local nas alturas 05/06 (que também precisa descer), depois a mesma rua e a posição mais próxima;
+  2. sem sequência 1 em outro local, o produto correto na **menor sequência disponível** (2, depois 3, 4…);
+  3. sem o produto em nenhum local, **outro produto em sequência 1 nas alturas 05/06**, para ocupar o fixo **temporariamente** até o produto correto voltar. Cada local é sugerido para um único fixo, e a área de controlados só recebe produto controlado (e vice-versa).
+
+  Outro endereço fixo do mesmo produto nunca é usado como origem. A tela também lista os demais locais do produto, com sequência e lote.
+- A página de endereços fixos mostra o **mapa do pulmão completo** (todas as alturas), com destaque só nos endereços fixos, coloridos pela situação: correto, vazio (com o local de onde pegar) e outro produto. Os demais endereços aparecem esmaecidos.
 - **Fixos sem produto correto**: fixos válidos onde o produto esperado não tem saldo.
 
 ## Fora do endereço correto
@@ -75,8 +80,17 @@ Considera produtos com saldo positivo **vencidos** ou com vencimento em até **1
 
 ## Sugestões de organização (`frontend/js/domain/suggestions.js`)
 - Prioridade máxima: **sequência 1 nas alturas 05/06**, para descer a 00–04. Quando o produto tem endereço fixo vazio, o destino é esse fixo.
-- Depois vêm **abastecer endereço fixo vazio** (pegar o produto em sequência 1), controlado fora da área, liberar endereço fixo e sequência 5+ abaixo da altura permitida.
+- Depois vêm **abastecer endereço fixo vazio** (pela ordem acima, inclusive o temporário), controlado fora da área, liberar endereço fixo e sequência 5+ abaixo da altura permitida.
 - Destinos possíveis: só endereços do mapa, vazios no último relatório e na altura permitida para a sequência. O destino respeita o vínculo fixo: um fixo só recebe o próprio produto, que tem preferência. A área de controlados fica reservada aos produtos controlados. Cada destino é sugerido uma única vez.
+
+## Dashboard
+Além dos indicadores, mostra **fixos abastecidos com produto incorreto**, **sequência 1 em altura irregular** e o gráfico **Em qual altura está cada sequência**: registros com saldo por sequência (linhas) e altura (colunas), com a altura mais comum de cada sequência em destaque e as alturas fora da regra geral marcadas.
+
+## Mapa do pulmão
+A rua central tem cor própria (corredor cinza-escuro com faixa amarela) para separar os lados ímpar e par. Cada endereço ocupado mostra **quantos produtos** tem e o **total de unidades**; o código aparece ao abrir o endereço.
+
+## Filtros de sequência
+O filtro de sequência das tabelas lista cada sequência presente (somente a 1, somente a 2…) e “Todas as sequências”.
 
 ## Impressão
 Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PDF, os indicadores, mapas e cartões da página e **todas as linhas** de cada tabela com os filtros aplicados, sem paginação. Cada tabela também tem o próprio botão Imprimir, e a janela de um endereço também pode ser impressa.

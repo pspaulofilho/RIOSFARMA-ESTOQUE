@@ -1,7 +1,8 @@
 /* RIOSFARMA — Sugestões de organização.
  * 1) Prioridade máxima: sequência 1 nas alturas 05/06 (descer). Quando o produto tem endereço fixo vazio,
  *    o destino sugerido é esse endereço fixo.
- * 2) Endereço fixo vazio: retirar o produto correto de um local em sequência 1 e levar ao fixo.
+ * 2) Endereço fixo vazio: retirar o produto correto (sequência 1, ou a menor sequência disponível) e levar ao fixo;
+ *    sem o produto em nenhum local, outro produto em sequência 1 nas alturas 05/06, temporariamente.
  *    Controlado fora da área.
  * 3) Liberar endereço fixo ocupado por outro produto.
  * 4) Sequência 5+ abaixo da altura permitida (subir).
@@ -59,36 +60,37 @@
     }
 
     const heightsFor = (rec) => A.allowedHeights(rec.sequencia, an.isControlledProduct(rec));
-    const recAt = (code, addr) => an.addrIndex.get(addr).registros
-      .filter((r) => String(r.codigo) === String(code) && r.sequencia === 1 && Number(r.estoque) > 0)
-      .sort((a, b) => Number(b.estoque) - Number(a.estoque))[0];
-
-    // Abastecimento dos fixos vazios: origem escolhida na análise (sequência 1)
-    const fills = new Map(); // origem → fixo
+    // Abastecimento dos fixos vazios: origem escolhida na análise
+    // (produto correto na menor sequência disponível, ou outro produto em seq. 1 de 05/06, temporariamente)
+    const fills = new Map(); // origem (código|endereço|lote) → fixo
+    const keyOf = (r) => `${r.codigo}|${r.endereco}|${r.lote || ''}`;
     for (const f of an.fixedEmpty) {
       if (!f.origemSugerida) continue;
-      const k = `${f.codigo}|${f.origemSugerida.endereco}`;
+      const k = keyOf(f.origemSugerida);
       if (!fills.has(k)) fills.set(k, f);
     }
+    const fillText = (f) => (f.origemSugerida.tipo === 'temporario'
+      ? `Temporário: produto ${f.codigo} não encontrado em nenhum local`
+      : `Produto correto do fixo (sequência ${f.origemSugerida.sequencia ?? '—'})`);
 
     // 1) Sequência 1 em 05/06
     const seq1High = an.recordsPositive.filter((r) => r.sequencia === 1 && P.parse(r.endereco).alt >= 5 && !isOwnFixed(r));
     seq1High.sort((a, b) => (a.endereco < b.endereco ? -1 : 1));
     const doneFill = new Set();
     for (const r of seq1High) {
-      const k = `${r.codigo}|${r.endereco}`;
+      const k = keyOf(r);
       const f = fills.get(k);
       if (f && !doneFill.has(k) && !used.has(f.endereco)) {
         doneFill.add(k);
-        push(1, 'Sequência 1 em 05/06 → endereço fixo vazio', r, f.endereco, 'Leva o produto ao seu endereço fixo vazio');
+        push(1, 'Sequência 1 em 05/06 → endereço fixo vazio', r, f.endereco, fillText(f));
       } else push(1, 'Sequência 1 em altura 05/06', r, choose(r, heightsFor(r)));
     }
 
-    // 2) Endereço fixo vazio: pegar o produto correto em sequência 1
+    // 2) Endereço fixo vazio
     for (const [k, f] of fills) {
       if (doneFill.has(k) || used.has(f.endereco)) continue;
-      const r = recAt(f.codigo, f.origemSugerida.endereco);
-      if (r) push(2, 'Abastecer endereço fixo vazio', r, f.endereco, 'Produto correto em sequência 1');
+      const o = f.origemSugerida;
+      push(2, o.tipo === 'temporario' ? 'Abastecer fixo vazio (temporário)' : 'Abastecer endereço fixo vazio', { ...o, estoque: o.quantidade }, f.endereco, fillText(f));
     }
 
     // 2) Controlado fora da área

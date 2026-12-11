@@ -36,7 +36,7 @@
         columns: [
           { key: 'prioridade', label: 'Prioridade', type: 'num', width: '6.5rem', render: (r) => `<span class="pill ${r.prioridade === 1 ? 'red' : r.prioridade < 4 ? 'orange' : 'blue'}">${r.prioridade === 1 ? '🔺 ' : ''}${prio[r.prioridade]}</span>`, csv: (r) => prio[r.prioridade] },
           { key: 'tipo', label: 'Tipo', width: '11rem' },
-          C.codigo, C.descricao, { ...C.lote, hidden: true }, C.sequencia, { ...C.estoque, label: 'Qtd.' },
+          C.codigo, C.descricao, C.lote, C.sequencia, { ...C.estoque, label: 'Qtd.' },
           { key: 'origem', label: 'Origem', width: '7rem', render: (r) => addrLink(r.origem) },
           { key: 'destino', label: 'Destino sugerido', width: '8rem', render: (r) => (r.destino ? addrLink(r.destino) : '<span class="muted">—</span>'), csv: (r) => r.destino || '—' },
           { key: 'observacao', label: 'Observação', width: '13rem' },

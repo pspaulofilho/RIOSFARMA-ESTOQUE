@@ -12,7 +12,7 @@
   const STATUS_LABEL = { ocupado: 'Ocupado', vazio: 'Vazio', 'sem-info': 'Aguardando relatório' };
 
   function defaultContent(a) {
-    if (a.status === 'ocupado') return { main: a.produtos[0] + (a.produtos.length > 1 ? ` +${a.produtos.length - 1}` : ''), qty: U.fmtNum(a.total) };
+    if (a.status === 'ocupado') return { main: `${a.produtos.length} prod.`, qty: `${U.fmtNum(a.total)} un.` };
     if (a.status === 'vazio') return { main: 'vazio', qty: '' };
     return { main: '', qty: '' };
   }
@@ -104,6 +104,18 @@
       <span class="lg ctrl">▌Área de controlados</span>${extra || ''}</div>`;
   }
 
+  /** Texto de onde pegar o produto para um fixo vazio (com sequência e lote). */
+  function fixedPickHtml(fs) {
+    const o = fs.origemSugerida;
+    const loc = (l) => `<strong>${esc(l.endereco)}</strong> (seq. ${l.sequencia ?? '—'}${l.lote ? `, lote ${esc(l.lote)}` : ''}, ${U.fmtNum(l.quantidade)} un.)`;
+    let h;
+    if (!o) h = `O produto ${esc(fs.codigo)} não foi encontrado em nenhum local e não há produto em sequência 1 nas alturas 05/06 compatível para ocupar o fixo temporariamente.`;
+    else if (o.tipo === 'temporario') h = `O produto ${esc(fs.codigo)} não foi encontrado em nenhum local. Por enquanto, coloque o produto <strong>${esc(o.codigo)}</strong> — ${esc(o.descricao)} (sequência 1 em altura 05/06) que está em ${loc(o)}.`;
+    else h = `Pegar o produto ${esc(fs.codigo)} em ${loc(o)}${o.sequencia !== 1 ? ' — não há o produto em sequência 1 em outro local' : ''}.`;
+    const outros = (fs.localizacoes || []).filter((l) => !o || o.tipo === 'temporario' || l.endereco !== o.endereco || l.lote !== o.lote);
+    return h + (outros.length ? ` Outros locais do produto: ${outros.map(loc).join(', ')}.` : '');
+  }
+
   /** Conteúdo exato de um endereço (independe de filtros anteriores). */
   function showAddress(addr) {
     const an = RF.store.analysis();
@@ -131,7 +143,7 @@
         </div>
       </div>
       ${f ? `<p class="fixed-info"><strong>★ Fixo de:</strong> ${esc(f.codigo)} — ${esc(f.descricao || 'sem descrição')}${f.flowrack ? ` · <strong>Flowrack:</strong> ${esc(f.flowrack)}` : ''}</p>` : ''}
-      ${fs && fs.status === 'vazio' ? `<div class="alert info">★ Fixo vazio. ${fs.origemSugerida ? `Pegar o produto ${esc(fs.codigo)} (sequência 1) em <strong>${esc(fs.origemSugerida.endereco)}</strong> (${U.fmtNum(fs.origemSugerida.quantidade)} un.).` : 'Produto correto não encontrado em sequência 1 no último relatório.'}${fs.localizacoesSeq1.length > 1 ? ` Outros locais em sequência 1: ${fs.localizacoesSeq1.filter((l) => !fs.origemSugerida || l.endereco !== fs.origemSugerida.endereco).map((l) => `${esc(l.endereco)} (${U.fmtNum(l.quantidade)})`).join(', ')}.` : ''}</div>` : ''}
+      ${fs && fs.status === 'vazio' ? `<div class="alert info">★ Fixo vazio. ${fixedPickHtml(fs)}</div>` : ''}
       ${issues.length ? `<div class="alert warn"><strong>⚠ Irregularidades:</strong> ${esc(issues.join(' · '))}</div>` : ''}
       ${!an.hasImport ? '<div class="alert info">Nenhum relatório aplicado ainda: a ocupação deste endereço é desconhecida.</div>' : ''}
       <p><strong>${rows.length}</strong> registro(s) neste endereço · <strong>${U.fmtNum(a ? a.total : rows.reduce((s, r) => s + Math.max(0, Number(r.estoque)), 0))}</strong> unidade(s)</p>
