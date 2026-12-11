@@ -18,6 +18,13 @@
       let ver = params.ver || 'area'; // area | todos | fora
       const codes = Object.entries(st.controlledCodes).map(([codigo, v]) => ({ codigo, descricao: v.descricao || '', origem: v.origem || 'cadastro manual', addedAt: v.addedAt || null }));
       const areaAddrs = an.addresses.filter((a) => a.areaControlados);
+      const ctrlRecs = an.recordsPositive.filter((r) => an.isControlledProduct(r));
+      const ctrlByAddr = new Map();
+      for (const r of ctrlRecs) {
+        const v = ctrlByAddr.get(r.endereco) || { codigos: new Set(), total: 0 };
+        v.codigos.add(String(r.codigo)); v.total += Number(r.estoque);
+        ctrlByAddr.set(r.endereco, v);
+      }
       const vazios = areaAddrs.filter((a) => a.status === 'vazio').length;
       el.innerHTML = `
         ${RF.layout.heading('Controlados', 'Área de controlados: Rua 03, lados ímpar e par, alturas 02 a 06 (posições 49, 51, 22 e 24 somente 04 a 06). Endereço da área ≠ produto classificado como controlado. Regra de sequência dos controlados: sequência 1 não pode ficar nas alturas 05 e 06; as demais sequências podem ficar em qualquer altura.')}
@@ -25,10 +32,12 @@
         ${!codes.length ? '<div class="alert warn">⚠ Nenhum produto está classificado como controlado. O relatório atual não informa essa classificação: importe o cadastro fixo com a aba CONTROLADO (em Endereços fixos) ou cadastre os códigos em “Produtos classificados como controlados” abaixo.</div>' : ''}
         ${an.controlledOutside.length ? `<div class="alert error">🔒 ${an.controlledOutside.length} registro(s) de produto controlado fora da área permitida.</div>` : ''}
         <div class="chip-bar">${RF.ui.pill(`${areaAddrs.length} endereços na área`, 'purple', '▌')} ${RF.ui.pill(`${areaAddrs.filter((a) => a.status === 'ocupado').length} ocupados`, 'blue')} ${RF.ui.pill(`${an.hasImport ? vazios : '—'} vazios`, 'green')} ${RF.ui.pill(`${codes.length} produto(s) classificados`, 'purple', '🔒')}</div>
-        <section class="panel"><h2>Mapa da área de controlados (Rua 03, alturas 02–06)</h2>${RF.ui.map.legend()}<div id="cmap"></div></section>
+        <section class="panel"><h2>Mapa dos produtos controlados</h2>
+          <p class="small muted">Mapa geral com destaque nos endereços que têm produto controlado e nos vazios da área de controlados; só aparecem as ruas com produto controlado. Cada endereço destacado mostra só os produtos controlados: quantos são e o total de unidades.</p>
+          ${RF.ui.map.legend()}<div id="cmap"></div></section>
         <section class="panel">
           <div class="seg" role="group" aria-label="Exibir">
-            ${[['area', 'Produtos na área'], ['fora', '🔒 Controlados fora da área'], ['todos', 'Todos os produtos']].map(([k, l]) => `<button class="btn sm ${ver === k ? 'primary' : 'secondary'}" data-ver="${k}" aria-pressed="${ver === k}">${l}</button>`).join('')}
+            ${[['area', 'Controlados na área'], ['fora', '🔒 Controlados fora da área'], ['todos', 'Todos os controlados']].map(([k, l]) => `<button class="btn sm ${ver === k ? 'primary' : 'secondary'}" data-ver="${k}" aria-pressed="${ver === k}">${l}</button>`).join('')}
           </div>
           <div id="ct"></div>
         </section>
@@ -41,14 +50,22 @@
           <div id="c-codes"></div>
         </details>`;
       bindAddrLinks(el);
-      RF.ui.map.render(el.querySelector('#cmap'), an, { streets: ['03'], heights: [2, 3, 4, 5, 6], onlyAddrs: new Set(areaAddrs.map((a) => a.endereco)) });
-      const ctrlFlag = (r) => (an.isControlledProduct(r) ? '🔒 Controlado' : '');
+      RF.ui.map.render(el.querySelector('#cmap'), an, {
+        match: (a) => ctrlByAddr.has(a.endereco) || (a.areaControlados && a.status === 'vazio'),
+        emptyText: an.hasImport ? 'Nenhum produto controlado no mapa.' : 'Disponível após a primeira importação.',
+        cellContent: (a) => {
+          const c = ctrlByAddr.get(a.endereco);
+          if (c) return { main: `${c.codigos.size} prod.`, qty: `${U.fmtNum(c.total)} un.`, tip: `${c.codigos.size} produto(s) controlado(s), ${U.fmtNum(c.total)} un.` };
+          if (a.status === 'vazio') return { main: 'vazio', qty: '' };
+          return { main: '', qty: '' };
+        },
+      });
       const datasets = {
-        area: () => an.records.filter((r) => P.isControlledArea(r.endereco) && Number(r.estoque) > 0),
+        area: () => ctrlRecs.filter((r) => P.isControlledArea(r.endereco)),
         fora: () => an.controlledOutside,
-        todos: () => an.recordsPositive,
+        todos: () => ctrlRecs,
       };
-      const titles = { area: 'Produtos na área de controlados', fora: 'Controlados fora da área', todos: 'Todos os produtos' };
+      const titles = { area: 'Controlados na área de controlados', fora: 'Controlados fora da área', todos: 'Todos os produtos controlados' };
       const draw = () => {
         RF.ui.table(el.querySelector('#ct'), {
           id: 'controlados-' + ver, title: titles[ver], rows: datasets[ver](), sort: 'endereco',
@@ -57,7 +74,6 @@
             C.endereco,
             { key: 'area', label: 'Na área?', width: '6rem', get: (r) => (P.isControlledArea(r.endereco) ? 'Sim' : 'Não'), render: (r) => (P.isControlledArea(r.endereco) ? RF.ui.pill('▌ Sim', 'purple') : RF.ui.pill('Não', 'gray')) },
             C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque,
-            { key: 'classe', label: 'Classificação', width: '8rem', get: ctrlFlag, render: (r) => (an.isControlledProduct(r) ? RF.ui.pill('🔒 Controlado', 'purple') : '') },
           ],
         });
       };

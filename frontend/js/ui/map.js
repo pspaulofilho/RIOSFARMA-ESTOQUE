@@ -31,7 +31,7 @@
   }
 
   /**
-   * opts: { streets, heights, match(a)→bool (esmaece os demais), onlyAddrs:Set (exibe só estes),
+   * opts: { streets, heights, match(a)→bool (destaca estes, esmaece os demais e omite ruas sem nenhum), onlyAddrs:Set (exibe só estes),
    *         hideEmptyPositions (omite posições sem endereço exibido), cellClass(a), cellContent(a)→{main,qty,tip} }
    */
   function render(host, an, opts) {
@@ -45,6 +45,7 @@
       if (!st) continue;
       let heights = baseHeights.filter((h) => h >= st.min);
       const positions = new Map();
+      let streetMatched = 0, streetShown = 0;
       for (const a of an.addresses) {
         if (a.rua !== rua) continue;
         const pos = +a.endereco.slice(3, 5);
@@ -52,9 +53,13 @@
         if (opts.onlyAddrs && !opts.onlyAddrs.has(a.endereco)) continue;
         if (!heights.includes(+a.endereco.slice(6))) continue;
         positions.get(pos).set(+a.endereco.slice(6), a);
-        shown++;
-        if (!opts.match || opts.match(a)) matched++;
+        streetShown++;
+        if (!opts.match || opts.match(a)) streetMatched++;
       }
+      // Com destaque (match), ruas sem nenhum endereço relacionado não são exibidas
+      if (opts.match && !streetMatched) continue;
+      shown += streetShown;
+      matched += streetMatched;
       if (opts.hideEmptyPositions) for (const [p, m] of [...positions]) if (!m.size) positions.delete(p);
       if (![...positions.values()].some((m) => m.size)) continue;
       if (opts.compactHeights) {
@@ -112,8 +117,8 @@
     if (!o) h = `O produto ${esc(fs.codigo)} não foi encontrado em nenhum local e não há produto em sequência 1 nas alturas 05/06 compatível para ocupar o fixo temporariamente.`;
     else if (o.tipo === 'temporario') h = `O produto ${esc(fs.codigo)} não foi encontrado em nenhum local. Por enquanto, coloque o produto <strong>${esc(o.codigo)}</strong> — ${esc(o.descricao)} (sequência 1 em altura 05/06) que está em ${loc(o)}.`;
     else h = `Pegar o produto ${esc(fs.codigo)} em ${loc(o)}${o.sequencia !== 1 ? ' — não há o produto em sequência 1 em outro local' : ''}.`;
-    const outros = (fs.localizacoes || []).filter((l) => !o || o.tipo === 'temporario' || l.endereco !== o.endereco || l.lote !== o.lote);
-    return h + (outros.length ? ` Outros locais do produto: ${outros.map(loc).join(', ')}.` : '');
+    const outros = fs.outrosLocais || [];
+    return h + (outros.length ? ` Outros locais do produto${outros[0].sequencia === 2 ? ' (sem outro em sequência 1, sequência 2)' : ' em sequência 1'}: ${outros.map(loc).join(', ')}.` : '');
   }
 
   /** Conteúdo exato de um endereço (independe de filtros anteriores). */

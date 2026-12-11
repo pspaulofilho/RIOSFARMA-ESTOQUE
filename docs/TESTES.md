@@ -1,6 +1,6 @@
 # Testes e verificações
 
-Execução de 10/12/2026, v8.2.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
+Execução de 10/12/2026, v8.3.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
 
 ## 1. Testes automatizados (`npm test`): 36/36 aprovados
 
@@ -59,6 +59,7 @@ Execução de 10/12/2026, v8.2.0. Todos os testes usaram **bancos isolados**: In
 | — | Relatórios reais (v8.2): 47 fixos vazios, todos com origem (37 com o produto correto em seq. 1, 10 com produto temporário em seq. 1 de 05/06); 70 fixos com produto incorreto; 88 registros de sequência 1 em 05/06; gráfico sequência × altura no Dashboard | ✔ |
 | — | Janela de endereço aberta pela origem/destino em Alertas fecha com um clique, mesmo depois de visitar a página várias vezes | ✔ |
 | — | Mapa do pulmão: rua central destacada; células com nº de produtos e total de unidades (1366 px) | ✔ |
+| — | v8.3: gráfico simplificado por faixa de altura; mapa de fixos só com as Ruas 01–03 (que têm fixo); rua cinza médio; alertas com borda dupla; controlados somente com produtos controlados; fixo vazio com “Pegar em” completo e outros locais em seq. 1 (ou só seq. 2) | ✔ |
 | — | Mapa dos vazios mostra só os 506 vazios; “Imprimir página” inclui o mapa e as 506 linhas da tabela, sem paginação nem controles | ✔ |
 | — | As 16 páginas têm “Imprimir página”, sem erros no console e sem os textos removidos (altura inexistente, bloqueado, sem informação, capacidade) | ✔ |
 | 4 | Menu rolado até o fim (208 px); clique real em “Relatórios” mantém a rolagem em 208 px | ✔ |

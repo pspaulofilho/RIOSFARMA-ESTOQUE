@@ -207,6 +207,8 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     eq([f7.origemSugerida.endereco, f7.origemSugerida.sequencia, f7.origemSugerida.lote, f7.origemSugerida.tipo], ['02.20.06', 1, 'LX', 'correto'], 'prefere seq. 1 em 05/06, com lote');
     eq(f7.localizacoes.map((l) => [l.endereco, l.sequencia]), [['02.10.00', 1], ['02.20.06', 1], ['02.12.00', 2]], 'todos os locais em ordem de sequência');
     eq([f11.origemSugerida.endereco, f11.origemSugerida.sequencia, f11.origemSugerida.lote], ['02.41.00', 2, 'L9'], 'sem seq. 1: menor sequência disponível');
+    eq(f7.outrosLocais.map((l) => l.endereco), ['02.10.00'], 'outros locais: somente sequência 1');
+    eq(f11.outrosLocais, [], 'sem seq. 1 e sem seq. 2 restante: nenhum');
     eq([f9.origemSugerida.codigo, f9.origemSugerida.endereco, f9.origemSugerida.tipo], ['12', '02.33.05', 'temporario'], 'sem o produto: outro em seq. 1 de 05/06');
     const sug = an.suggestions.find((x) => x.codigo === '7' && x.origem === '02.20.06');
     eq([sug.prioridade, sug.destino], [1, '02.11.00'], 'sugestão leva ao fixo vazio');

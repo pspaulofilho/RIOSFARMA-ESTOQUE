@@ -190,6 +190,11 @@
         const own = new Set(fixedOf(expected));
         item.localizacoes = productLocations(expected).filter((l) => l.endereco !== f.endereco && !own.has(l.endereco));
         item.origemSugerida = correctSource(expected, f.endereco);
+        // Outros locais do produto do fixo: em sequência 1; sem nenhum em sequência 1, somente os de sequência 2
+        const o = item.origemSugerida;
+        const rest = item.localizacoes.filter((l) => !o || o.tipo === 'temporario' || l.endereco !== o.endereco || l.lote !== o.lote);
+        const s1 = rest.filter((l) => l.sequencia === 1);
+        item.outrosLocais = s1.length ? s1 : rest.filter((l) => l.sequencia === 2);
       }
       fixedStatus.push(item);
       if (status === 'incorreto') fixedWrong.push({ ...item, outros: others, localizacoesSeq1: seq1Locations(expected) });

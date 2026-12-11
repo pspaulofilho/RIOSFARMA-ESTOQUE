@@ -10,6 +10,36 @@
     return `<a class="kpi ${kind || ''}" href="#/${route}${qs}"><span class="kpi-ico" aria-hidden="true">${icon || ''}</span><span class="kpi-label">${esc(label)}</span><strong class="kpi-value">${value}</strong>${hint ? `<span class="kpi-hint">${esc(hint)}</span>` : ''}</a>`;
   }
 
+  /** Gráfico simplificado: para cada sequência, uma barra 100% dividida em alturas baixas, médias e altas. */
+  const BANDS = [
+    { k: 'baixa', label: 'Baixas (00–02)', alts: [0, 1, 2] },
+    { k: 'media', label: 'Médias (03–04)', alts: [3, 4] },
+    { k: 'alta', label: 'Altas (05–06)', alts: [5, 6] },
+  ];
+  function seqHeightSimple(an) {
+    const groups = new Map();
+    for (const r of an.seqByHeight) {
+      const lbl = r.seq >= 6 ? '6 ou mais' : String(r.seq);
+      let gr = groups.get(lbl);
+      if (!gr) groups.set(lbl, (gr = { lbl, alt: Array(7).fill(0) }));
+      r.alturas.forEach((c, i) => { gr.alt[i] += c.registros; });
+    }
+    if (!groups.size) return '<p class="muted">Nenhum registro com sequência válida.</p>';
+    const rows = [...groups.values()].map((gr) => {
+      const tot = gr.alt.reduce((a, b) => a + b, 0);
+      const bands = BANDS.map((b) => ({ ...b, n: b.alts.reduce((s, a) => s + gr.alt[a], 0) }));
+      const max = Math.max(...gr.alt);
+      const top = gr.alt.indexOf(max);
+      const segs = bands.filter((b) => b.n).map((b) => {
+        const pct = Math.round((b.n / tot) * 100);
+        return `<span class="sb-seg sb-${b.k}" style="flex:${b.n}" title="${esc(`Sequência ${gr.lbl} · alturas ${b.label.toLowerCase()}: ${U.fmtNum(b.n)} registro(s), ${pct}%`)}">${pct >= 9 ? pct + '%' : ''}</span>`;
+      }).join('');
+      return `<div class="sb-row"><span class="sb-label">Seq. ${esc(gr.lbl)}</span><span class="sb-bar" role="img" aria-label="${esc(`Sequência ${gr.lbl}: ${bands.map((b) => `${b.label} ${Math.round((b.n / tot) * 100)}%`).join(', ')}`)}">${segs}</span><span class="sb-top">Mais em <b>Alt. ${U.pad2(top)}</b> <span class="muted">(${Math.round((max / tot) * 100)}%)</span> · ${U.fmtNum(tot)}</span></div>`;
+    }).join('');
+    const legend = `<div class="sb-legend">${BANDS.map((b) => `<span><i class="sb-key sb-${b.k}"></i>${b.label}</span>`).join('')}</div>`;
+    return `${legend}<div class="sb-chart">${rows}</div>`;
+  }
+
   /** Mapa de calor sequência × altura (uma linha por sequência, cor proporcional à parte da linha). */
   function seqHeightChart(an) {
     const H = [0, 1, 2, 3, 4, 5, 6];
@@ -65,8 +95,9 @@
         </section>
         <section class="panel">
           <h2>Em qual altura está cada sequência</h2>
-          <p class="small muted">Registros com saldo por sequência e altura. A cor mostra a parte de cada sequência em cada altura (quanto mais escuro, mais registros daquela sequência estão ali). A altura com mais registros da sequência está em destaque (●). Borda tracejada: altura fora da permitida pela regra geral.</p>
-          ${h ? seqHeightChart(an) : '<p class="muted">Disponível após a primeira importação.</p>'}
+          <p class="small muted">Cada barra mostra onde ficam os registros com saldo de uma sequência: alturas baixas, médias ou altas. À direita, a altura com mais registros e o total.</p>
+          ${h ? seqHeightSimple(an) : '<p class="muted">Disponível após a primeira importação.</p>'}
+          ${h ? `<details class="collapsible hm-details"><summary>Ver tabela detalhada por altura</summary>${seqHeightChart(an)}</details>` : ''}
         </section>
         <section class="panel-grid">
           <div class="panel">

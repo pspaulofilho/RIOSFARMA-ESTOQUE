@@ -58,8 +58,8 @@ Cada regra existe em **um único lugar** no código. Entre parênteses está o a
   2. sem sequência 1 em outro local, o produto correto na **menor sequência disponível** (2, depois 3, 4…);
   3. sem o produto em nenhum local, **outro produto em sequência 1 nas alturas 05/06**, para ocupar o fixo **temporariamente** até o produto correto voltar. Cada local é sugerido para um único fixo, e a área de controlados só recebe produto controlado (e vice-versa).
 
-  Outro endereço fixo do mesmo produto nunca é usado como origem. A tela também lista os demais locais do produto, com sequência e lote.
-- A página de endereços fixos mostra o **mapa do pulmão completo** (todas as alturas), com destaque só nos endereços fixos, coloridos pela situação: correto, vazio (com o local de onde pegar) e outro produto. Os demais endereços aparecem esmaecidos.
+  Outro endereço fixo do mesmo produto nunca é usado como origem. “Pegar em” mostra endereço, produto, sequência, lote e quantidade. “Outros locais do produto do fixo” lista os demais locais em **sequência 1**; se não houver nenhum, somente os de **sequência 2**.
+- A página de endereços fixos mostra o **mapa do pulmão completo** (todas as alturas) **só das ruas que têm endereço fixo**, com destaque nos fixos, coloridos pela situação: correto, vazio (com o local de onde pegar) e outro produto. Os demais endereços aparecem esmaecidos.
 - **Fixos sem produto correto**: fixos válidos onde o produto esperado não tem saldo.
 
 ## Fora do endereço correto
@@ -84,10 +84,15 @@ Considera produtos com saldo positivo **vencidos** ou com vencimento em até **1
 - Destinos possíveis: só endereços do mapa, vazios no último relatório e na altura permitida para a sequência. O destino respeita o vínculo fixo: um fixo só recebe o próprio produto, que tem preferência. A área de controlados fica reservada aos produtos controlados. Cada destino é sugerido uma única vez.
 
 ## Dashboard
-Além dos indicadores, mostra **fixos abastecidos com produto incorreto**, **sequência 1 em altura irregular** e o gráfico **Em qual altura está cada sequência**: registros com saldo por sequência (linhas) e altura (colunas), com a altura mais comum de cada sequência em destaque e as alturas fora da regra geral marcadas.
+Além dos indicadores, mostra **fixos abastecidos com produto incorreto**, **sequência 1 em altura irregular** e o gráfico **Em qual altura está cada sequência**: uma barra por sequência (1 a 5 e 6 ou mais) dividida em alturas baixas (00–02), médias (03–04) e altas (05–06), com a altura mais comum e o total. A tabela detalhada por altura fica em “Ver tabela detalhada por altura”.
 
 ## Mapa do pulmão
-A rua central tem cor própria (corredor cinza-escuro com faixa amarela) para separar os lados ímpar e par. Cada endereço ocupado mostra **quantos produtos** tem e o **total de unidades**; o código aparece ao abrir o endereço.
+A rua central é um corredor **cinza médio** com faixa branca, separando os lados ímpar e par. Cada endereço ocupado mostra **quantos produtos** tem e o **total de unidades**; o código aparece ao abrir o endereço. Endereços com alerta têm borda vermelha dupla e cabeçalho vermelho.
+
+Em todos os mapas com destaque (vazios, fixos, controlados, filtros do mapa geral), aparece o **mapa geral** com os endereços desejados em destaque e os demais esmaecidos, e **só as ruas relacionadas** são exibidas.
+
+## Controlados (página)
+Mostra **somente produtos controlados**: controlados na área, controlados fora da área e todos os controlados. O mapa destaca os endereços com produto controlado e os vazios da área de controlados; cada endereço mostra só os controlados (quantidade de produtos e unidades).
 
 ## Filtros de sequência
 O filtro de sequência das tabelas lista cada sequência presente (somente a 1, somente a 2…) e “Todas as sequências”.

@@ -30,7 +30,7 @@
         <section class="panel">
           <div class="panel-head-row"><h2>Mapa dos endereços vazios</h2>
             <label class="dt-field"><span>Rua</span><select id="v-rua"><option value="">Todas</option>${an.streets.map((s) => `<option value="${s}">Rua ${s}</option>`).join('')}</select></label></div>
-          <p class="small muted">Somente os endereços vazios aparecem no mapa (conforme a categoria escolhida acima). Clique para ver o endereço.</p>
+          <p class="small muted">Mapa geral com destaque nos endereços vazios (conforme a categoria escolhida acima); os demais ficam esmaecidos e só aparecem as ruas com vazios. Clique para ver o endereço.</p>
           ${RF.ui.map.legend()}
           <div id="vmap"></div>
         </section>
@@ -40,8 +40,7 @@
       el.querySelector('#v-rua').value = rua;
       const drawMap = () => RF.ui.map.render(el.querySelector('#vmap'), an, {
         streets: rua ? [rua] : an.streets,
-        onlyAddrs: new Set(an.empties.filter((x) => !cat || x.categoria === cat).map((x) => x.endereco)),
-        hideEmptyPositions: true,
+        match: ((set) => (a) => set.has(a.endereco))(new Set(an.empties.filter((x) => !cat || x.categoria === cat).map((x) => x.endereco))),
         emptyText: an.hasImport ? 'Nenhum endereço vazio com este filtro.' : 'Disponível após a primeira importação.',
       });
       el.querySelector('#v-rua').onchange = (e) => { rua = e.target.value; drawMap(); };
