@@ -12,7 +12,7 @@
   const STATUS_LABEL = { ocupado: 'Ocupado', vazio: 'Vazio', 'sem-info': 'Aguardando relatório' };
 
   function defaultContent(a) {
-    if (a.status === 'ocupado') return { main: `${a.produtos.length} prod.`, qty: `${U.fmtNum(a.total)} un.` };
+    if (a.status === 'ocupado') return { main: a.paleteFechado ? 'Palete fech.' : `${a.produtos.length} prod.`, qty: `${U.fmtNum(a.total)} un.` };
     if (a.status === 'vazio') return { main: 'vazio', qty: '' };
     return { main: '', qty: '' };
   }
@@ -22,11 +22,12 @@
     if (a.fixo) cls.push('fixo');
     if (a.irregular) cls.push('irregular');
     if (a.areaControlados) cls.push('ctrl');
+    if (a.status === 'ocupado' && a.paleteFechado) cls.push('palete');
     if (opts.match && !opts.match(a)) cls.push('dim');
     if (opts.cellClass) cls.push(opts.cellClass(a) || '');
-    const icons = (a.fixo ? '★' : '') + (a.irregular ? '⚠' : '');
+    const icons = (a.status === 'ocupado' && a.paleteFechado ? '▣' : '') + (a.fixo ? '★' : '') + (a.irregular ? '⚠' : '');
     const { main, qty, tip: extraTip } = (opts.cellContent || defaultContent)(a);
-    const tip = `${a.endereco} — ${STATUS_LABEL[a.status]}${a.fixo ? ' · Endereço fixo' : ''}${a.areaControlados ? ' · Área de controlados' : ''}${a.irregular ? ' · Irregularidade' : ''}${a.status === 'ocupado' ? ` · ${a.produtos.length} produto(s), ${U.fmtNum(a.total)} un.` : ''}${extraTip ? ' · ' + extraTip : ''}`;
+    const tip = `${a.endereco} — ${STATUS_LABEL[a.status]}${a.fixo ? ' · Endereço fixo' : ''}${a.areaControlados ? ' · Área de controlados' : ''}${a.irregular ? ' · Irregularidade' : ''}${a.status === 'ocupado' ? (a.paleteFechado ? ` · Palete fechado (1 produto), ${U.fmtNum(a.total)} un.` : ` · ${a.produtos.length} produto(s), ${U.fmtNum(a.total)} un.`) : ''}${extraTip ? ' · ' + extraTip : ''}`;
     return `<button type="button" class="${cls.join(' ')}" data-addr="${a.endereco}" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="h">${a.endereco.slice(6)}${icons ? `<i aria-hidden="true">${icons}</i>` : ''}</span><span class="c">${esc(main)}</span>${qty ? `<span class="q">${esc(qty)}</span>` : ''}</button>`;
   }
 
@@ -104,7 +105,7 @@
 
   function legend(extra) {
     return `<div class="legend" aria-label="Legenda">
-      <span class="lg st-ocupado">■ Ocupado</span><span class="lg st-vazio">□ Vazio</span>
+      <span class="lg st-ocupado">■ Ocupado</span><span class="lg st-ocupado palete">▣ Palete fechado (1 produto)</span><span class="lg st-vazio">□ Vazio</span>
       <span class="lg irregular">⚠ Irregular</span><span class="lg fixo">★ Endereço fixo</span>
       <span class="lg ctrl">▌Área de controlados</span>${extra || ''}</div>`;
   }
@@ -130,6 +131,7 @@
     const f = st.fixed[addr];
     const issues = [];
     if (a && a.irregular) {
+      if (an.seq1High.some((r) => r.endereco === addr)) issues.push('Sequência 1 em altura 05/06');
       if (an.seqIrregular.some((r) => r.endereco === addr)) issues.push('Sequência 5+ abaixo da altura permitida');
       const fw = an.fixedWrong.find((x) => x.endereco === addr);
       if (fw) issues.push(`Produto incorreto no fixo (esperado ${fw.codigo}${fw.esperadoPresente ? ', também presente' : ', ausente'})`);
@@ -143,6 +145,7 @@
         <div class="addr-big">${esc(addr)}</div>
         <div class="addr-tags">
           ${a ? RF.ui.pill(STATUS_LABEL[a.status], 'st-' + a.status) : RF.ui.pill(physical === 'rua07' ? 'Rua 07 — fora das consultas' : 'Fora do mapa do pulmão', 'warn')}
+          ${a && a.status === 'ocupado' && a.paleteFechado ? RF.ui.pill('Palete fechado', 'blue', '▣') : ''}
           ${a && a.areaControlados ? RF.ui.pill('Área de controlados', 'purple', '▌') : ''}
           ${f ? RF.ui.pill('Endereço fixo', 'orange', '★') : ''}
         </div>

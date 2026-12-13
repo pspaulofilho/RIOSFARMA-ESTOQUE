@@ -20,13 +20,15 @@
         f = [];
         if (st.fixed[r.endereco]) f.push(String(st.fixed[r.endereco].codigo) === String(r.codigo) ? 'fixo-ok' : 'fixo-errado');
         if (an.isControlledProduct(r)) f.push('controlado');
+        if (an.isClosedPallet(r)) f.push('palete');
         if (seqIrr.has(r)) f.push('seq');
         if (Number(r.estoque) <= 0) f.push('zero');
         flagsCache.set(r, f);
         return f;
       };
-      const FLAG = { 'fixo-ok': ['★ Fixo', 'orange'], 'fixo-errado': ['⚠ Fixo incorreto', 'red'], controlado: ['🔒 Controlado', 'purple'], seq: ['⚠ Seq. 5+ baixa', 'red'], zero: ['Saldo zero', 'gray'] };
+      const FLAG = { palete: ['▣ Palete fechado', 'blue'], 'fixo-ok': ['★ Fixo', 'orange'], 'fixo-errado': ['⚠ Fixo incorreto', 'red'], controlado: ['🔒 Controlado', 'purple'], seq: ['⚠ Seq. 5+ baixa', 'red'], zero: ['Saldo zero', 'gray'] };
       let incluirZero = params.zero === '1';
+      let soPalete = params.palete === '1';
       el.innerHTML = `
         ${RF.layout.heading('Produtos', 'Consulta de produtos, códigos, lotes, validades, sequências, quantidades e endereços do último relatório.')}
         ${RF.layout.noImportNotice()}
@@ -37,11 +39,12 @@
       RF.ui.table(el.querySelector('#t'), {
         id: 'produtos', title: addr ? `Produtos do endereço ${addr}` : 'Produtos', rows: an.records,
         reset: !!addr, sort: 'endereco',
-        extraFilter: (r) => (addr ? r.endereco === addr : incluirZero || Number(r.estoque) > 0),
-        extraDescribe: () => (addr ? `endereço ${addr}` : incluirZero ? 'incluindo linhas com saldo zero' : ''),
+        extraFilter: (r) => (addr ? r.endereco === addr : (incluirZero || Number(r.estoque) > 0) && (!soPalete || an.isClosedPallet(r))),
+        extraDescribe: () => (addr ? `endereço ${addr}` : [incluirZero ? 'incluindo linhas com saldo zero' : '', soPalete ? 'somente palete fechado' : ''].filter(Boolean).join(' · ')),
         extraFilters: addr ? null : (box, apply) => {
-          box.innerHTML = `<label class="check"><input type="checkbox" ${incluirZero ? 'checked' : ''}> Incluir linhas com saldo zero</label>`;
-          box.querySelector('input').onchange = (e) => { incluirZero = e.target.checked; apply(); };
+          box.innerHTML = `<label class="check"><input type="checkbox" data-x="pal" ${soPalete ? 'checked' : ''}> Somente palete fechado</label> <label class="check"><input type="checkbox" data-x="zero" ${incluirZero ? 'checked' : ''}> Incluir linhas com saldo zero</label>`;
+          box.querySelector('[data-x=zero]').onchange = (e) => { incluirZero = e.target.checked; apply(); };
+          box.querySelector('[data-x=pal]').onchange = (e) => { soPalete = e.target.checked; apply(); };
         },
         columns: [
           C.endereco, C.codigo, C.descricao, { ...C.fornecedor, hidden: true }, C.lote, C.validade, C.sequencia, C.estoque,

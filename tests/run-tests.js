@@ -218,6 +218,20 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     const s1 = an.seqByHeight.find((r) => r.rotulo === '1');
     eq([s1.alturas[0].registros, s1.alturas[5].registros, s1.alturas[6].registros], [2, 1, 1], 'sequência × altura');
   });
+  await test('18d. Palete fechado: endereço com um só produto; prioridade máxima em altura irregular; preferido no temporário', () => {
+    const stock = [rec('02.10.05', 20, 10, 1), rec('02.12.05', 21, 10, 1), rec('02.12.05', 22, 5, 1), rec('02.14.00', 23, 8, 6), rec('02.16.06', 24, 7, 1), rec('02.40.06', 25, 9, 1), rec('02.40.06', 26, 3, 2)];
+    const an = A.analyze(baseState(stock, { fixed: { '02.30.00': { codigo: '99' } } }));
+    eq(an.addrIndex.get('02.10.05').paleteFechado, true, 'um produto = palete fechado');
+    eq(an.addrIndex.get('02.12.05').paleteFechado, false, 'dois produtos');
+    eq(an.closedIrregular.map((r) => r.endereco), ['02.10.05', '02.14.00', '02.16.06'], 'palete fechado em altura irregular');
+    const p1 = an.suggestions.filter((x) => x.prioridade === 1).map((x) => x.origem).sort();
+    eq(p1, ['02.10.05', '02.14.00', '02.16.06'], 'prioridade máxima só para palete fechado irregular');
+    eq(an.suggestions.find((x) => x.origem === '02.16.06').destino, '02.30.00', 'palete fechado de seq. 1 vai ao fixo vazio (temporário)');
+    eq(an.suggestions.filter((x) => x.prioridade === 2).map((x) => x.origem).sort(), ['02.12.05', '02.12.05', '02.40.06'], 'seq. 1 em 05/06 sem palete fechado');
+    const f = an.fixedEmpty[0];
+    eq([f.origemSugerida.tipo, f.origemSugerida.endereco, f.origemSugerida.paleteFechado], ['temporario', '02.16.06', true], 'temporário prefere palete fechado');
+    assert(an.addrIndex.get('02.40.06').irregular, 'sequência 1 em 05/06 é alerta');
+  });
   await test('18c. Cadastro fixo com várias abas (CODIGO, END.FLOWRACK, ENDEREÇO.FIXO) e aba CONTROLADO', () => {
     const H1 = ['     CODIGO', '   DESCRIÇAO DO PRODUTO', ' END.FLOWRACK', ' ENDEREÇO.FIXO'];
     const sh = (name, rows) => ({ ...sheetFrom(rows), name });

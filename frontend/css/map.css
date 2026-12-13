@@ -65,11 +65,18 @@ button.cell:hover { outline: 3px solid var(--brand-orange); outline-offset: -1px
 .fx-card.st-incorreto .fx-found { color: var(--err); }
 
 /* Mapa de endereços fixos (situação do produto esperado) */
+/* Alertas dos fixos bem visíveis: outro produto = vermelho cheio; vazio = laranja cheio; correto = verde discreto */
 .cell.fx-correto { background: var(--ok-bg); color: var(--text); border: 2px solid var(--ok); }
-.cell.fx-vazio { background: var(--warn-bg); color: var(--text); border: 2px dashed var(--brand-orange); }
-.cell.fx-incorreto { background: var(--err-bg); color: var(--text); border: 2px solid var(--err); }
+.cell.fx-vazio { background: #f08c00; color: #1a1000; border: 3px solid #b35c00; font-weight: 700; }
+.cell.fx-incorreto { background: #c92a2a; color: #fff; border: 3px solid #7d1010; font-weight: 700; }
+.cell.fx-vazio .q, .cell.fx-incorreto .q { font-weight: 900; }
+.cell.fx-incorreto.irregular .h { background: #7d1010; }
 .cell.fx-sem-info { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
 .legend .fx-correto { background: var(--ok-bg); border: 2px solid var(--ok); }
-.legend .fx-vazio { background: var(--warn-bg); border: 2px dashed var(--brand-orange); }
-.legend .fx-incorreto { background: var(--err-bg); border: 2px solid var(--err); }
+.legend .fx-vazio { background: #f08c00; color: #1a1000; border: 3px solid #b35c00; font-weight: 700; }
+.legend .fx-incorreto { background: #c92a2a; color: #fff; border: 3px solid #7d1010; font-weight: 700; }
 .cell.none { background: transparent; border: 1px dashed var(--border); opacity: .5; }
+
+/* Palete fechado: endereço com um único produto (azul mais escuro e ícone ▣) */
+.cell.st-ocupado.palete:not([class*="fx-"]), .legend .st-ocupado.palete { background: #0a2a6e; border-color: #0a2a6e; color: #fff; }
+[data-theme="escuro"] .cell.st-ocupado.palete:not([class*="fx-"]), [data-theme="escuro"] .legend .st-ocupado.palete { background: #6f9bff; border-color: #6f9bff; color: #08142e; }

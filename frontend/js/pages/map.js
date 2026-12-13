@@ -8,7 +8,8 @@
 
   const FILTERS = [
     ['todos', 'Todos os endereços'], ['ocupados', 'Ocupados'], ['vazios', 'Vazios'], ['vazios-controlados', 'Vazios de controlados'],
-    ['outros-vazios', 'Outros vazios'], ['vazios-fixos', 'Vazios em endereço fixo'], ['irregulares', 'Com irregularidade'], ['sequencia', 'Sequência…'],
+    ['outros-vazios', 'Outros vazios'], ['vazios-fixos', 'Vazios em endereço fixo'], ['irregulares', 'Com irregularidade'], ['palete', 'Somente palete fechado'],
+    ['palete-irregular', 'Palete fechado em altura irregular'], ['sequencia', 'Sequência…'],
   ];
 
   RF.router.register('mapa', {
@@ -16,7 +17,7 @@
     render(el, params) {
       const an = RF.store.analysis();
       if (params.rua) mem.rua = params.rua;
-      if (params.filtro) mem.filtro = params.filtro;
+      if (params.filtro) { mem.filtro = params.filtro; if (!params.rua) mem.rua = ''; }
       if (!an.streets.includes(mem.rua) && mem.rua !== '') mem.rua = an.streets[0] || '';
       el.innerHTML = `
         ${RF.layout.heading('Mapa do pulmão', 'Rua central, posições ímpares à esquerda e pares à direita. Clique em um endereço para ver exatamente o que há nele.')}
@@ -39,6 +40,7 @@
       const draw = () => {
         $('#m-seq-wrap').hidden = mem.filtro !== 'sequencia';
         const q = U.fold(mem.q.trim());
+        const palIrr = new Set(an.closedIrregular.map((r) => r.endereco));
         const seqMatch = (a) => a.registros.some((r) => {
           if (!(Number(r.estoque) > 0) || !Number.isInteger(r.sequencia)) return false;
           if (mem.seq === '6+') return r.sequencia >= 6;
@@ -49,6 +51,8 @@
           todos: () => true, ocupados: (a) => a.status === 'ocupado', vazios: (a) => a.status === 'vazio',
           'vazios-controlados': (a) => a.status === 'vazio' && a.categoria === 'controlados', 'outros-vazios': (a) => a.status === 'vazio' && a.categoria === 'outros',
           'vazios-fixos': (a) => a.status === 'vazio' && a.categoria === 'fixos', irregulares: (a) => a.irregular, sequencia: seqMatch,
+          palete: (a) => a.status === 'ocupado' && a.paleteFechado,
+          'palete-irregular': (a) => palIrr.has(a.endereco),
         }[mem.filtro] || (() => true);
         const match = (a) => f(a) && (!q || a.registros.some((r) => Number(r.estoque) > 0 && U.fold(`${r.codigo} ${r.descricao} ${r.lote}`).includes(q)));
         const res = RF.ui.map.render($('#map'), an, { streets: mem.rua ? [mem.rua] : an.streets, match: mem.filtro === 'todos' && !q ? null : match });

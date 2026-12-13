@@ -115,9 +115,18 @@
     const fixedOf = (code) => fixedByCode.get(String(code)) || [];
     const isOwnFixed = (r) => !!fixed[r.endereco] && String(fixed[r.endereco].codigo) === String(r.codigo);
 
+    // ---------- Palete fechado: endereço com um único produto com saldo ----------
+    const isClosedAddr = (addr) => { const e = byAddr.get(addr); return !!e && e.produtos.size === 1; };
+    const isClosedPallet = (r) => isPositive(r) && isClosedAddr(r.endereco);
+
     // ---------- Irregularidades de sequência ----------
     const seqIrregular = opPositive.filter((r) => isSeqIrregular(r, isCtrl(r)));
     const seqIrregularAddrs = new Set(seqIrregular.map((r) => r.endereco));
+    // Sequência 1 nas alturas 05/06 (também é alerta)
+    const seq1High = opPositive.filter((r) => r.sequencia === 1 && P.parse(r.endereco).alt >= 5);
+    const seq1HighAddrs = new Set(seq1High.map((r) => r.endereco));
+    // Palete fechado em altura irregular (sequência 1 em 05/06 ou sequência 5+ baixa)
+    const closedIrregular = [...seq1High, ...seqIrregular].filter(isClosedPallet).sort((a, b) => (a.endereco < b.endereco ? -1 : 1));
 
     // Localizações do produto com saldo, por código (agrupadas por endereço, lote e sequência)
     const locByCode = new Map();
@@ -215,12 +224,12 @@
         for (const r of pool) {
           const k = [r.endereco, r.codigo, r.lote].join('|');
           if (used.has(k) || !seqAllowed(1, alt, isCtrl(r)) || isCtrl(r) !== area) continue;
-          const score = distScore(r.endereco, f.endereco);
+          const score = (isClosedAddr(r.endereco) ? 0 : 50000) + distScore(r.endereco, f.endereco);
           if (score < bestScore) { bestScore = score; best = r; }
         }
         if (best) {
           used.add([best.endereco, best.codigo, best.lote].join('|'));
-          f.origemSugerida = { ...pick(best), quantidade: Number(best.estoque), tipo: 'temporario' };
+          f.origemSugerida = { ...pick(best), quantidade: Number(best.estoque), tipo: 'temporario', paleteFechado: isClosedAddr(best.endereco) };
         }
       }
     }
@@ -250,10 +259,10 @@
       if (!hasImport) status = 'sem-info';
       else if (e.total > 0) status = 'ocupado';
       else status = 'vazio';
-      const irregular = seqIrregularAddrs.has(a) || fixedWrongAddrs.has(a) || controlledOutsideAddrs.has(a);
+      const irregular = seqIrregularAddrs.has(a) || seq1HighAddrs.has(a) || fixedWrongAddrs.has(a) || controlledOutsideAddrs.has(a);
       addresses.push({
         endereco: a, rua: a.slice(0, 2), status, irregular, fixo: isFixed, areaControlados: P.isControlledArea(a),
-        total: e.total, produtos: [...e.produtos], registros: e.registros,
+        total: e.total, produtos: [...e.produtos], registros: e.registros, paleteFechado: e.produtos.size === 1,
         categoria: status === 'vazio' ? emptyCategory(a, fixed) : null,
       });
     }
@@ -292,7 +301,6 @@
     }
 
     // ---------- Sequência × altura (registros com saldo) ----------
-    const seq1High = opPositive.filter((r) => r.sequencia === 1 && P.parse(r.endereco).alt >= 5);
     const seqHeight = new Map(); // rótulo → { seq, alturas[0..6]: {registros, unidades} }
     for (const r of opPositive) {
       if (!validSeq(r.sequencia)) continue;
@@ -323,7 +331,7 @@
       streets: [...new Set(addresses.map((x) => x.rua))].sort(),
       empties, emptyCounts,
       seqIrregular, fixedStatus, fixedEmpty, fixedWrong, fixedWithoutCorrect, fixedInvalid, controlledOutside, outOfPlace,
-      validity, semValidade, multiLots, units, occupied, seq1High, seqByHeight, seq1Locations, productLocations, fixedOf,
+      validity, semValidade, multiLots, units, occupied, seq1High, closedIrregular, isClosedPallet, isClosedAddr, seqByHeight, seq1Locations, productLocations, fixedOf,
       isControlledProduct: isCtrl,
       isSeqIrregular: (r) => isSeqIrregular(r, isCtrl(r)),
     };

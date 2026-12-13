@@ -235,3 +235,12 @@ table.mini tr.zero { color: var(--muted); }
 .hm-details > summary { cursor: pointer; font-weight: 700; color: var(--brand-blue-2); margin-bottom: .5rem; }
 @media (max-width: 760px) { .sb-row { grid-template-columns: 5rem 1fr; } .sb-top { grid-column: 2; } }
 @media print { .sb-seg, .sb-key { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Endereços fixos vazios: origem e outros locais agrupados por lote */
+.pick-addr { font-size: 1rem; font-weight: 800; }
+.lot-group { border: 1px solid var(--border); border-radius: 8px; padding: .35rem .45rem; margin: .2rem 0; background: var(--surface-2); }
+.lot-tag { font-size: .8rem; margin-bottom: .3rem; }
+.lot-tag b { font-size: .9rem; }
+.loc-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.loc-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .5rem; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--brand-blue-2); font-size: .82rem; white-space: nowrap; }
+.fx-kpis .kpi { cursor: pointer; }

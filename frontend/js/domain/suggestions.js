@@ -1,11 +1,13 @@
 /* RIOSFARMA — Sugestões de organização.
- * 1) Prioridade máxima: sequência 1 nas alturas 05/06 (descer). Quando o produto tem endereço fixo vazio,
+ * 1) Prioridade máxima: palete fechado (endereço com um único produto) em altura irregular —
+ *    sequência 1 em 05/06 ou sequência 5+ abaixo da altura permitida.
+ * 2) Sequência 1 nas alturas 05/06 (descer). Quando o produto tem endereço fixo vazio,
  *    o destino sugerido é esse endereço fixo.
- * 2) Endereço fixo vazio: retirar o produto correto (sequência 1, ou a menor sequência disponível) e levar ao fixo;
+ * 3) Endereço fixo vazio: retirar o produto correto (sequência 1, ou a menor sequência disponível) e levar ao fixo;
  *    sem o produto em nenhum local, outro produto em sequência 1 nas alturas 05/06, temporariamente.
  *    Controlado fora da área.
- * 3) Liberar endereço fixo ocupado por outro produto.
- * 4) Sequência 5+ abaixo da altura permitida (subir).
+ * 4) Liberar endereço fixo ocupado por outro produto.
+ * 5) Sequência 5+ abaixo da altura permitida (subir).
  * Destinos: endereços do mapa, vazios no último relatório, respeitando vínculo fixo, área de controlados
  * e as alturas permitidas para a sequência. Cada destino é sugerido uma única vez. */
 (function (g) {
@@ -54,7 +56,7 @@
     function push(prioridade, tipo, rec, dest, obs) {
       if (dest) used.add(dest);
       out.push({
-        prioridade, tipo, ...A.pick(rec), origem: rec.endereco, destino: dest || null,
+        prioridade, tipo, ...A.pick(rec), origem: rec.endereco, destino: dest || null, paleteFechado: an.isClosedAddr(rec.endereco),
         observacao: obs || (dest ? '' : 'Sem destino vazio compatível no último relatório'),
       });
     }
@@ -73,39 +75,49 @@
       ? `Temporário: produto ${f.codigo} não encontrado em nenhum local`
       : `Produto correto do fixo (sequência ${f.origemSugerida.sequencia ?? '—'})`);
 
-    // 1) Sequência 1 em 05/06
-    const seq1High = an.recordsPositive.filter((r) => r.sequencia === 1 && P.parse(r.endereco).alt >= 5 && !isOwnFixed(r));
-    seq1High.sort((a, b) => (a.endereco < b.endereco ? -1 : 1));
     const doneFill = new Set();
-    for (const r of seq1High) {
+    const closed = (r) => an.isClosedPallet(r);
+    const pal = (r, t) => (closed(r) ? 'Palete fechado: ' + t : t.charAt(0).toUpperCase() + t.slice(1));
+    // Sequência 1 em 05/06: leva ao fixo vazio do produto quando houver
+    const seq1Move = (prio, r) => {
       const k = keyOf(r);
       const f = fills.get(k);
       if (f && !doneFill.has(k) && !used.has(f.endereco)) {
         doneFill.add(k);
-        push(1, 'Sequência 1 em 05/06 → endereço fixo vazio', r, f.endereco, fillText(f));
-      } else push(1, 'Sequência 1 em altura 05/06', r, choose(r, heightsFor(r)));
-    }
+        push(prio, pal(r, 'sequência 1 em 05/06 → endereço fixo vazio'), r, f.endereco, fillText(f));
+      } else push(prio, pal(r, 'sequência 1 em altura 05/06'), r, choose(r, heightsFor(r)));
+    };
+    const byAddr = (a, b) => (a.endereco < b.endereco ? -1 : 1);
+    const seq1High = an.seq1High.filter((r) => !isOwnFixed(r)).sort(byAddr);
+    const seq5Low = an.seqIrregular.filter((r) => !isOwnFixed(r));
 
-    // 2) Endereço fixo vazio
+    // 1) Palete fechado em altura irregular
+    for (const r of seq1High) if (closed(r)) seq1Move(1, r);
+    for (const r of seq5Low) if (closed(r)) push(1, 'Palete fechado: sequência 5+ em altura irregular', r, choose(r, heightsFor(r)));
+
+    // 2) Sequência 1 em 05/06
+    for (const r of seq1High) if (!closed(r)) seq1Move(2, r);
+
+    // 3) Endereço fixo vazio
     for (const [k, f] of fills) {
       if (doneFill.has(k) || used.has(f.endereco)) continue;
       const o = f.origemSugerida;
-      push(2, o.tipo === 'temporario' ? 'Abastecer fixo vazio (temporário)' : 'Abastecer endereço fixo vazio', { ...o, estoque: o.quantidade }, f.endereco, fillText(f));
+      push(3, o.tipo === 'temporario' ? `Abastecer fixo vazio (temporário${o.paleteFechado ? ', palete fechado' : ''})` : 'Abastecer endereço fixo vazio', { ...o, estoque: o.quantidade }, f.endereco, fillText(f));
     }
 
-    // 2) Controlado fora da área
-    for (const r of an.controlledOutside) push(2, 'Controlado fora da área', r, choose(r, heightsFor(r).filter((h) => h >= P.CONTROLLED_MIN_HEIGHT)));
+    // 3) Controlado fora da área
+    for (const r of an.controlledOutside) push(3, 'Controlado fora da área', r, choose(r, heightsFor(r).filter((h) => h >= P.CONTROLLED_MIN_HEIGHT)));
 
-    // 3) Produto incorreto no fixo
+    // 4) Produto incorreto no fixo
     for (const f of an.fixedWrong) {
       for (const r of an.addrIndex.get(f.endereco).registros) {
         if (Number(r.estoque) <= 0 || String(r.codigo) === f.codigo) continue;
-        push(3, 'Liberar endereço fixo', r, choose(r, heightsFor(r)));
+        push(4, 'Liberar endereço fixo', r, choose(r, heightsFor(r)));
       }
     }
 
-    // 4) Sequência 5+ abaixo da altura permitida
-    for (const r of an.seqIrregular) if (!isOwnFixed(r)) push(4, 'Sequência 5+ em altura irregular', r, choose(r, heightsFor(r)));
+    // 5) Sequência 5+ abaixo da altura permitida
+    for (const r of seq5Low) if (!closed(r)) push(5, 'Sequência 5+ em altura irregular', r, choose(r, heightsFor(r)));
 
     return out;
   }

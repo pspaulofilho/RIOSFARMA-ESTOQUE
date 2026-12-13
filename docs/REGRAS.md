@@ -21,6 +21,11 @@ Cada regra existe em **um único lugar** no código. Entre parênteses está o a
 - **Posições que começam na altura 04** (só existem 04, 05 e 06): Rua 01: 50 e 52 · Rua 02: 49, 50, 51 e 52 · Rua 03: 49 e 51 (ímpar), 22 e 24 (par) · Rua 04: 21 a 24 · Rua 05: 21 a 24 · Rua 06: 21 e 23. No mapa, as alturas que não existem ficam em branco e nunca contam como vaga ou destino.
 - Registro com endereço fora do mapa é guardado, mas não aparece nas consultas. A revisão da importação avisa quando isso acontece.
 
+## Palete fechado (`frontend/js/domain/analysis.js`)
+- **Palete fechado** é um endereço com **um único produto** (um código) com saldo. O mapa mostra “Palete fech.” e o ícone ▣ em azul mais escuro; a janela do endereço também informa.
+- Filtros: mapa do pulmão (“Somente palete fechado” e “Palete fechado em altura irregular”), Produtos e Alertas e sugestões (“Somente palete fechado”).
+- **Palete fechado em altura irregular**: sequência 1 em 05/06 ou sequência 5+ abaixo da altura permitida, num palete fechado.
+
 ## Vazios (`frontend/js/domain/analysis.js`)
 - Um endereço do mapa é **vazio** quando, no último relatório aplicado, não tem nenhum registro com saldo. Linhas com saldo zero não esvaziam um endereço que tem outro produto com saldo.
 - A contagem é por **endereço distinto**. A Rua 07 fica de fora. A página de vazios mostra um mapa só com os endereços vazios.
@@ -45,7 +50,7 @@ Cada regra existe em **um único lugar** no código. Entre parênteses está o a
   | 6 ou mais | somente 05 e 06 | qualquer altura |
 
 - **Alerta de sequência**: somente sequência 5 ou maior, com saldo, na altura 04 ou abaixo e fora da altura permitida (sequência 5 em 00–03; 6 ou mais em 00–04). Produtos controlados não geram esse alerta.
-- **Sequência 1 em altura irregular** (05 e 06) tem tabela própria na página de sequência e indicador no Dashboard, e aparece nas sugestões com prioridade máxima. As outras regras da tabela orientam os destinos sugeridos.
+- **Sequência 1 em altura irregular** (05 e 06) também é **alerta**: o endereço aparece como irregular no mapa e na lista de alertas. Tem tabela própria na página de sequência e indicador no Dashboard, e aparece nas sugestões com prioridade máxima. As outras regras da tabela orientam os destinos sugeridos.
 - Arquivo sem coluna de sequência (ex.: PDF do WMS): a sequência fica “sem sequência”. A revisão exige complementar na grade ou confirmar a aplicação sem ela.
 
 ## Endereços fixos
@@ -56,9 +61,10 @@ Cada regra existe em **um único lugar** no código. Entre parênteses está o a
 - **Endereço fixo vazio**: nenhum produto no fixo. O sistema mostra **onde pegar o produto**, sempre com o **lote** e a sequência:
   1. o produto correto em **sequência 1**, preferindo um local nas alturas 05/06 (que também precisa descer), depois a mesma rua e a posição mais próxima;
   2. sem sequência 1 em outro local, o produto correto na **menor sequência disponível** (2, depois 3, 4…);
-  3. sem o produto em nenhum local, **outro produto em sequência 1 nas alturas 05/06**, para ocupar o fixo **temporariamente** até o produto correto voltar. Cada local é sugerido para um único fixo, e a área de controlados só recebe produto controlado (e vice-versa).
+  3. sem o produto em nenhum local, **outro produto em sequência 1 nas alturas 05/06**, de preferência um **palete fechado**, para ocupar o fixo **temporariamente** até o produto correto voltar. Cada local é sugerido para um único fixo, e a área de controlados só recebe produto controlado (e vice-versa).
 
-  Outro endereço fixo do mesmo produto nunca é usado como origem. “Pegar em” mostra endereço, produto, sequência, lote e quantidade. “Outros locais do produto do fixo” lista os demais locais em **sequência 1**; se não houver nenhum, somente os de **sequência 2**.
+  Outro endereço fixo do mesmo produto nunca é usado como origem. “Pegar em” mostra endereço, quantidade, sequência e lote (sem o código; no temporário, o nome do outro produto). “Outros locais do produto do fixo” lista os demais locais em **sequência 1**; se não houver nenhum, somente os de **sequência 2** — agrupados por lote, com o lote escrito uma vez e cada endereço separado.
+- Na página de endereços fixos, os alertas ficam em destaque: **outro produto no fixo** em vermelho cheio e **fixo vazio** em laranja cheio; os quadros do topo e o filtro “Mostrar” exibem só os fixos com alerta, só vazios, só outro produto ou só corretos.
 - A página de endereços fixos mostra o **mapa do pulmão completo** (todas as alturas) **só das ruas que têm endereço fixo**, com destaque nos fixos, coloridos pela situação: correto, vazio (com o local de onde pegar) e outro produto. Os demais endereços aparecem esmaecidos.
 - **Fixos sem produto correto**: fixos válidos onde o produto esperado não tem saldo.
 
@@ -79,12 +85,13 @@ Considera produtos com saldo positivo **vencidos** ou com vencimento em até **1
 - Cabeçalhos repetidos, rodapés e totais são reconhecidos e não contam como erro.
 
 ## Sugestões de organização (`frontend/js/domain/suggestions.js`)
-- Prioridade máxima: **sequência 1 nas alturas 05/06**, para descer a 00–04. Quando o produto tem endereço fixo vazio, o destino é esse fixo.
+- Prioridade máxima: **palete fechado em altura irregular** (sequência 1 em 05/06 ou sequência 5+ baixa).
+- Depois, **sequência 1 nas alturas 05/06**, para descer a 00–04. Quando o produto tem endereço fixo vazio, o destino é esse fixo.
 - Depois vêm **abastecer endereço fixo vazio** (pela ordem acima, inclusive o temporário), controlado fora da área, liberar endereço fixo e sequência 5+ abaixo da altura permitida.
 - Destinos possíveis: só endereços do mapa, vazios no último relatório e na altura permitida para a sequência. O destino respeita o vínculo fixo: um fixo só recebe o próprio produto, que tem preferência. A área de controlados fica reservada aos produtos controlados. Cada destino é sugerido uma única vez.
 
 ## Dashboard
-Além dos indicadores, mostra **fixos abastecidos com produto incorreto**, **sequência 1 em altura irregular** e o gráfico **Em qual altura está cada sequência**: uma barra por sequência (1 a 5 e 6 ou mais) dividida em alturas baixas (00–02), médias (03–04) e altas (05–06), com a altura mais comum e o total. A tabela detalhada por altura fica em “Ver tabela detalhada por altura”.
+Além dos indicadores, mostra **fixos abastecidos com produto incorreto**, **palete fechado em altura irregular**, **sequência 1 em altura irregular** e o gráfico **Em qual altura está cada sequência**: uma barra por sequência (1 a 5 e 6 ou mais) dividida em alturas baixas (00–02), médias (03–04) e altas (05–06), com a altura mais comum e o total. A tabela detalhada por altura fica em “Ver tabela detalhada por altura”.
 
 ## Mapa do pulmão
 A rua central é um corredor **cinza médio** com faixa branca, separando os lados ímpar e par. Cada endereço ocupado mostra **quantos produtos** tem e o **total de unidades**; o código aparece ao abrir o endereço. Endereços com alerta têm borda vermelha dupla e cabeçalho vermelho.

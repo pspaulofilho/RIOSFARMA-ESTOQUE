@@ -86,8 +86,8 @@
           ${card('Endereços fixos vazios', v(an.emptyCounts.fixos), 'vazios', { cat: 'fixos' }, 'orange', '★')}
           ${card('Produtos fora do endereço correto', v(an.outOfPlace.length), 'fora', null, an.outOfPlace.length ? 'red' : '', '↪', 'registros')}
           ${card('Sequência 5+ em altura irregular', v(an.seqIrregular.length), 'sequencia', null, an.seqIrregular.length ? 'red' : '', '⚠', 'altura 04 ou abaixo')}
-          ${card('Fixos sem produto correto', v(an.fixedWithoutCorrect.length), 'fixos', null, an.fixedWithoutCorrect.length ? 'orange' : '', '★', h ? `${an.fixedEmpty.length} vazio(s) · ${an.fixedWrong.length} com produto incorreto` : '')}
           ${card('Fixos abastecidos com produto incorreto', v(an.fixedWrong.length), 'fixos', null, an.fixedWrong.length ? 'red' : '', '⚠', 'outro produto no endereço fixo')}
+          ${card('Palete fechado em altura irregular', v(an.closedIrregular.length), 'mapa', { filtro: 'palete-irregular' }, an.closedIrregular.length ? 'red' : '', '▣', 'prioridade máxima nas sugestões')}
           ${card('Sequência 1 em altura irregular', v(an.seq1High.length), 'sequencia', null, an.seq1High.length ? 'red' : '', '⬇', 'alturas 05 e 06 · registros')}
           ${card('Controlados irregulares', v(an.controlledOutside.length), 'controlados', { ver: 'fora' }, an.controlledOutside.length ? 'red' : '', '🔒', 'fora da área permitida')}
           ${card('Alertas de validade', v(an.validity.length), 'validades', null, an.validity.length ? 'orange' : '', '⏳', h ? `${U.fmtNum(venc)} vencido(s) · até 14 meses` : '')}
