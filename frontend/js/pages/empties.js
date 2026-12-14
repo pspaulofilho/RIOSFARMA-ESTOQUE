@@ -56,7 +56,7 @@
         const n = (r, h) => cnt.get(r + '|' + h) || 0;
         // altura existe na rua? (endereço físico cadastrado no mapa)
         const has = (r, h) => exists.has(r + '|' + h);
-        const X = '<span class="vs-x" title="Esta altura não existe nesta rua">✕</span>';
+        const X = '<span class="vs-x" title="Esta altura não existe nesta rua">X</span>';
         const streets = rua ? [rua] : an.streets;
         const byH = heights.map((h) => streets.reduce((s, r) => s + n(r, h), 0));
         const hHas = heights.map((h) => streets.some((r) => has(r, h)));
@@ -64,12 +64,12 @@
         const catTxt = cat ? ` · categoria: ${esc(RF.analysis.CATEGORY_LABEL[cat])}` : '';
         host.innerHTML = `<div class="panel-head-row"><h2>${rua ? `Vazios por altura — Rua ${esc(rua)}` : 'Vazios por rua e por altura'}</h2>
             <label class="dt-field"><span>Rua</span><select id="v-rua2"><option value="">Todas</option>${an.streets.map((s) => `<option value="${s}" ${s === rua ? 'selected' : ''}>Rua ${s}</option>`).join('')}</select></label></div>
-          <div class="vs-heights">${heights.map((h, i) => `<div class="vs-h${hHas[i] ? '' : ' vs-none'}"${hHas[i] ? '' : ` title="A altura ${esc(h)} não existe ${rua ? `na Rua ${esc(rua)}` : 'em nenhuma rua'}"`}><span class="vs-l">Altura ${esc(h)}</span><strong class="vs-n">${hHas[i] ? U.fmtNum(byH[i]) : '✕'}</strong></div>`).join('')}<div class="vs-h vs-tot"><span class="vs-l">Total${rua ? ` Rua ${esc(rua)}` : ''}</span><strong class="vs-n">${U.fmtNum(tot)}</strong></div></div>
+          <div class="vs-heights">${heights.map((h, i) => (hHas[i] ? `<div class="vs-h"><span class="vs-l">Altura ${esc(h)}</span><strong class="vs-n">${U.fmtNum(byH[i])}</strong></div>` : '')).join('')}<div class="vs-h vs-tot"><span class="vs-l">Total${rua ? ` Rua ${esc(rua)}` : ''}</span><strong class="vs-n">${U.fmtNum(tot)}</strong></div></div>
           <div class="dt-wrap"><table class="mini vs-table"><thead><tr><th>Rua</th>${heights.map((h) => `<th class="t-num">Alt. ${esc(h)}</th>`).join('')}<th class="t-num">Total</th></tr></thead><tbody>
             ${streets.map((r) => { const row = heights.map((h) => n(r, h)); const t = row.reduce((s, v) => s + v, 0); return `<tr><td>${rua ? `Rua ${esc(r)}` : `<button class="link" data-vrua="${esc(r)}" title="Ver vazios por altura da Rua ${esc(r)}">Rua ${esc(r)}</button>`}</td>${row.map((v, i) => (has(r, heights[i]) ? `<td class="t-num${v ? '' : ' muted'}">${U.fmtNum(v)}</td>` : `<td class="t-num">${X}</td>`)).join('')}<td class="t-num"><strong>${U.fmtNum(t)}</strong></td></tr>`; }).join('')}
             ${streets.length > 1 ? `<tr class="vs-total"><td><strong>Total</strong></td>${byH.map((v, i) => `<td class="t-num">${hHas[i] ? `<strong>${U.fmtNum(v)}</strong>` : X}</td>`).join('')}<td class="t-num"><strong>${U.fmtNum(tot)}</strong></td></tr>` : ''}
           </tbody></table></div>
-          <p class="small muted">Endereços distintos sem saldo${catTxt}. <span class="vs-x">✕</span> = altura que não existe na rua. ${rua ? 'Escolha “Todas” para ver todas as ruas.' : 'Clique em uma rua para ver os vazios por altura dela.'}</p>`;
+          <p class="small muted">Endereços distintos sem saldo${catTxt}. X = altura que não existe na rua. ${rua ? 'Escolha “Todas” para ver todas as ruas.' : 'Clique em uma rua para ver os vazios por altura dela.'}</p>`;
         host.querySelector('#v-rua2').onchange = (e) => setRua(e.target.value);
         host.querySelectorAll('[data-vrua]').forEach((b) => (b.onclick = () => setRua(b.dataset.vrua)));
       };
