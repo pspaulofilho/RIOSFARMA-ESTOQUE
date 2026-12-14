@@ -122,4 +122,5 @@ O filtro de sequência das tabelas lista cada sequência presente (somente a 1, 
 O painel **Última importação** (data, arquivo, usuário, registros aplicados e linhas desconsideradas) fica no Histórico de importações.
 
 ## Impressão
+Tabelas são impressas em **A4 retrato**, com as colunas ajustadas ao conteúdo e o nome do produto (coluna **Produto**) com largura mínima, quebrando somente entre palavras. A tela **Produtos** mostra apenas linhas com saldo.
 Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PDF, os indicadores, mapas e cartões da página e **todas as linhas** de cada tabela com os filtros aplicados, sem paginação. Cada tabela também tem o próprio botão Imprimir, e a janela de um endereço também pode ser impressa.

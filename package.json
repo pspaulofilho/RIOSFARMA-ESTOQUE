@@ -1,6 +1,6 @@
 {
   "name": "riosfarma-estoque",
-  "version": "8.6.0",
+  "version": "8.7.0",
   "private": true,
   "description": "RIOSFARMA — Gestão de Estoque e Pulmão (sistema local, IndexedDB)",
   "license": "UNLICENSED",

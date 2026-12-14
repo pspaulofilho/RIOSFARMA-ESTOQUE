@@ -152,12 +152,12 @@
           ${f ? RF.ui.pill('Endereço fixo', 'orange', '★') : ''}
         </div>
       </div>
-      ${f ? `<p class="fixed-info"><strong>★ Fixo de:</strong> ${esc(f.codigo)} — ${esc(f.descricao || 'sem descrição')}</p>` : ''}
+      ${f ? `<p class="fixed-info"><strong>★ Fixo de:</strong> ${esc(f.codigo)} — ${esc(f.descricao || 'sem nome no cadastro')}</p>` : ''}
       ${fs && fs.status === 'vazio' ? `<div class="alert info">★ Fixo vazio. ${fixedPickHtml(fs)}</div>` : ''}
       ${issues.length ? `<div class="alert warn"><strong>⚠ Irregularidades:</strong> ${esc(issues.join(' · '))}</div>` : ''}
       ${!an.hasImport ? '<div class="alert info">Nenhum relatório aplicado ainda: a ocupação deste endereço é desconhecida.</div>' : ''}
       <p><strong>${rows.length}</strong> registro(s) neste endereço · <strong>${U.fmtNum(a ? a.total : rows.reduce((s, r) => s + Math.max(0, Number(r.estoque)), 0))}</strong> unidade(s)</p>
-      ${rows.length ? `<table class="mini"><thead><tr><th>Código</th><th>Descrição</th><th>Lote</th><th>Validade</th><th>Seq.</th><th>Estoque</th></tr></thead><tbody>
+      ${rows.length ? `<table class="mini"><thead><tr><th>Código</th><th>Produto</th><th>Lote</th><th>Validade</th><th>Seq.</th><th>Estoque</th></tr></thead><tbody>
         ${rows.map((r) => `<tr class="${Number(r.estoque) > 0 ? '' : 'zero'}"><td>${esc(r.codigo)}</td><td>${esc(r.descricao)}${an.isControlledProduct(r) ? ' <span class="pill purple sm">controlado</span>' : ''}</td><td>${esc(r.lote)}</td><td>${U.fmtDate(r.validade)}</td><td>${r.sequencia == null ? '—' : r.sequencia}</td><td class="t-num">${U.fmtNum(r.estoque)}</td></tr>`).join('')}
       </tbody></table>` : '<p class="muted">Nenhum produto registrado neste endereço no último relatório.</p>'}`;
     RF.ui.modal({

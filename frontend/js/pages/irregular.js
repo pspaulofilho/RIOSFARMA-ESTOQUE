@@ -13,7 +13,7 @@
       <article class="card issue">
         <header>${addrLink(f.endereco)} <span class="pill red">⚠ Produto incorreto</span></header>
         <dl class="facts">
-          <dt>Produto esperado</dt><dd><strong>${esc(f.codigo)}</strong> — ${esc(f.descricao || 'sem descrição no cadastro')}</dd>
+          <dt>Produto esperado</dt><dd><strong>${esc(f.codigo)}</strong> — ${esc(f.descricao || 'sem nome no cadastro')}</dd>
           <dt>Situação do esperado</dt><dd>${f.esperadoPresente ? `<span class="pill orange">também presente</span> ${U.fmtNum(f.quantidadeEsperado)} un. neste endereço` : '<span class="pill red">ausente deste endereço</span>'}</dd>
           <dt>Encontrado(s)</dt><dd>${f.outros.map((o) => `<div><strong>${esc(o.codigo)}</strong> — ${esc(o.descricao)} · ${U.fmtNum(o.quantidade)} un.${o.registros > 1 ? ` <span class="muted">(${o.registros} registros somados)</span>` : ''}</div>`).join('')}</dd>
           <dt>Esperado em sequência 1</dt><dd>${f.localizacoesSeq1.length ? locList(f.localizacoesSeq1) : '<span class="muted">Não encontrado em sequência 1 no último relatório.</span>'}</dd>

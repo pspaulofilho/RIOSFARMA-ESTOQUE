@@ -77,7 +77,7 @@
         <div class="manual-layout ${imagens && imagens.length ? 'with-img' : ''}">
           ${imagens && imagens.length ? `<div class="manual-img">${imagens.map((src, i) => `<figure><img src="${src}" alt="Página/imagem ${i + 1} do documento"><figcaption>Página ${i + 1}</figcaption></figure>`).join('')}</div>` : ''}
           <div class="manual-grid-wrap">
-            <table class="manual-grid"><thead><tr><th>#</th>${MANUAL_HEADER.map((h) => `<th>${h}</th>`).join('')}<th></th></tr></thead><tbody></tbody></table>
+            <table class="manual-grid"><thead><tr><th>#</th>${MANUAL_HEADER.map((h) => `<th>${h === 'Descrição' ? 'Produto' : h}</th>`).join('')}<th></th></tr></thead><tbody></tbody></table>
             <div class="manual-actions">
               <button class="btn secondary sm" data-a="add">＋ Linha</button>
               <button class="btn secondary sm" data-a="add10">＋ 10 linhas</button>
@@ -226,7 +226,7 @@
         ${ign.catalogo ? `<li>Linhas sem endereço e sem saldo (cadastro de produtos sem estoque) ignoradas: ${U.fmtNum(ign.catalogo)}</li>` : ''}
         ${ign.cabecalhos ? `<li>Cabeçalhos repetidos reconhecidos e ignorados: ${U.fmtNum(ign.cabecalhos)}</li>` : ''}
         ${ign.rodapes ? `<li>Rodapés/totais reconhecidos e ignorados: ${U.fmtNum(ign.rodapes)}</li>` : ''}
-        ${ign.continuacoes ? `<li>Linhas de continuação de descrição unidas ao registro anterior: ${U.fmtNum(ign.continuacoes)}</li>` : ''}
+        ${ign.continuacoes ? `<li>Linhas de continuação do nome do produto unidas ao registro anterior: ${U.fmtNum(ign.continuacoes)}</li>` : ''}
         ${ign.vazias ? `<li>Linhas vazias: ${U.fmtNum(ign.vazias)}</li>` : ''}
         ${r.rua07 ? `<li>Registros da Rua 07: ${U.fmtNum(r.rua07)} — serão guardados, mas ficam fora das consultas, mapas e vazios.</li>` : ''}
         ${r.alturaInexistente.length ? `<li class="warn-text">⚠ ${U.fmtNum(r.alturaInexistente.length)} registro(s) com saldo em endereço fora do mapa do pulmão — serão guardados, mas não aparecem nas consultas.</li>` : ''}
@@ -252,7 +252,7 @@
         { key: 'dados', label: 'Dados da linha', get: (x) => Object.entries(x.dados).map(([k, v]) => `${k}: ${v}`).join(' · ') },
       ], true);
     }
-    if (doubtful.length) addTable('⚠ Valores duvidosos para conferir (sem lote, validade ou descrição)', 'imp-duvidosos', doubtful, recCols, true);
+    if (doubtful.length) addTable('⚠ Valores duvidosos para conferir (sem lote, validade ou nome do produto)', 'imp-duvidosos', doubtful, recCols, true);
     if (r.alturaInexistente.length) addTable('⚠ Endereço fora do mapa do pulmão', 'imp-altura', r.alturaInexistente, recCols, false);
     addTable('Registros novos', 'imp-novos', ctx.cmp.novos, recCols, false);
     addTable('Registros anteriores ausentes (sairão do estoque)', 'imp-ausentes', ctx.cmp.ausentes, recCols.slice(1), false);
@@ -413,7 +413,7 @@
       <div class="row-actions"><button class="btn secondary" data-cancel>Cancelar</button><button class="btn primary" data-apply ${v.items.length ? '' : 'disabled'}>Aplicar cadastro fixo</button></div>`;
     revEl.appendChild(sec);
     if (v.errors.length) RF.ui.table(sec.querySelector('[data-err]'), { id: 'fx-err', title: 'Linhas com erro', rows: v.errors, reset: true, ruaKey: null, seqKey: null, columns: [{ key: 'aba', label: 'Aba', width: '7rem', hidden: !ctx.book }, { key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'motivo', label: 'Motivo' }, { key: 'dados', label: 'Dados', get: (x) => Object.entries(x.dados).map(([k, val]) => `${k}: ${val}`).join(' · ') }] });
-    RF.ui.table(sec.querySelector('[data-items]'), { id: 'fx-items', title: 'Vínculos do arquivo', rows: v.items, reset: true, seqKey: null, pageSize: 25, columns: [{ key: 'aba', label: 'Aba', width: '7rem', hidden: !ctx.book }, { key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'codigo', label: 'COD', width: '6rem' }, { key: 'descricao', label: 'DESCRIÇÃO' }, { key: 'endereco', label: 'END FIXO', width: '7rem' }, { key: 'obs', label: 'Obs.', width: '8rem' }, { key: 'situacao', label: 'Situação', width: '7rem', get: (i) => (!cur[i.endereco] ? 'Novo' : alterados.includes(i) ? 'Alterado' : 'Sem mudança') }] });
+    RF.ui.table(sec.querySelector('[data-items]'), { id: 'fx-items', title: 'Vínculos do arquivo', rows: v.items, reset: true, seqKey: null, pageSize: 25, columns: [{ key: 'aba', label: 'Aba', width: '7rem', hidden: !ctx.book }, { key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'codigo', label: 'COD', width: '6rem' }, { key: 'descricao', label: 'Produto', width: '16rem' }, { key: 'endereco', label: 'END FIXO', width: '7rem' }, { key: 'obs', label: 'Obs.', width: '8rem' }, { key: 'situacao', label: 'Situação', width: '7rem', get: (i) => (!cur[i.endereco] ? 'Novo' : alterados.includes(i) ? 'Alterado' : 'Sem mudança') }] });
     sec.querySelector('[data-cancel]').onclick = () => { box.querySelector('.import-review').innerHTML = ''; box.querySelector('.import-progress').innerHTML = '<div class="alert info">Importação do cadastro fixo cancelada. Nada foi alterado.</div>'; };
     sec.querySelector('[data-apply]').onclick = async () => {
       if (v.errors.length && !sec.querySelector('[name=fxdiscard]').checked) return RF.ui.toast('Marque a opção para desconsiderar as linhas com erro, ou cancele.', 'warn');

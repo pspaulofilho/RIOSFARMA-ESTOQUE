@@ -27,7 +27,7 @@
         return f;
       };
       const FLAG = { palete: ['▣ Palete fechado', 'blue'], 'fixo-ok': ['★ Fixo', 'orange'], 'fixo-errado': ['⚠ Fixo incorreto', 'red'], controlado: ['🔒 Controlado', 'purple'], seq: ['⚠ Seq. 5+ baixa', 'red'], zero: ['Saldo zero', 'gray'] };
-      let incluirZero = params.zero === '1';
+      const incluirZero = false; // linhas com saldo zero não são exibidas em Produtos
       let soPalete = params.palete === '1';
       el.innerHTML = `
         ${RF.layout.heading('Produtos', 'Consulta de produtos, códigos, lotes, validades, sequências, quantidades e endereços do último relatório.')}
@@ -42,8 +42,7 @@
         extraFilter: (r) => (addr ? r.endereco === addr : (incluirZero || Number(r.estoque) > 0) && (!soPalete || an.isClosedPallet(r))),
         extraDescribe: () => (addr ? `endereço ${addr}` : [incluirZero ? 'incluindo linhas com saldo zero' : '', soPalete ? 'somente palete fechado' : ''].filter(Boolean).join(' · ')),
         extraFilters: addr ? null : (box, apply) => {
-          box.innerHTML = `<label class="check"><input type="checkbox" data-x="pal" ${soPalete ? 'checked' : ''}> Somente palete fechado</label> <label class="check"><input type="checkbox" data-x="zero" ${incluirZero ? 'checked' : ''}> Incluir linhas com saldo zero</label>`;
-          box.querySelector('[data-x=zero]').onchange = (e) => { incluirZero = e.target.checked; apply(); };
+          box.innerHTML = `<label class="check"><input type="checkbox" data-x="pal" ${soPalete ? 'checked' : ''}> Somente palete fechado</label>`;
           box.querySelector('[data-x=pal]').onchange = (e) => { soPalete = e.target.checked; apply(); };
         },
         columns: [

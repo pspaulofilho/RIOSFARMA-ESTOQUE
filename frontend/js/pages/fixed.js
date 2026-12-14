@@ -98,8 +98,8 @@
         emptyText: an.hasImport ? 'Nenhum endereço fixo vazio.' : 'Disponível após a primeira importação.',
         columns: [
           { key: 'endereco', label: 'Fixo vazio', type: 'addr', width: '7rem', render: (r) => addrLink(r.endereco) },
-          { key: 'codigo', label: 'Produto', width: '6rem' },
-          { key: 'descricao', label: 'Nome do produto' },
+          { key: 'codigo', label: 'Código', width: '6rem' },
+          { key: 'descricao', label: 'Produto', width: '16rem' },
           { key: 'tipo', label: 'Sugestão', width: '9rem', get: (r) => (!r.origemSugerida ? 'Sem sugestão' : r.origemSugerida.tipo === 'temporario' ? `Outro produto (temporário)${r.origemSugerida.paleteFechado ? ' — palete fechado' : ''}` : `Produto correto, seq. ${r.origemSugerida.sequencia ?? '—'}`), render: (r) => (!r.origemSugerida ? '<span class="muted">Sem sugestão</span>' : r.origemSugerida.tipo === 'temporario' ? RF.ui.pill('Outro produto (temporário)', 'orange') + (r.origemSugerida.paleteFechado ? ' ' + RF.ui.pill('▣ Palete fechado', 'blue') : '') : RF.ui.pill(`Produto correto · seq. ${r.origemSugerida.sequencia ?? '—'}`, r.origemSugerida.sequencia === 1 ? 'green' : 'blue')) },
           { key: 'origem', label: 'Pegar em', width: '15rem', get: (r) => { const o = r.origemSugerida; return o ? `${o.endereco} · ${o.tipo === 'temporario' ? o.descricao + ' · ' : ''}seq. ${o.sequencia ?? '—'} · lote ${o.lote || '—'} · ${o.quantidade} un.` : ''; }, render: (r) => { const o = r.origemSugerida; return o ? `<div class="pick"><span class="pick-addr">${addrLink(o.endereco)}</span> <b>${U.fmtNum(o.quantidade)}</b> un.${o.tipo === 'temporario' ? `<br><span class="small"><b>Outro produto:</b> ${esc(o.descricao)}</span>` : ''}<br>${RF.ui.pill(`seq. ${o.sequencia ?? '—'}`, o.sequencia === 1 ? 'green' : 'blue')} <span class="small">Lote <b>${esc(o.lote || '—')}</b></span></div>` : '—'; } },
           { key: 'outros', label: 'Outros locais do produto do fixo', width: '24%', get: (r) => { const gs = new Map(); for (const l of r.outrosLocais || []) { const k = `lote ${l.lote || '—'} (seq. ${l.sequencia ?? '—'})`; gs.set(k, [...(gs.get(k) || []), `${l.endereco}: ${l.quantidade}`]); } return [...gs].map(([k, v]) => `${k}: ${v.join(', ')}`).join(' | '); }, render: (r) => ((r.outrosLocais || []).length ? lotGroups(r.outrosLocais) : '<span class="muted">Nenhum outro local em sequência 1 ou 2</span>') },
@@ -110,7 +110,7 @@
         id: 'fixos-cadastro', title: 'Cadastro de endereços fixos', rows, sort: 'endereco', seqKey: null,
         columns: [
           { key: 'codigo', label: 'COD', width: '6rem' },
-          { key: 'descricao', label: 'DESCRIÇÃO' },
+          { key: 'descricao', label: 'Produto', width: '16rem' },
           { key: 'endereco', label: 'ENDEREÇO.FIXO (pulmão)', width: '9rem', render: (r) => addrLink(r.endereco) + (r.fisico !== 'operacional' ? ' ' + RF.ui.pill('fora do mapa', 'red') : '') },
           { key: 'obs', label: 'Obs.', width: '8rem' },
           { key: 'acoes', label: 'Ações', type: 'actions', width: '10rem' },
@@ -142,7 +142,7 @@
   function edit(r) {
     const body = `<form class="form-grid" id="fx-form">
       <label>COD (código do produto)<input name="codigo" required value="${esc(r ? r.codigo : '')}" autofocus></label>
-      <label>DESCRIÇÃO<input name="descricao" value="${esc(r ? r.descricao : '')}"></label>
+      <label>Produto (nome)<input name="descricao" value="${esc(r ? r.descricao : '')}"></label>
       <input type="hidden" name="flowrack" value="${esc(r ? r.flowrack || '' : '')}">
       <label>END FIXO (endereço do pulmão, RR.PP.AA)<input name="endereco" required value="${esc(r ? r.endereco : '')}" placeholder="03.21.05"></label>
       <label>Observação<input name="obs" value="${esc(r ? r.obs || '' : '')}"></label>

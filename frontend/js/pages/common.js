@@ -10,7 +10,7 @@
   const C = {
     endereco: { key: 'endereco', label: 'Endereço', type: 'addr', width: '7.5rem', render: (r) => addrLink(r.endereco) },
     codigo: { key: 'codigo', label: 'Código', width: '6rem' },
-    descricao: { key: 'descricao', label: 'Descrição', width: 'auto' },
+    descricao: { key: 'descricao', label: 'Produto', width: '16rem' },
     fornecedor: { key: 'fornecedor', label: 'Fornecedor', width: '10rem' },
     lote: { key: 'lote', label: 'Lote', width: '8rem' },
     validade: { key: 'validade', label: 'Validade', type: 'date', width: '6.8rem' },

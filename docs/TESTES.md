@@ -1,6 +1,6 @@
 # Testes e verificações
 
-Execução de 10/12/2026, v8.6.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
+Execução de 10/12/2026, v8.7.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
 
 ## 1. Testes automatizados (`npm test`): 36/36 aprovados
 
@@ -64,6 +64,7 @@ Execução de 10/12/2026, v8.6.0. Todos os testes usaram **bancos isolados**: In
 | — | v8.4.1: banco local existente sem todas as tabelas (criado por outra versão) → cria só as que faltam, sem apagar dados; banco com o mesmo nome em formato de outro sistema → usa um banco próprio (`riosfarma-gestao-v8`) e não altera o outro | ✔ |
 | — | v8.5.0: cores padrão iguais em todos os mapas (pulmão, vazios, fixos, controlados); paleta validada para daltonismo e visão normal | ✔ |
 | — | v8.6.0: vazio em verde em todos os mapas; Flowrack fora das telas (dado preservado); Última importação no Histórico; gráfico de endereços (total/ocupados/vazios) no Dashboard; filtro de sequência “4 ou maior”; Relatórios entre Controlados e Validades | ✔ |
+| — | v8.7.0: nome do produto legível nas tabelas (coluna “Produto” com largura própria, sem quebra letra a letra); impressão em A4 retrato com colunas ajustadas ao conteúdo; “Descrição” renomeada para “Produto”; Produtos sem a opção “Incluir linhas com saldo zero” | ✔ |
 | — | Mapa dos vazios mostra só os 506 vazios; “Imprimir página” inclui o mapa e as 506 linhas da tabela, sem paginação nem controles | ✔ |
 | — | As 16 páginas têm “Imprimir página”, sem erros no console e sem os textos removidos (altura inexistente, bloqueado, sem informação, capacidade) | ✔ |
 | 4 | Menu rolado até o fim (208 px); clique real em “Relatórios” mantém a rolagem em 208 px | ✔ |

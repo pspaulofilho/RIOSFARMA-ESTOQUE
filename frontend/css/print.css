@@ -6,11 +6,13 @@
   body.printing { overflow: visible !important; background: #fff; }
   .print-head { border-bottom: 3px solid #f7821b; margin-bottom: 8pt; padding-bottom: 4pt; }
   .print-head h1 { color: #0b3b94; font-size: 14pt; margin: 2pt 0; }
-  .print-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .print-table th, .print-table td { border: 1px solid #999; padding: 2pt 3pt; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
+  .print-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 8.5pt; }
+  .print-table th, .print-table td { border: 1px solid #999; padding: 2pt 3pt; text-align: left; overflow-wrap: break-word; word-break: normal; vertical-align: top; }
+  .print-table .col-descricao { min-width: 45mm; }
+  .print-table .col-endereco, .print-table .col-codigo, .print-table .col-validade, .print-table .col-sequencia { white-space: nowrap; }
   .print-table th { background: #e9efff; }
   .print-table tr { page-break-inside: avoid; }
-  @page { margin: 12mm; }
+  @page { size: A4 portrait; margin: 10mm; }
 }
 @media print {
   body.printing #print-area, body.printing #print-area * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

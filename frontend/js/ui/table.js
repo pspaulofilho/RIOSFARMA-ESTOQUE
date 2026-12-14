@@ -234,7 +234,7 @@
             if (c.type === 'actions') {
               content = (opt.actions || []).filter((a) => !a.show || a.show(r)).map((a, k) => `<button class="btn sm ${a.cls || 'secondary'}" data-act="${(opt.actions || []).indexOf(a)}">${esc(a.label)}</button>`).join(' ');
             } else content = c.render ? c.render(r) : esc(display(c, r));
-            parts.push(`<td data-label="${esc(c.label)}" class="${c.type ? 't-' + c.type : ''}">${content}</td>`);
+            parts.push(`<td data-label="${esc(c.label)}" class="${c.type ? 't-' + c.type : ''} col-${esc(c.key)}">${content}</td>`);
           }
           parts.push('</tr>');
         });
@@ -324,7 +324,7 @@
     /** Tabela completa para impressão: todos os registros filtrados (sem paginação), colunas visíveis. */
     function printTable(withTitle) {
       const vis = cols.filter((c) => !st.hidden.includes(c.key) && c.type !== 'actions');
-      return `${withTitle ? `<h2 class="print-sub">${esc(opt.title || '')}</h2>` : ''}<p class="print-filters"><strong>Filtros:</strong> ${esc(filtersText() || 'nenhum (todos os registros)')} · <strong>Registros:</strong> ${filtered.length}</p><table class="print-table"><thead><tr>${vis.map((c) => `<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${filtered.length ? filtered.map((r) => `<tr>${vis.map((c) => `<td>${esc(c.csv ? c.csv(r) : display(c, r))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${vis.length}">${esc(opt.emptyText || 'Nenhum registro.')}</td></tr>`}</tbody></table>`;
+      return `${withTitle ? `<h2 class="print-sub">${esc(opt.title || '')}</h2>` : ''}<p class="print-filters"><strong>Filtros:</strong> ${esc(filtersText() || 'nenhum (todos os registros)')} · <strong>Registros:</strong> ${filtered.length}</p><table class="print-table"><thead><tr>${vis.map((c) => `<th class="col-${esc(c.key)}">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${filtered.length ? filtered.map((r) => `<tr>${vis.map((c) => `<td class="col-${esc(c.key)}">${esc(c.csv ? c.csv(r) : display(c, r))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${vis.length}">${esc(opt.emptyText || 'Nenhum registro.')}</td></tr>`}</tbody></table>`;
     }
 
     fillOptions();
