@@ -13,7 +13,7 @@
 
   function defaultContent(a) {
     if (a.status === 'ocupado') return { main: a.paleteFechado ? 'Palete fech.' : `${a.produtos.length} prod.`, qty: `${U.fmtNum(a.total)} un.` };
-    if (a.status === 'vazio') return { main: 'vazio', qty: '' };
+    if (a.status === 'vazio') return { main: a.fixo ? 'Fixo vazio' : 'vazio', qty: '' };
     return { main: '', qty: '' };
   }
 

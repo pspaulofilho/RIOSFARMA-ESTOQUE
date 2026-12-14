@@ -41,7 +41,7 @@
         const f = byAddr.get(a.endereco);
         if (!f) return { main: a.status === 'ocupado' ? `${a.produtos.length} prod.` : a.status === 'vazio' ? 'vazio' : '', qty: '' };
         const o = f.origemSugerida;
-        const qty = f.status === 'correto' ? `${U.fmtNum(f.quantidadeEsperado)} un.` : f.status === 'vazio' ? (o ? `VAZIO ← ${o.endereco}${o.tipo === 'temporario' ? ' (temp.)' : ''}` : 'VAZIO') : f.status === 'incorreto' ? '⚠ Outro prod.' : '';
+        const qty = f.status === 'correto' ? `${U.fmtNum(f.quantidadeEsperado)} un.` : f.status === 'vazio' ? (o ? `Fixo vazio ← ${o.endereco}${o.tipo === 'temporario' ? ' (temp.)' : ''}` : 'Fixo vazio') : f.status === 'incorreto' ? '⚠ Outro prod.' : '';
         const tip = `Fixo de ${f.codigo}${f.descricao ? ' — ' + f.descricao : ''} · ${STATUS[f.status][0]}${o ? ` · pegar em ${origemTxt(o)}${o.tipo === 'temporario' ? ` (produto ${o.codigo}, temporário)` : ''}` : ''}`;
         return { main: `★ ${f.codigo}`, qty, tip };
       },
@@ -59,7 +59,7 @@
         ${RF.layout.heading('Endereços fixos', 'Mapa do pulmão com todas as alturas e destaque nos endereços fixos, com a situação do produto esperado em cada um. Endereço fixo vazio mostra onde pegar o produto: o correto em sequência 1 ou, se não houver, na menor sequência disponível; sem o produto em nenhum local, sugere temporariamente outro produto em sequência 1 das alturas 05/06. O cadastro é preservado entre importações de estoque.')}
         ${RF.layout.noImportNotice()}
         <section class="kpis four fx-kpis" aria-label="Situação dos endereços fixos">
-          ${[['', 'Todos os fixos', an.fixedStatus.length, 'blue', '★'], ['incorreto', 'Outro produto no fixo', counts.incorreto, 'red', '⚠'], ['vazio', 'Fixo vazio', counts.vazio, 'orange', '□'], ['correto', 'Produto correto', counts.correto, 'green', '✔']].map(([k, l, n, kind, ico]) => `<button class="kpi ${kind} ${mem.st === k ? 'selected' : ''}" data-fxst="${k}" aria-pressed="${mem.st === k}"><span class="kpi-ico" aria-hidden="true">${ico}</span><span class="kpi-label">${l}</span><strong class="kpi-value">${an.hasImport || !k ? U.fmtNum(n) : '—'}</strong></button>`).join('')}
+          ${[['', 'Todos os fixos', an.fixedStatus.length, 'blue', '★'], ['incorreto', 'Outro produto no fixo', counts.incorreto, 'red', '⚠'], ['vazio', 'Fixo vazio', counts.vazio, 'green', '□'], ['correto', 'Produto correto', counts.correto, 'green', '✔']].map(([k, l, n, kind, ico]) => `<button class="kpi ${kind} ${mem.st === k ? 'selected' : ''}" data-fxst="${k}" aria-pressed="${mem.st === k}"><span class="kpi-ico" aria-hidden="true">${ico}</span><span class="kpi-label">${l}</span><strong class="kpi-value">${an.hasImport || !k ? U.fmtNum(n) : '—'}</strong></button>`).join('')}
         </section>
         <section class="panel">
           <div class="panel-head-row"><h2>Mapa dos endereços fixos</h2>

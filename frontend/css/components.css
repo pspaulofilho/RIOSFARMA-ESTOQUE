@@ -257,3 +257,14 @@ table.mini tr.zero { color: var(--muted); }
 .ac-bar { display: flex; gap: 2px; height: 34px; border-radius: 6px; overflow: hidden; background: var(--surface); }
 .ac-seg { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .85rem; white-space: nowrap; min-width: 3px; }
 @media print { .ac-seg, .ac-key { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Endereços vazios: quantidade por altura e por rua */
+.vs-heights { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .5rem; margin: .4rem 0 .8rem; }
+.vs-h { display: flex; flex-direction: column; padding: .45rem .6rem; border-radius: 8px; background: var(--m-empty); color: var(--m-empty-text); border: 2px solid var(--m-empty-border); }
+.vs-h.vs-tot { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.vs-l { font-size: .8rem; font-weight: 700; }
+.vs-n { font-size: 1.45rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.vs-table { max-width: 760px; }
+.vs-table th.t-num, .vs-table td.t-num { text-align: right; font-variant-numeric: tabular-nums; }
+.vs-table .vs-total td { border-top: 2px solid var(--text); }
+@media print { .vs-h { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

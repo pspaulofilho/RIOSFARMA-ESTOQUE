@@ -101,12 +101,12 @@ Além dos indicadores, mostra o gráfico **Endereços do pulmão** (total, ocupa
 | Ocupado (2 ou mais produtos) | azul |
 | ▣ Palete fechado (1 produto) | magenta |
 | ⚠ Com alerta (outro produto no fixo, sequência irregular, controlado fora da área) | vermelho |
-| ★ Endereço fixo vazio | âmbar |
-| Vazio | verde |
+| ★ Endereço fixo vazio | verde (igual ao vazio), com o texto “Fixo vazio” e a borda preta de fixo |
+| Vazio | verde, com o texto “vazio” |
 | ★ Endereço fixo | borda preta grossa |
 | Área de controlados | faixa verde-petróleo à esquerda |
 
-Quando há mais de uma situação, vale: alerta > fixo vazio > palete fechado > ocupado > vazio. Nos mapas com destaque, os demais endereços ficam em cinza.
+Quando há mais de uma situação, vale: alerta > palete fechado > ocupado > vazio (fixo ou não). Nos mapas com destaque, os demais endereços ficam em cinza.
 
 A rua central é um corredor **cinza médio** com faixa branca, separando os lados ímpar e par. Cada endereço ocupado mostra **quantos produtos** tem e o **total de unidades**; o código aparece ao abrir o endereço. Endereços com alerta têm borda vermelha dupla e cabeçalho vermelho.
 
@@ -117,6 +117,9 @@ Mostra **somente produtos controlados**: controlados na área, controlados fora 
 
 ## Filtros de sequência
 O filtro de sequência das tabelas lista cada sequência presente (somente a 1, somente a 2…), “Da 4 para cima (4 ou maior)” e “Todas as sequências”. O mapa do pulmão também tem “4 ou maior”.
+
+## Endereços vazios
+A página mostra a quantidade de vazios por altura e uma tabela de vazios por rua × altura, com totais. Ao escolher uma rua, os números passam a ser só daquela rua. A categoria escolhida nos indicadores (controlados, fixos, demais) também filtra esses números.
 
 ## Histórico de importações
 O painel **Última importação** (data, arquivo, usuário, registros aplicados e linhas desconsideradas) fica no Histórico de importações.
