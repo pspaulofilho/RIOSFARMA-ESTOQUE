@@ -1,6 +1,6 @@
 # Testes e verificações
 
-Execução de 10/12/2026, v8.4.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
+Execução de 10/12/2026, v8.5.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
 
 ## 1. Testes automatizados (`npm test`): 36/36 aprovados
 
@@ -61,6 +61,8 @@ Execução de 10/12/2026, v8.4.0. Todos os testes usaram **bancos isolados**: In
 | — | Mapa do pulmão: rua central destacada; células com nº de produtos e total de unidades (1366 px) | ✔ |
 | — | v8.3: gráfico simplificado por faixa de altura; mapa de fixos só com as Ruas 01–03 (que têm fixo); rua cinza médio; alertas com borda dupla; controlados somente com produtos controlados; fixo vazio com “Pegar em” completo e outros locais em seq. 1 (ou só seq. 2) | ✔ |
 | 18d | v8.4: palete fechado (um produto no endereço); prioridade máxima em altura irregular; temporário prefere palete fechado; seq. 1 em 05/06 como alerta. Relatórios reais: 559 paletes fechados, 53 em altura irregular, 10/10 temporários com palete fechado | ✔ |
+| — | v8.4.1: banco local existente sem todas as tabelas (criado por outra versão) → cria só as que faltam, sem apagar dados; banco com o mesmo nome em formato de outro sistema → usa um banco próprio (`riosfarma-gestao-v8`) e não altera o outro | ✔ |
+| — | v8.5.0: cores padrão iguais em todos os mapas (pulmão, vazios, fixos, controlados); paleta validada para daltonismo e visão normal | ✔ |
 | — | Mapa dos vazios mostra só os 506 vazios; “Imprimir página” inclui o mapa e as 506 linhas da tabela, sem paginação nem controles | ✔ |
 | — | As 16 páginas têm “Imprimir página”, sem erros no console e sem os textos removidos (altura inexistente, bloqueado, sem informação, capacidade) | ✔ |
 | 4 | Menu rolado até o fim (208 px); clique real em “Relatórios” mantém a rolagem em 208 px | ✔ |

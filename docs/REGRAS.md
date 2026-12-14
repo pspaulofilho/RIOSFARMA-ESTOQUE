@@ -94,6 +94,20 @@ Considera produtos com saldo positivo **vencidos** ou com vencimento em até **1
 Além dos indicadores, mostra **fixos abastecidos com produto incorreto**, **palete fechado em altura irregular**, **sequência 1 em altura irregular** e o gráfico **Em qual altura está cada sequência**: uma barra por sequência (1 a 5 e 6 ou mais) dividida em alturas baixas (00–02), médias (03–04) e altas (05–06), com a altura mais comum e o total. A tabela detalhada por altura fica em “Ver tabela detalhada por altura”.
 
 ## Mapa do pulmão
+**Cores padrão** — as mesmas em todos os mapas (mapa do pulmão, vazios, endereços fixos e controlados), escolhidas para não se confundirem (inclusive para daltonismo), e sempre com texto ou ícone:
+
+| Situação | Cor |
+|---|---|
+| Ocupado (2 ou mais produtos) | azul |
+| ▣ Palete fechado (1 produto) | magenta |
+| ⚠ Com alerta (outro produto no fixo, sequência irregular, controlado fora da área) | vermelho |
+| ★ Endereço fixo vazio | âmbar |
+| Vazio | branco com borda tracejada |
+| ★ Endereço fixo | borda preta grossa |
+| Área de controlados | faixa verde-petróleo à esquerda |
+
+Quando há mais de uma situação, vale: alerta > fixo vazio > palete fechado > ocupado > vazio. Nos mapas com destaque, os demais endereços ficam em cinza.
+
 A rua central é um corredor **cinza médio** com faixa branca, separando os lados ímpar e par. Cada endereço ocupado mostra **quantos produtos** tem e o **total de unidades**; o código aparece ao abrir o endereço. Endereços com alerta têm borda vermelha dupla e cabeçalho vermelho.
 
 Em todos os mapas com destaque (vazios, fixos, controlados, filtros do mapa geral), aparece o **mapa geral** com os endereços desejados em destaque e os demais esmaecidos, e **só as ruas relacionadas** são exibidas.

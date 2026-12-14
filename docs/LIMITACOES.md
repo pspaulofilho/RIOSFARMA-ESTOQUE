@@ -17,3 +17,4 @@
 
 ## Classificação de controlados
 O relatório “Avaliador de Sequência” atual não informa se um produto é controlado. Para gerar o aviso de “controlado fora da área”, importe o cadastro fixo com a aba CONTROLADO, cadastre os códigos em *Controlados → Produtos classificados como controlados*, ou use um relatório com a coluna Grupo/Controlado.
+- Se o navegador já tiver um banco `riosfarma-gestao` criado por outro sistema com formato diferente, o sistema passa a usar o banco próprio `riosfarma-gestao-v8` e não altera o outro. Nesse caso os dados daquele outro banco não aparecem aqui.

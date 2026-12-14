@@ -37,7 +37,6 @@
         return mem.st === 'alerta' ? f.status === 'vazio' || f.status === 'incorreto' : f.status === mem.st;
       },
       emptyText: 'Nenhum endereço para exibir.',
-      cellClass: (a) => (byAddr.has(a.endereco) ? 'fx-' + byAddr.get(a.endereco).status : ''),
       cellContent: (a) => {
         const f = byAddr.get(a.endereco);
         if (!f) return { main: a.status === 'ocupado' ? `${a.produtos.length} prod.` : a.status === 'vazio' ? 'vazio' : '', qty: '' };
@@ -66,7 +65,7 @@
           <div class="panel-head-row"><h2>Mapa dos endereços fixos</h2>
             <div class="filters-bar"><label class="dt-field"><span>Mostrar</span><select id="fx-st"><option value="">Todos os fixos</option><option value="alerta">Somente com alerta (outro produto ou vazio)</option><option value="incorreto">Somente outro produto no fixo</option><option value="vazio">Somente fixo vazio</option><option value="correto">Somente produto correto</option></select></label>
             <label class="dt-field"><span>Rua</span><select id="fx-rua"><option value="">Todas</option>${an.streets.map((r) => `<option value="${r}">Rua ${r}</option>`).join('')}</select></label></div></div>
-          <div class="legend"><span class="lg fx-incorreto">⚠ Outro produto no fixo</span><span class="lg fx-vazio">□ Vazio (← onde pegar)</span><span class="lg fx-correto">✔ Produto correto</span><span class="lg ctrl">▌Área de controlados</span><span class="lg">Esmaecidos: endereços que não são fixos</span></div>
+          ${RF.ui.map.legend('<span class="lg dimkey">Esmaecidos: não são endereços fixos</span>')}
           <div id="fx-map"></div>
         </section>
         ${an.fixedInvalid.length ? `<div class="alert warn">⚠ Fixos cadastrados fora do mapa do pulmão: ${an.fixedInvalid.map((f) => `${esc(f.endereco)} (${esc(f.codigo)})`).join(', ')}.</div>` : ''}

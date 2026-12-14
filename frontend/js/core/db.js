@@ -9,8 +9,8 @@
   const RF = (g.RF = g.RF || {});
 
   const DB_NAME_DEFAULT = 'riosfarma-gestao';
-  const DB_VERSION = 1;
-  let dbName = DB_NAME_DEFAULT;
+  // Se uma execução anterior precisou usar o banco próprio (ver open), continua nele.
+  let dbName = (() => { try { return (g.localStorage && g.localStorage.getItem('rf_db_name')) || DB_NAME_DEFAULT; } catch (_) { return DB_NAME_DEFAULT; } })();
   let dbp = null;
 
   function idb() {
@@ -19,28 +19,75 @@
     return f;
   }
 
-  function open() {
-    if (dbp) return dbp;
-    dbp = new Promise((res, rej) => {
-      const q = idb().open(dbName, DB_VERSION);
-      q.onupgradeneeded = (ev) => {
+  /** Stores exigidas pelo sistema (nome → opções). */
+  const STORES = { kv: undefined, stock: undefined, imports: { keyPath: 'id', autoIncrement: true } };
+  const missingStores = (d) => Object.keys(STORES).filter((n) => !d.objectStoreNames.contains(n));
+
+  /** Abre o banco na versão atual (sem versão fixa, para aceitar bancos criados com versão maior).
+   *  Se faltar alguma store (banco criado por outra versão do sistema), reabre com versão +1 e cria
+   *  somente as que faltam. Nada existente é apagado. */
+  function openOnce(version) {
+    return new Promise((res, rej) => {
+      const q = version ? idb().open(dbName, version) : idb().open(dbName);
+      q.onupgradeneeded = () => {
         const d = q.result;
-        // Migrações estruturais por versão (nunca apagam stores existentes)
-        if (ev.oldVersion < 1) {
-          d.createObjectStore('kv');
-          d.createObjectStore('stock');
-          d.createObjectStore('imports', { keyPath: 'id', autoIncrement: true });
+        for (const n of missingStores(d)) {
+          if (STORES[n]) d.createObjectStore(n, STORES[n]);
+          else d.createObjectStore(n);
         }
       };
-      q.onsuccess = () => {
-        const d = q.result;
-        d.onversionchange = () => { d.close(); dbp = null; };
-        res(d);
-      };
+      q.onsuccess = () => res(q.result);
       q.onerror = () => rej(q.error);
-      q.onblocked = () => rej(new Error('Banco de dados bloqueado por outra aba. Feche as outras abas do sistema.'));
+      q.onblocked = () => rej(new Error('Banco de dados bloqueado por outra aba. Feche as outras abas do sistema e recarregue.'));
     });
+  }
+
+  const DB_NAME_FALLBACK = 'riosfarma-gestao-v8';
+
+  function open() {
+    if (dbp) return dbp;
+    dbp = (async () => {
+      try {
+        return await openChecked();
+      } catch (e) {
+        // Banco com o mesmo nome criado por outro sistema em formato incompatível:
+        // usa um banco próprio e deixa o outro intacto.
+        if (e && e.incompatible && dbName === DB_NAME_DEFAULT) {
+          dbName = DB_NAME_FALLBACK;
+          try { g.localStorage && g.localStorage.setItem('rf_db_name', dbName); } catch (_) {}
+          return openChecked();
+        }
+        throw e;
+      }
+    })();
+    dbp.catch(() => { dbp = null; });
     return dbp;
+  }
+
+  async function openChecked() {
+    {
+      let d = await openOnce(0);
+      if (missingStores(d).length) {
+        const v = d.version + 1;
+        d.close();
+        d = await openOnce(v);
+      }
+      const miss = missingStores(d);
+      if (miss.length) throw new Error('Estrutura do banco local incompleta: ' + miss.join(', '));
+      const t = d.transaction(Object.keys(STORES));
+      const bad = [];
+      if (t.objectStore('kv').keyPath !== null) bad.push('kv');
+      if (t.objectStore('stock').keyPath !== null) bad.push('stock');
+      if (t.objectStore('imports').keyPath !== 'id') bad.push('imports');
+      if (bad.length) {
+        d.close();
+        const err = new Error(`O banco local "${dbName}" foi criado por outro sistema com formato diferente (${bad.join(', ')}). Os dados dele não foram alterados.`);
+        err.incompatible = true;
+        throw err;
+      }
+      d.onversionchange = () => { d.close(); dbp = null; };
+      return d;
+    }
   }
 
   const reqP = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });

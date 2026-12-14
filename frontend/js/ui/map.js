@@ -103,10 +103,12 @@
     return { matched, shown };
   }
 
+  /** Legenda padrão — as mesmas cores em todos os mapas. */
   function legend(extra) {
     return `<div class="legend" aria-label="Legenda">
-      <span class="lg st-ocupado">■ Ocupado</span><span class="lg st-ocupado palete">▣ Palete fechado (1 produto)</span><span class="lg st-vazio">□ Vazio</span>
-      <span class="lg irregular">⚠ Irregular</span><span class="lg fixo">★ Endereço fixo</span>
+      <span class="lg st-ocupado">■ Ocupado (2+ produtos)</span><span class="lg st-ocupado palete">▣ Palete fechado (1 produto)</span>
+      <span class="lg st-vazio">□ Vazio</span><span class="lg fixo-vazio">★ Fixo vazio</span>
+      <span class="lg irregular">⚠ Com alerta</span><span class="lg fixo">★ Endereço fixo</span>
       <span class="lg ctrl">▌Área de controlados</span>${extra || ''}</div>`;
   }
 

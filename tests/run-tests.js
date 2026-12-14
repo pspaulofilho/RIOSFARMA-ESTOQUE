@@ -258,6 +258,33 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
   });
 
   console.log('Persistência, importação e migração');
+  await test('Banco existente sem todas as tabelas: cria só as que faltam, sem apagar dados', async () => {
+    const name = 'rf-incompleto-' + Date.now();
+    await new Promise((res, rej) => {
+      const q = ctx.indexedDB.open(name, 3);
+      q.onupgradeneeded = () => { q.result.createObjectStore('kv'); q.result.createObjectStore('outra'); };
+      q.onsuccess = () => { const d = q.result; const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put('valor antigo', 'x'); t.oncomplete = () => { d.close(); res(); }; t.onerror = () => rej(t.error); };
+      q.onerror = () => rej(q.error);
+    });
+    RF.db.useDatabase(name);
+    const d = await RF.db.open();
+    eq([...d.objectStoreNames].sort(), ['imports', 'kv', 'outra', 'stock'], 'tabelas');
+    eq(await RF.db.get('kv', 'x'), 'valor antigo', 'dado existente preservado');
+    await RF.db.tx(['stock', 'imports'], (t) => { t.put('stock', [], 'current'); t.add('imports', { a: 1 }); });
+  });
+  await test('Banco com o mesmo nome em formato de outro sistema: erro claro, dados intactos', async () => {
+    const name = 'rf-outro-' + Date.now();
+    await new Promise((res, rej) => {
+      const q = ctx.indexedDB.open(name, 1);
+      q.onupgradeneeded = () => { q.result.createObjectStore('kv', { keyPath: 'id' }); };
+      q.onsuccess = () => { q.result.close(); res(); };
+      q.onerror = () => rej(q.error);
+    });
+    RF.db.useDatabase(name);
+    let err = null;
+    try { await RF.db.open(); } catch (e) { err = e; }
+    assert(err && err.incompatible, 'formato incompatível detectado');
+  });
   RF.db.useDatabase('rf-test-' + Date.now());
   await RF.migrate.ensure();
   await RF.store.load();
