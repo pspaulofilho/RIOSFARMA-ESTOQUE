@@ -79,8 +79,7 @@
       <div class="ac-bar" role="img" aria-label="${esc(`${U.fmtNum(total)} endereços: ${U.fmtNum(occ)} ocupados (${pct(occ)}%), ${U.fmtNum(emp)} vazios (${pct(emp)}%)`)}">
         <span class="ac-seg occ" style="flex:${occ}" title="Ocupados: ${U.fmtNum(occ)} (${pct(occ)}%)">${pct(occ) >= 8 ? `Ocupados ${pct(occ)}%` : ''}</span>
         <span class="ac-seg emp" style="flex:${emp}" title="Vazios: ${U.fmtNum(emp)} (${pct(emp)}%)">${pct(emp) >= 8 ? `Vazios ${pct(emp)}%` : ''}</span>
-      </div>
-      <p class="small muted">Rua 07 não participa. Clique nos números para abrir o mapa.</p>`;
+      </div>`;
   }
 
   RF.router.register('dashboard', {

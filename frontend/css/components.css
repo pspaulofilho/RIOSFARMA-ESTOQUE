@@ -268,3 +268,5 @@ table.mini tr.zero { color: var(--muted); }
 .vs-table th.t-num, .vs-table td.t-num { text-align: right; font-variant-numeric: tabular-nums; }
 .vs-table .vs-total td { border-top: 2px solid var(--text); }
 @media print { .vs-h { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.vs-h.vs-none { background: #dc2626; color: #fff; border-color: #991b1b; }
+.vs-x { display: inline-block; min-width: 1.5em; text-align: center; font-weight: 900; color: #fff; background: #dc2626; border-radius: 4px; padding: 0 .25em; }

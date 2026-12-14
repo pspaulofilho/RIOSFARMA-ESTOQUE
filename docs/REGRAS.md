@@ -120,6 +120,7 @@ O filtro de sequência das tabelas lista cada sequência presente (somente a 1, 
 
 ## Endereços vazios
 A página mostra a quantidade de vazios por altura e uma tabela de vazios por rua × altura, com totais. Ao escolher uma rua, os números passam a ser só daquela rua. A categoria escolhida nos indicadores (controlados, fixos, demais) também filtra esses números.
+Altura que não existe na rua (nenhum endereço cadastrado no mapa naquela rua e altura) aparece com **✕ em vermelho**, em vez de 0.
 
 ## Histórico de importações
 O painel **Última importação** (data, arquivo, usuário, registros aplicados e linhas desconsideradas) fica no Histórico de importações.
