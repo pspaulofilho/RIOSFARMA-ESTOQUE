@@ -17,10 +17,10 @@
     { key: 'lotes', label: 'Lotes em vários endereços', icon: '🧩' },
     { key: 'fixos', label: 'Endereços fixos', icon: '★' },
     { key: 'controlados', label: 'Controlados', icon: '🔒' },
+    { key: 'relatorios', label: 'Relatórios', icon: '🖨' },
     { key: 'validades', label: 'Validades', icon: '⏳' },
     { key: 'importar', label: 'Importar relatórios', icon: '⬆' },
     { key: 'historico', label: 'Histórico de importações', icon: '🕘' },
-    { key: 'relatorios', label: 'Relatórios', icon: '🖨' },
     { key: 'configuracoes', label: 'Configurações', icon: '⚙' },
     { key: 'conta', label: 'Minha conta', icon: '👤' },
   ];

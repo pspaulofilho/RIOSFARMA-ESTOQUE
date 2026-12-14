@@ -65,12 +65,29 @@
     return `<div class="hm-wrap"><table class="heatmap" aria-label="Registros com saldo por sequência e altura">${`<thead>${head}</thead><tbody>${body}</tbody>`}</table></div>${legend}`;
   }
 
+  /** Total de endereços do pulmão, ocupados e vazios (mesmas cores do mapa). */
+  function addrChart(an) {
+    const total = an.addresses.length;
+    const occ = an.occupied;
+    const emp = an.emptyCounts.total;
+    const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
+    return `<div class="ac-stats">
+        <a class="ac-stat" href="#/mapa?filtro=todos"><span class="ac-n">${U.fmtNum(total)}</span><span class="ac-l">Total de endereços</span></a>
+        <a class="ac-stat" href="#/mapa?filtro=ocupados"><span class="ac-n"><i class="ac-key occ"></i>${U.fmtNum(occ)}</span><span class="ac-l">Ocupados · ${pct(occ)}%</span></a>
+        <a class="ac-stat" href="#/vazios"><span class="ac-n"><i class="ac-key emp"></i>${U.fmtNum(emp)}</span><span class="ac-l">Vazios · ${pct(emp)}%</span></a>
+      </div>
+      <div class="ac-bar" role="img" aria-label="${esc(`${U.fmtNum(total)} endereços: ${U.fmtNum(occ)} ocupados (${pct(occ)}%), ${U.fmtNum(emp)} vazios (${pct(emp)}%)`)}">
+        <span class="ac-seg occ" style="flex:${occ}" title="Ocupados: ${U.fmtNum(occ)} (${pct(occ)}%)">${pct(occ) >= 8 ? `Ocupados ${pct(occ)}%` : ''}</span>
+        <span class="ac-seg emp" style="flex:${emp}" title="Vazios: ${U.fmtNum(emp)} (${pct(emp)}%)">${pct(emp) >= 8 ? `Vazios ${pct(emp)}%` : ''}</span>
+      </div>
+      <p class="small muted">Rua 07 não participa. Clique nos números para abrir o mapa.</p>`;
+  }
+
   RF.router.register('dashboard', {
     title: 'Dashboard',
     render(el) {
       const an = RF.store.analysis();
       const st = RF.store.state;
-      const li = st.lastImport;
       const h = an.hasImport;
       const v = (n) => (h ? U.fmtNum(n) : '—');
       const venc = an.validity.filter((x) => x.situacao === 'Vencido').length;
@@ -101,15 +118,8 @@
         </section>
         <section class="panel-grid">
           <div class="panel">
-            <h2>Última importação</h2>
-            ${li ? `<dl class="facts">
-              <dt>Data</dt><dd>${esc(U.fmtDateTime(li.data))}</dd>
-              <dt>Arquivo</dt><dd>${esc(li.arquivo || '—')}</dd>
-              <dt>Usuário</dt><dd>${esc(li.usuario || '—')}</dd>
-              <dt>Registros aplicados</dt><dd>${U.fmtNum(li.quantidade)}</dd>
-              <dt>Linhas com erro desconsideradas</dt><dd>${U.fmtNum(li.errosDesconsiderados || 0)}${li.errosDesconsiderados ? ' <span class="pill warn">⚠ podem afetar a identificação de vazios</span>' : ''}</dd>
-            </dl>` : '<p class="muted">Nenhum relatório aplicado.</p>'}
-            <p class="small muted">Registros da Rua 07 mantidos fora das consultas: ${U.fmtNum(an.rua07.length)}.</p>
+            <h2>Endereços do pulmão</h2>
+            ${h ? addrChart(an) : '<p class="muted">Disponível após a primeira importação.</p>'}
           </div>
           <div class="panel">
             <h2>Ocupação por rua</h2>

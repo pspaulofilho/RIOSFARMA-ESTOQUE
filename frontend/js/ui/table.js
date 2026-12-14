@@ -130,7 +130,7 @@
       if (seqSel) {
         const vals = [...new Set(rows.map((r) => r[seqKey]).filter((x) => Number.isInteger(x)))].sort((a, b) => a - b);
         const hasNull = rows.some((r) => r[seqKey] == null);
-        seqSel.innerHTML = '<option value="">Todas as sequências</option>' + vals.map((v) => `<option value="${v}">Somente a ${v}</option>`).join('') + (hasNull ? '<option value="sem">Sem sequência</option>' : '');
+        seqSel.innerHTML = '<option value="">Todas as sequências</option>' + vals.map((v) => `<option value="${v}">Somente a ${v}</option>`).join('') + (vals.some((v) => v >= 4) ? '<option value="4+">Da 4 para cima (4 ou maior)</option>' : '') + (hasNull ? '<option value="sem">Sem sequência</option>' : '');
         seqSel.value = st.seq;
         if (seqSel.value !== st.seq) st.seq = '';
       }
@@ -161,7 +161,8 @@
         if (st.rua && String(r[ruaKey] || '').slice(0, 2) !== st.rua) return false;
         if (st.seq) {
           const s = r[seqKey];
-          if (st.seq === 'sem') { if (s != null) return false; }
+          if (st.seq === '4+') { if (!(Number.isInteger(s) && s >= 4)) return false; }
+          else if (st.seq === 'sem') { if (s != null) return false; }
           else if (String(s) !== st.seq) return false;
         }
         if (terms.length) {
@@ -193,7 +194,7 @@
       const parts = [];
       if (st.q) parts.push(`pesquisa “${st.q}”`);
       if (st.rua) parts.push(`rua ${st.rua}`);
-      if (st.seq) parts.push(`sequência ${st.seq === 'sem' ? 'sem sequência' : st.seq}`);
+      if (st.seq) parts.push(`sequência ${st.seq === 'sem' ? 'sem sequência' : st.seq === '4+' ? '4 ou maior' : st.seq}`);
       const fcol = cols.find((c) => c.key === st.fcol);
       if (fcol && st.fval) parts.push(`${fcol.label} contém “${st.fval}”`);
       if (opt.extraDescribe) { const e = opt.extraDescribe(); if (e) parts.push(e); }

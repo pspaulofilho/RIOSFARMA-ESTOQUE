@@ -25,7 +25,7 @@ As duas versões são geradas **da mesma fonte** (`frontend/`). O HTML independe
 2. Confira a revisão: registros válidos, erros com o número da linha e o motivo, registros novos e os que vão sair. Depois confirme.
 3. Consulte *Dashboard*, *Mapa do pulmão*, *Endereços vazios*, *Alertas e sugestões* e as demais páginas.
 
-O cadastro fixo (CODIGO, DESCRIÇÃO, END.FLOWRACK, ENDEREÇO.FIXO; aceita várias abas) é importado uma vez em *Endereços fixos* ou em *Importar relatórios → Cadastro fixo* e fica guardado entre os relatórios.
+O cadastro fixo (CODIGO, DESCRIÇÃO, ENDEREÇO.FIXO; aceita várias abas) é importado uma vez em *Endereços fixos* ou em *Importar relatórios → Cadastro fixo* e fica guardado entre os relatórios.
 
 ## Desenvolvimento
 

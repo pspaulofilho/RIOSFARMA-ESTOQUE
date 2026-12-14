@@ -53,17 +53,17 @@ button.cell:hover { outline: 3px solid var(--text); outline-offset: 1px; z-index
  *   Palete fechado (1 produto) ... magenta   #a21caf   ▣
  *   Com alerta ................... vermelho  #dc2626   ⚠
  *   Endereço fixo vazio .......... âmbar     #f59e0b   (texto escuro)
- *   Vazio ........................ branco com borda tracejada
+ *   Vazio ........................ verde     #4ade80   (texto escuro)
  *   Endereço fixo ................ borda preta grossa  ★
  *   Área de controlados .......... faixa verde-petróleo à esquerda
  * Prioridade quando há mais de uma: alerta > fixo vazio > palete fechado > ocupado > vazio.
  * ================================================================ */
-:root { --m-occ: #2563eb; --m-pal: #a21caf; --m-alert: #dc2626; --m-fxempty: #f59e0b; --m-fxempty-text: #1f1300; --m-fixed: #111827; --m-ctrl: #0f766e; --m-empty-border: #6b7280; }
-[data-theme="escuro"] { --m-fixed: #f8fafc; --m-ctrl: #2dd4bf; --m-empty-border: #9ca3af; }
+:root { --m-occ: #2563eb; --m-pal: #a21caf; --m-alert: #dc2626; --m-fxempty: #f59e0b; --m-fxempty-text: #1f1300; --m-fixed: #111827; --m-ctrl: #0f766e; --m-empty: #4ade80; --m-empty-border: #15803d; --m-empty-text: #052e16; }
+[data-theme="escuro"] { --m-fixed: #f8fafc; --m-ctrl: #2dd4bf; }
 
 .cell.st-ocupado { background: var(--m-occ); color: #fff; border: 2px solid var(--m-occ); }
 .cell.st-ocupado.palete { background: var(--m-pal); border-color: var(--m-pal); color: #fff; }
-.cell.st-vazio { background: var(--surface); color: var(--text); border: 2px dashed var(--m-empty-border); }
+.cell.st-vazio { background: var(--m-empty); color: var(--m-empty-text); border: 2px solid var(--m-empty-border); }
 .cell.st-vazio.fixo { background: var(--m-fxempty); color: var(--m-fxempty-text); border: 2px solid #b45309; font-weight: 700; }
 .cell.irregular, .cell.st-ocupado.palete.irregular { background: var(--m-alert); border: 2px solid #7f1d1d; color: #fff; font-weight: 700; }
 .cell.fixo { box-shadow: inset 0 0 0 3px var(--m-fixed); }
@@ -77,7 +77,7 @@ button.cell:hover { outline: 3px solid var(--text); outline-offset: 1px; z-index
 /* Legenda padrão (mesmas cores das células) */
 .legend .lg.st-ocupado { background: var(--m-occ); color: #fff; border-color: var(--m-occ); }
 .legend .lg.st-ocupado.palete { background: var(--m-pal); border-color: var(--m-pal); color: #fff; }
-.legend .lg.st-vazio { background: var(--surface); color: var(--text); border: 2px dashed var(--m-empty-border); }
+.legend .lg.st-vazio { background: var(--m-empty); color: var(--m-empty-text); border: 2px solid var(--m-empty-border); }
 .legend .lg.fixo-vazio { background: var(--m-fxempty); color: var(--m-fxempty-text); border: 2px solid #b45309; font-weight: 700; }
 .legend .lg.irregular { background: var(--m-alert); color: #fff; border: 2px solid #7f1d1d; font-weight: 700; }
 .legend .lg.fixo { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 3px var(--m-fixed); border: none; font-weight: 700; }

@@ -54,7 +54,7 @@ Cada regra existe em **um único lugar** no código. Entre parênteses está o a
 - Arquivo sem coluna de sequência (ex.: PDF do WMS): a sequência fica “sem sequência”. A revisão exige complementar na grade ou confirmar a aplicação sem ela.
 
 ## Endereços fixos
-- Colunas: **CODIGO/COD** (código), **DESCRIÇÃO** (nome), **END.FLOWRACK/END** (endereço do *flowrack*) e **ENDEREÇO.FIXO/END FIXO** (endereço fixo do *pulmão*), além de Obs, opcional.
+- Colunas: **CODIGO/COD** (código), **DESCRIÇÃO** (nome) e **ENDEREÇO.FIXO/END FIXO** (endereço fixo do *pulmão*), além de Obs, opcional. A coluna END.FLOWRACK do arquivo é reconhecida (para não ser confundida com o endereço fixo) e guardada, mas não aparece em nenhuma tela.
 - Arquivo com várias abas: todas as abas com código e endereço fixo são lidas (ex.: CONTROLADO, RUA 1, RUA 2, RUA 3). Vínculos repetidos em outra aba entram uma vez. Abas sem essas colunas são ignoradas e listadas. Linhas de título, como “NOVOS ENDEREÇOS”, são ignoradas.
 - O cadastro só muda por edição, importação explícita (mesclar ou substituir) ou restauração de backup. Ele **não** muda ao importar estoque.
 - **Produto incorreto no fixo**: há produto com saldo diferente do esperado. A tela mostra o endereço, os produtos encontrados (registros repetidos somados), o produto esperado, se ele está ausente ou também presente, e **todas as localizações do código esperado em sequência 1 com saldo positivo**, com a quantidade de cada uma. Outras sequências nunca entram nessa lista. Se não houver nenhuma, isso é informado.
@@ -91,7 +91,7 @@ Considera produtos com saldo positivo **vencidos** ou com vencimento em até **1
 - Destinos possíveis: só endereços do mapa, vazios no último relatório e na altura permitida para a sequência. O destino respeita o vínculo fixo: um fixo só recebe o próprio produto, que tem preferência. A área de controlados fica reservada aos produtos controlados. Cada destino é sugerido uma única vez.
 
 ## Dashboard
-Além dos indicadores, mostra **fixos abastecidos com produto incorreto**, **palete fechado em altura irregular**, **sequência 1 em altura irregular** e o gráfico **Em qual altura está cada sequência**: uma barra por sequência (1 a 5 e 6 ou mais) dividida em alturas baixas (00–02), médias (03–04) e altas (05–06), com a altura mais comum e o total. A tabela detalhada por altura fica em “Ver tabela detalhada por altura”.
+Além dos indicadores, mostra o gráfico **Endereços do pulmão** (total, ocupados e vazios, nas mesmas cores do mapa), **fixos abastecidos com produto incorreto**, **palete fechado em altura irregular**, **sequência 1 em altura irregular** e o gráfico **Em qual altura está cada sequência**: uma barra por sequência (1 a 5 e 6 ou mais) dividida em alturas baixas (00–02), médias (03–04) e altas (05–06), com a altura mais comum e o total. A tabela detalhada por altura fica em “Ver tabela detalhada por altura”.
 
 ## Mapa do pulmão
 **Cores padrão** — as mesmas em todos os mapas (mapa do pulmão, vazios, endereços fixos e controlados), escolhidas para não se confundirem (inclusive para daltonismo), e sempre com texto ou ícone:
@@ -102,7 +102,7 @@ Além dos indicadores, mostra **fixos abastecidos com produto incorreto**, **pal
 | ▣ Palete fechado (1 produto) | magenta |
 | ⚠ Com alerta (outro produto no fixo, sequência irregular, controlado fora da área) | vermelho |
 | ★ Endereço fixo vazio | âmbar |
-| Vazio | branco com borda tracejada |
+| Vazio | verde |
 | ★ Endereço fixo | borda preta grossa |
 | Área de controlados | faixa verde-petróleo à esquerda |
 
@@ -116,7 +116,10 @@ Em todos os mapas com destaque (vazios, fixos, controlados, filtros do mapa gera
 Mostra **somente produtos controlados**: controlados na área, controlados fora da área e todos os controlados. O mapa destaca os endereços com produto controlado e os vazios da área de controlados; cada endereço mostra só os controlados (quantidade de produtos e unidades).
 
 ## Filtros de sequência
-O filtro de sequência das tabelas lista cada sequência presente (somente a 1, somente a 2…) e “Todas as sequências”.
+O filtro de sequência das tabelas lista cada sequência presente (somente a 1, somente a 2…), “Da 4 para cima (4 ou maior)” e “Todas as sequências”. O mapa do pulmão também tem “4 ou maior”.
+
+## Histórico de importações
+O painel **Última importação** (data, arquivo, usuário, registros aplicados e linhas desconsideradas) fica no Histórico de importações.
 
 ## Impressão
 Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PDF, os indicadores, mapas e cartões da página e **todas as linhas** de cada tabela com os filtros aplicados, sem paginação. Cada tabela também tem o próprio botão Imprimir, e a janela de um endereço também pode ser impressa.

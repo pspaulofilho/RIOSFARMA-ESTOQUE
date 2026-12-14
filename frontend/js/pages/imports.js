@@ -24,7 +24,7 @@
           <div id="imp-stock"></div>
         </section>
         <section data-pane="fixo" hidden>
-          <div class="panel small"><p>O cadastro fixo é persistente e não precisa ser reenviado a cada relatório. Colunas: <strong>COD</strong> (código), <strong>DESCRIÇÃO</strong> (nome), <strong>END</strong> (endereço do flowrack) e <strong>END FIXO</strong> (endereço fixo do pulmão). Cadastro atual: ${Object.keys(st.fixed).length} vínculo(s). <a href="#/fixos">Abrir Endereços fixos</a></p></div>
+          <div class="panel small"><p>O cadastro fixo é persistente e não precisa ser reenviado a cada relatório. Colunas: <strong>COD</strong> (código), <strong>DESCRIÇÃO</strong> (nome) e <strong>END FIXO</strong> (endereço fixo do pulmão). Cadastro atual: ${Object.keys(st.fixed).length} vínculo(s). <a href="#/fixos">Abrir Endereços fixos</a></p></div>
           <div id="imp-fixed"></div>
         </section>`;
       RF.importUI.openStock(el.querySelector('#imp-stock'));
@@ -36,10 +36,27 @@
     },
   });
 
+  /** Painel "Última importação" (antes no Dashboard). */
+  function lastImportPanel() {
+    const li = RF.store.state.lastImport;
+    const an = RF.store.analysis();
+    return `<section class="panel">
+      <h2>Última importação</h2>
+      ${li ? `<dl class="facts">
+        <dt>Data</dt><dd>${esc(U.fmtDateTime(li.data))}</dd>
+        <dt>Arquivo</dt><dd>${esc(li.arquivo || '—')}</dd>
+        <dt>Usuário</dt><dd>${esc(li.usuario || '—')}</dd>
+        <dt>Registros aplicados</dt><dd>${U.fmtNum(li.quantidade)}</dd>
+        <dt>Linhas com erro desconsideradas</dt><dd>${U.fmtNum(li.errosDesconsiderados || 0)}${li.errosDesconsiderados ? ' <span class="pill warn">⚠ podem afetar a identificação de vazios</span>' : ''}</dd>
+      </dl>` : '<p class="muted">Nenhum relatório aplicado.</p>'}
+      <p class="small muted">Registros da Rua 07 mantidos fora das consultas: ${U.fmtNum(an.rua07.length)}.</p>
+    </section>`;
+  }
+
   RF.router.register('historico', {
     title: 'Histórico de importações',
     render(el) {
-      el.innerHTML = `${RF.layout.heading('Histórico de importações', `Data, arquivo, usuário, quantidade e linhas desconsideradas. Restaurar recoloca somente o estoque daquela importação; o cadastro fixo é preservado. As ${RF.store.SNAPSHOT_RETENTION} importações mais recentes mantêm cópia restaurável.`)}<div id="t"><p class="muted">Carregando…</p></div>`;
+      el.innerHTML = `${RF.layout.heading('Histórico de importações', `Data, arquivo, usuário, quantidade e linhas desconsideradas. Restaurar recoloca somente o estoque daquela importação; o cadastro fixo é preservado. As ${RF.store.SNAPSHOT_RETENTION} importações mais recentes mantêm cópia restaurável.`)}${lastImportPanel()}<div id="t"><p class="muted">Carregando…</p></div>`;
       RF.store.listImports().then((list) => {
         const rows = list.map((x) => ({ ...x, restauravel: Array.isArray(x.snapshot) }));
         RF.ui.table(el.querySelector('#t'), {

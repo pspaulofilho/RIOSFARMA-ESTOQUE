@@ -152,7 +152,7 @@
           ${f ? RF.ui.pill('Endereço fixo', 'orange', '★') : ''}
         </div>
       </div>
-      ${f ? `<p class="fixed-info"><strong>★ Fixo de:</strong> ${esc(f.codigo)} — ${esc(f.descricao || 'sem descrição')}${f.flowrack ? ` · <strong>Flowrack:</strong> ${esc(f.flowrack)}` : ''}</p>` : ''}
+      ${f ? `<p class="fixed-info"><strong>★ Fixo de:</strong> ${esc(f.codigo)} — ${esc(f.descricao || 'sem descrição')}</p>` : ''}
       ${fs && fs.status === 'vazio' ? `<div class="alert info">★ Fixo vazio. ${fixedPickHtml(fs)}</div>` : ''}
       ${issues.length ? `<div class="alert warn"><strong>⚠ Irregularidades:</strong> ${esc(issues.join(' · '))}</div>` : ''}
       ${!an.hasImport ? '<div class="alert info">Nenhum relatório aplicado ainda: a ocupação deste endereço é desconhecida.</div>' : ''}

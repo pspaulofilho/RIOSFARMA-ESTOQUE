@@ -244,3 +244,16 @@ table.mini tr.zero { color: var(--muted); }
 .loc-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .loc-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .5rem; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--brand-blue-2); font-size: .82rem; white-space: nowrap; }
 .fx-kpis .kpi { cursor: pointer; }
+
+/* Dashboard: total de endereços, ocupados e vazios (mesmas cores do mapa) */
+.ac-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: .3rem 0 .8rem; }
+.ac-stat { display: flex; flex-direction: column; gap: .1rem; text-decoration: none; color: var(--text); padding: .4rem .5rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); }
+.ac-stat:hover { border-color: var(--brand-blue-2); }
+.ac-n { font-size: 1.5rem; font-weight: 900; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: .4rem; }
+.ac-l { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.ac-key { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.ac-key.occ, .ac-seg.occ { background: var(--m-occ); color: #fff; }
+.ac-key.emp, .ac-seg.emp { background: var(--m-empty); color: var(--m-empty-text); }
+.ac-bar { display: flex; gap: 2px; height: 34px; border-radius: 6px; overflow: hidden; background: var(--surface); }
+.ac-seg { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .85rem; white-space: nowrap; min-width: 3px; }
+@media print { .ac-seg, .ac-key { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

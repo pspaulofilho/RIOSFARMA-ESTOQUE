@@ -327,7 +327,7 @@
   function openFixed(host, done) {
     host.innerHTML = '<div class="fx-imp"></div>';
     const box = host.firstChild;
-    dropZone(box, 'Selecionar arquivo do cadastro fixo (CODIGO, DESCRIÇÃO, END.FLOWRACK, ENDEREÇO.FIXO)', async (file) => {
+    dropZone(box, 'Selecionar arquivo do cadastro fixo (CODIGO, DESCRIÇÃO, ENDEREÇO.FIXO)', async (file) => {
       const progEl = box.querySelector('.import-progress');
       const revEl = box.querySelector('.import-review');
       revEl.innerHTML = '';
@@ -394,7 +394,7 @@
     sec.className = 'panel';
     sec.innerHTML = `
       <h3>Revisão do cadastro fixo — ${esc(ctx.file.name)}</h3>
-      <p class="small">Mapeamento: COD/CODIGO → código · DESCRIÇÃO → nome · <strong>END / END.FLOWRACK → endereço do flowrack</strong> · <strong>END FIXO / ENDEREÇO.FIXO → endereço fixo do pulmão</strong>.</p>
+      <p class="small">Mapeamento: COD/CODIGO → código · DESCRIÇÃO → nome · <strong>END FIXO / ENDEREÇO.FIXO → endereço fixo do pulmão</strong>.</p>
       <div class="kpis compact">
         <div class="kpi green"><span class="kpi-label">Vínculos válidos</span><strong class="kpi-value">${v.items.length}</strong></div>
         <div class="kpi ${v.errors.length ? 'red' : ''}"><span class="kpi-label">Linhas com erro</span><strong class="kpi-value">${v.errors.length}</strong></div>
@@ -413,7 +413,7 @@
       <div class="row-actions"><button class="btn secondary" data-cancel>Cancelar</button><button class="btn primary" data-apply ${v.items.length ? '' : 'disabled'}>Aplicar cadastro fixo</button></div>`;
     revEl.appendChild(sec);
     if (v.errors.length) RF.ui.table(sec.querySelector('[data-err]'), { id: 'fx-err', title: 'Linhas com erro', rows: v.errors, reset: true, ruaKey: null, seqKey: null, columns: [{ key: 'aba', label: 'Aba', width: '7rem', hidden: !ctx.book }, { key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'motivo', label: 'Motivo' }, { key: 'dados', label: 'Dados', get: (x) => Object.entries(x.dados).map(([k, val]) => `${k}: ${val}`).join(' · ') }] });
-    RF.ui.table(sec.querySelector('[data-items]'), { id: 'fx-items', title: 'Vínculos do arquivo', rows: v.items, reset: true, seqKey: null, pageSize: 25, columns: [{ key: 'aba', label: 'Aba', width: '7rem', hidden: !ctx.book }, { key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'codigo', label: 'COD', width: '6rem' }, { key: 'descricao', label: 'DESCRIÇÃO' }, { key: 'flowrack', label: 'END (flowrack)', width: '8rem' }, { key: 'endereco', label: 'END FIXO', width: '7rem' }, { key: 'obs', label: 'Obs.', width: '8rem' }, { key: 'situacao', label: 'Situação', width: '7rem', get: (i) => (!cur[i.endereco] ? 'Novo' : alterados.includes(i) ? 'Alterado' : 'Sem mudança') }] });
+    RF.ui.table(sec.querySelector('[data-items]'), { id: 'fx-items', title: 'Vínculos do arquivo', rows: v.items, reset: true, seqKey: null, pageSize: 25, columns: [{ key: 'aba', label: 'Aba', width: '7rem', hidden: !ctx.book }, { key: 'linha', label: 'Linha', type: 'num', width: '4.5rem' }, { key: 'codigo', label: 'COD', width: '6rem' }, { key: 'descricao', label: 'DESCRIÇÃO' }, { key: 'endereco', label: 'END FIXO', width: '7rem' }, { key: 'obs', label: 'Obs.', width: '8rem' }, { key: 'situacao', label: 'Situação', width: '7rem', get: (i) => (!cur[i.endereco] ? 'Novo' : alterados.includes(i) ? 'Alterado' : 'Sem mudança') }] });
     sec.querySelector('[data-cancel]').onclick = () => { box.querySelector('.import-review').innerHTML = ''; box.querySelector('.import-progress').innerHTML = '<div class="alert info">Importação do cadastro fixo cancelada. Nada foi alterado.</div>'; };
     sec.querySelector('[data-apply]').onclick = async () => {
       if (v.errors.length && !sec.querySelector('[name=fxdiscard]').checked) return RF.ui.toast('Marque a opção para desconsiderar as linhas com erro, ou cancele.', 'warn');

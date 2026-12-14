@@ -72,7 +72,7 @@
         <section class="panel"><h2>★ Endereços fixos vazios — onde pegar o produto</h2><div id="fx-empty"></div></section>
         <section class="panel"><h2>⚠ Produto incorreto no fixo</h2>${RF.pagesCommon.fixedWrongDetail(an.fixedWrong)}</section>
         <details class="panel collapsible" id="fx-maint">
-          <summary><h2>Cadastro fixo — importar e manter</h2><span class="muted small">${Object.keys(st.fixed).length} vínculo(s) · CODIGO, DESCRIÇÃO, END.FLOWRACK (flowrack) e ENDEREÇO.FIXO (pulmão)</span></summary>
+          <summary><h2>Cadastro fixo — importar e manter</h2><span class="muted small">${Object.keys(st.fixed).length} vínculo(s) · CODIGO, DESCRIÇÃO e ENDEREÇO.FIXO (pulmão)</span></summary>
           <div class="maint-actions">
             <button class="btn primary" id="fx-import">⬆ Importar cadastro fixo</button>
             <button class="btn secondary" id="fx-add">＋ Adicionar vínculo</button>
@@ -111,7 +111,6 @@
         columns: [
           { key: 'codigo', label: 'COD', width: '6rem' },
           { key: 'descricao', label: 'DESCRIÇÃO' },
-          { key: 'flowrack', label: 'END.FLOWRACK', width: '8rem' },
           { key: 'endereco', label: 'ENDEREÇO.FIXO (pulmão)', width: '9rem', render: (r) => addrLink(r.endereco) + (r.fisico !== 'operacional' ? ' ' + RF.ui.pill('fora do mapa', 'red') : '') },
           { key: 'obs', label: 'Obs.', width: '8rem' },
           { key: 'acoes', label: 'Ações', type: 'actions', width: '10rem' },
@@ -144,7 +143,7 @@
     const body = `<form class="form-grid" id="fx-form">
       <label>COD (código do produto)<input name="codigo" required value="${esc(r ? r.codigo : '')}" autofocus></label>
       <label>DESCRIÇÃO<input name="descricao" value="${esc(r ? r.descricao : '')}"></label>
-      <label>END (endereço do flowrack)<input name="flowrack" value="${esc(r ? r.flowrack : '')}"></label>
+      <input type="hidden" name="flowrack" value="${esc(r ? r.flowrack || '' : '')}">
       <label>END FIXO (endereço do pulmão, RR.PP.AA)<input name="endereco" required value="${esc(r ? r.endereco : '')}" placeholder="03.21.05"></label>
       <label>Observação<input name="obs" value="${esc(r ? r.obs || '' : '')}"></label>
     </form>`;

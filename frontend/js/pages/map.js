@@ -25,7 +25,7 @@
         <div class="filters-bar" role="search">
           <label class="dt-field"><span>Rua</span><select id="m-rua"><option value="">Todas</option>${an.streets.map((s) => `<option value="${s}">Rua ${s}</option>`).join('')}</select></label>
           <label class="dt-field"><span>Mostrar</span><select id="m-filtro">${FILTERS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-          <label class="dt-field" id="m-seq-wrap"><span>Sequência</span><select id="m-seq"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6+">6 ou maior</option><option value="irr">Sequência irregular (5+ baixa)</option></select></label>
+          <label class="dt-field" id="m-seq-wrap"><span>Sequência</span><select id="m-seq"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="4+">4 ou maior</option><option value="5">5</option><option value="6+">6 ou maior</option><option value="irr">Sequência irregular (5+ baixa)</option></select></label>
           <label class="dt-search"><span class="sr">Destacar produto</span><input id="m-q" type="search" placeholder="Destacar produto (código, descrição ou lote)…"></label>
           <button class="btn secondary sm" id="m-all">Mostrar tudo</button>
         </div>
@@ -44,6 +44,7 @@
         const seqMatch = (a) => a.registros.some((r) => {
           if (!(Number(r.estoque) > 0) || !Number.isInteger(r.sequencia)) return false;
           if (mem.seq === '6+') return r.sequencia >= 6;
+          if (mem.seq === '4+') return r.sequencia >= 4;
           if (mem.seq === 'irr') return an.isSeqIrregular(r);
           return r.sequencia === Number(mem.seq);
         });
