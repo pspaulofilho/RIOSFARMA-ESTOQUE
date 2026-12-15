@@ -48,7 +48,7 @@
         extraFilter: (r) => (!soPalete || r.paleteFechado) && sitOk(r),
         extraDescribe: () => [sit !== 'todas' ? `situação: ${sit}` : '', soPalete ? 'somente palete fechado' : ''].filter(Boolean).join(' · '),
         extraFilters: (box, apply) => {
-          const paint = () => { const c = counts(); box.innerHTML = `<div class="seg" role="group" aria-label="Situação">${[['pendentes', 'Pendentes'], ['feitas', '✔ Feitas'], ['ignoradas', '⊘ Ignoradas'], ['todas', 'Todas']].map(([k, l]) => `<button class="btn sm ${sit === k ? 'primary' : 'secondary'}" data-sit="${k}" aria-pressed="${sit === k}">${l} (${U.fmtNum(c[k])})</button>`).join('')}</div> <label class="check"><input type="checkbox" data-pal ${soPalete ? 'checked' : ''}> Somente palete fechado</label>`;
+          const paint = () => { const c = counts(); box.innerHTML = `<div class="seg" role="group" aria-label="Situação">${[['pendentes', 'Pendentes'], ...(c.feitas ? [['feitas', '✔ Feitas']] : []), ['ignoradas', '⊘ Ignoradas'], ['todas', 'Todas']].map(([k, l]) => `<button class="btn sm ${sit === k ? 'primary' : 'secondary'}" data-sit="${k}" aria-pressed="${sit === k}">${l} (${U.fmtNum(c[k])})</button>`).join('')}</div> <label class="check"><input type="checkbox" data-pal ${soPalete ? 'checked' : ''}> Somente palete fechado</label>`;
             box.querySelector('[data-pal]').onchange = (e) => { soPalete = e.target.checked; apply(); };
             box.querySelectorAll('[data-sit]').forEach((b) => (b.onclick = () => { sit = b.dataset.sit; paint(); apply(); })); };
           box.__paint = paint;
@@ -56,7 +56,7 @@
         },
         emptyText: an.hasImport ? (sit === 'pendentes' && an.suggestions.length ? 'Nenhuma sugestão pendente. 👍' : 'Nenhuma sugestão nesta situação.') : 'Disponível após a primeira importação.',
         columns: [
-          { key: 'acoes', label: 'Marcar', type: 'actions', width: '6.2rem' },
+          { key: 'acoes', label: 'Ignorar', type: 'actions', width: '6.2rem' },
           { key: 'prioridade', label: 'Prioridade', type: 'num', width: '6.5rem', render: (r) => `<span class="pill ${r.prioridade === 1 ? 'red' : r.prioridade < 4 ? 'orange' : 'blue'}">${r.prioridade === 1 ? '🔺 ' : ''}${prio[r.prioridade]}</span>`, csv: (r) => prio[r.prioridade] },
           { key: 'tipo', label: 'Tipo', width: '11rem' },
           { key: 'paleteFechado', label: 'Palete', width: '6.5rem', get: (r) => (r.paleteFechado ? 'Palete fechado' : ''), render: (r) => (r.paleteFechado ? RF.ui.pill('▣ Fechado', 'blue') : '') },
@@ -67,7 +67,6 @@
           { key: 'situacao', label: 'Situação', width: '7.5rem', hidden: true, get: (r) => { const m = markOf(r); return m ? ESTADO[m.estado][0] : 'Pendente'; }, render: (r) => { const m = markOf(r); return m ? `${RF.ui.pill(ESTADO[m.estado][0], ESTADO[m.estado][1])}<br><span class="small muted">${esc(U.fmtDateTime(m.em))}</span>` : '<span class="muted">Pendente</span>'; } },
         ],
         actions: [
-          { label: '✔ Feita', cls: 'primary', show: (r) => !markOf(r), onClick: (r) => mark(r, 'feita') },
           { label: '⊘ Ignorar', show: (r) => !markOf(r), onClick: (r) => mark(r, 'ignorada') },
           { label: '↺ Desfazer', show: (r) => !!markOf(r), onClick: (r) => mark(r, null) },
         ],

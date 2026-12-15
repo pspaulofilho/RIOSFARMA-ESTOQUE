@@ -1,6 +1,6 @@
 # Testes e verificações
 
-Execução de 10/12/2026, v8.9.0. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
+Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
 
 ## 1. Testes automatizados (`npm test`): 36/36 aprovados
 
@@ -70,6 +70,7 @@ Execução de 10/12/2026, v8.9.0. Todos os testes usaram **bancos isolados**: In
 | — | v8.8.2: altura inexistente com X simples na tabela (sem fundo vermelho) e omitida dos quadros por altura da rua | ✔ |
 | 18e | v8.9.0: vazios mais próximos (alturas permitidas, fixo de outro produto excluído) e chave estável de sugestão | ✔ |
 | — | v8.9.0: marcar sugestão feita/ignorada; lista de movimentações por rua; O que mudou; evolução no Dashboard; faixas de validade e aviso de lote; busca rápida; mapa por rua em A4 deitado — conferidos no navegador isolado | ✔ |
+| — | v8.9.1: sugestões mostram somente o botão ⊘ Ignorar (e ↺ Desfazer) | ✔ |
 | — | Mapa dos vazios mostra só os 506 vazios; “Imprimir página” inclui o mapa e as 506 linhas da tabela, sem paginação nem controles | ✔ |
 | — | As 16 páginas têm “Imprimir página”, sem erros no console e sem os textos removidos (altura inexistente, bloqueado, sem informação, capacidade) | ✔ |
 | 4 | Menu rolado até o fim (208 px); clique real em “Relatórios” mantém a rolagem em 208 px | ✔ |

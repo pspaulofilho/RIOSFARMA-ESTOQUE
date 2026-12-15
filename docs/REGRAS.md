@@ -122,8 +122,8 @@ O filtro de sequência das tabelas lista cada sequência presente (somente a 1, 
 A página mostra a quantidade de vazios por altura e uma tabela de vazios por rua × altura, com totais. Ao escolher uma rua, os números passam a ser só daquela rua. A categoria escolhida nos indicadores (controlados, fixos, demais) também filtra esses números.
 Altura que não existe na rua (nenhum endereço cadastrado no mapa naquela rua e altura) aparece com **X** na tabela, em vez de 0, e não aparece nos quadros por altura da rua escolhida.
 
-## Sugestões: feita / ignorada e lista por rua
-- Cada sugestão pode ser marcada como **✔ Feita** ou **⊘ Ignorada** (e desfeita). A marcação vale só para o relatório atual: ao aplicar um novo relatório, tudo volta a ficar pendente. O número no menu mostra só as pendentes.
+## Sugestões: ignorar e lista por rua
+- Cada sugestão pode ser marcada como **⊘ Ignorada** (e desfeita com ↺ Desfazer). A marcação vale só para o relatório atual: ao aplicar um novo relatório, tudo volta a ficar pendente. O número no menu mostra só as pendentes.
 - **Lista de movimentações por rua**: imprime as sugestões pendentes (com os filtros da tabela), uma folha por rua, na ordem de percurso (endereço de origem), com quadrado para marcar “feito”, responsável e data.
 
 ## Janela do endereço: vazios mais próximos
