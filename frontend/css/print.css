@@ -24,3 +24,11 @@
   .print-page .cell.dim { opacity: .25; }
   .print-page .lead { font-size: 9pt; }
 }
+@media print {
+  /* Lista de movimentações por rua */
+  .mov-page.pb, .map-print-page.pb { break-before: page; page-break-before: always; }
+  .print-table.mov td, .print-table.mov th { font-size: 8.5pt; }
+  .print-table.mov .ck { width: 10mm; text-align: center; font-size: 13pt; }
+  .print-table .nw { white-space: nowrap; }
+  .map-print-page .map-street { break-inside: auto; }
+}

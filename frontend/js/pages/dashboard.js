@@ -82,6 +82,39 @@
       </div>`;
   }
 
+  /** Evolução nas últimas importações: um gráfico pequeno por indicador (cada um com sua escala). */
+  function evolution(host, h) {
+    const head = '<h2>Evolução nas últimas importações</h2>';
+    if (h.length < 2) { host.innerHTML = `${head}<p class="muted">Aparece a partir da segunda importação com cópia guardada.</p>`; return; }
+    const pts = h.slice().reverse(); // mais antiga → mais recente
+    const metrics = [
+      ['Endereços vazios', (an) => an.emptyCounts.total, 'neutral'],
+      ['Alertas (sugestões)', (an) => an.suggestions.length, 'down'],
+      ['Fixos com outro produto', (an) => an.fixedWrong.length, 'down'],
+      ['Fixos vazios', (an) => an.fixedEmpty.length, 'down'],
+    ];
+    const dOnly = (iso) => U.fmtDateTime(iso).split(/[ ,]/)[0];
+    const W = 260, H = 64, P = 6;
+    const chart = ([label, fn, good]) => {
+      const vals = pts.map((p) => fn(p.an));
+      const max = Math.max(...vals), min = Math.min(...vals);
+      const x = (i) => P + (i * (W - 2 * P)) / (vals.length - 1);
+      const y = (v) => (max === min ? H / 2 : H - P - ((v - min) * (H - 2 * P)) / (max - min));
+      const last = vals[vals.length - 1], d = last - vals[vals.length - 2];
+      const cls = !d || good === 'neutral' ? 'neu' : (d < 0) === (good === 'down') ? 'good' : 'bad';
+      return `<div class="evo-card"><div class="evo-top"><span class="evo-l">${esc(label)}</span><span class="evo-d ${cls}">${d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= '}${U.fmtNum(d)}</span></div>
+        <strong class="evo-n">${U.fmtNum(last)}</strong>
+        <svg viewBox="0 0 ${W} ${H}" class="evo-svg" role="img" aria-label="${esc(`${label}: ${vals.map((v, i) => `${dOnly(pts[i].data)} ${v}`).join(', ')}`)}">
+          <polyline points="${vals.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--m-occ)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="${i === vals.length - 1 ? 4.5 : 3.5}" fill="var(--m-occ)" stroke="var(--surface)" stroke-width="2"><title>${esc(U.fmtDateTime(pts[i].data))}: ${U.fmtNum(v)}</title></circle>`).join('')}
+        </svg>
+        <div class="evo-x"><span>${esc(dOnly(pts[0].data))}</span><span>${esc(dOnly(pts[pts.length - 1].data))}</span></div></div>`;
+    };
+    host.innerHTML = `${head}<p class="small muted">Últimas ${pts.length} importações com cópia guardada (passe o mouse nos pontos para ver data e valor). A seta compara com a importação anterior; verde é melhora.</p>
+      <div class="evo-grid">${metrics.map(chart).join('')}</div>
+      <p class="small"><a href="#/historico">Ver o que mudou desde o relatório anterior →</a></p>`;
+  }
+
   RF.router.register('dashboard', {
     title: 'Dashboard',
     render(el) {
@@ -127,7 +160,10 @@
               return `<a class="bar-row" href="#/mapa?rua=${s.rua}"><span class="bar-label">Rua ${s.rua}</span><span class="bar-track" role="img" aria-label="Rua ${s.rua}: ${pct}% ocupada"><span class="bar-fill" style="width:${pct}%"></span></span><span class="bar-val">${pct}% · ${U.fmtNum(s.vazios)} vazio(s)</span></a>`;
             }).join('')}</div>` : '<p class="muted">Disponível após a primeira importação.</p>'}
           </div>
-        </section>`;
+        </section>
+        <section class="panel" id="d-evo"><h2>Evolução nas últimas importações</h2><p class="muted">Calculando…</p></section>`;
+      if (h) RF.store.recentAnalyses(10).then((x) => { const host = el.querySelector('#d-evo'); if (host) evolution(host, x); }).catch(() => {});
+      else el.querySelector('#d-evo').remove();
     },
   });
 })(window);

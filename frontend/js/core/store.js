@@ -31,6 +31,7 @@
     state.lastImport = kv.lastImport || null;
     state.settings = kv.settings || {};
     state.migration = kv.migration || null;
+    state.sugMarks = kv.sugMarks || null;
     state.stock = (await RF.db.get('stock', 'current')) || [];
     state.loaded = true;
     changed();
@@ -117,6 +118,36 @@
     changed();
   }
 
+  /* Sugestões marcadas como feitas/ignoradas: valem somente para o relatório atual. */
+  const importRef = () => (state.lastImport ? state.lastImport.data : '');
+  function sugMarks() {
+    const m = state.sugMarks;
+    return m && m.ref === importRef() ? m.marks || {} : {};
+  }
+  async function setSugMark(key, value) {
+    const marks = { ...sugMarks() };
+    if (value) marks[key] = { estado: value, em: U.stamp(), usuario: RF.auth && RF.auth.current ? RF.auth.current() : '' };
+    else delete marks[key];
+    await saveKv('sugMarks', { ref: importRef(), marks });
+  }
+  function pendingSuggestions(an) {
+    const m = sugMarks();
+    return (an || analysis()).suggestions.filter((s) => !m[RF.suggestions.keyOf(s)]);
+  }
+
+  /* Análises das importações anteriores (a partir das cópias guardadas), para comparação e evolução. */
+  const histCache = new Map();
+  async function recentAnalyses(n) {
+    const list = (await listImports()).filter((x) => Array.isArray(x.snapshot)).slice(0, n);
+    const day = U.today();
+    const sig = `${day}|${JSON.stringify(state.fixed).length}|${Object.keys(state.controlledCodes).length}`;
+    return list.map((x) => {
+      const k = `${x.id}|${sig}`;
+      if (!histCache.has(k)) histCache.set(k, RF.analysis.analyze({ ...state, stock: x.snapshot }, { today: day }));
+      return { id: x.id, data: x.data, arquivo: x.arquivo, an: histCache.get(k) };
+    });
+  }
+
   const saveControlled = (codes) => saveKv('controlledCodes', codes);
   const saveUsers = (users) => saveKv('users', users);
   const saveSettings = (s) => saveKv('settings', { ...state.settings, ...s });
@@ -178,6 +209,6 @@
 
   RF.store = {
     state, load, analysis, applyImport, listImports, restoreImport, saveFixed, saveControlled, saveUsers, saveSettings,
-    buildBackup, inspectBackup, restoreBackup, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
+    buildBackup, inspectBackup, restoreBackup, sugMarks, setSugMark, pendingSuggestions, recentAnalyses, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

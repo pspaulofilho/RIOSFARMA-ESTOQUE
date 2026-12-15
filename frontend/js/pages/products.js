@@ -38,7 +38,7 @@
       bindAddrLinks(el);
       RF.ui.table(el.querySelector('#t'), {
         id: 'produtos', title: addr ? `Produtos do endereço ${addr}` : 'Produtos', rows: an.records,
-        reset: !!addr, sort: 'endereco',
+        reset: !!addr || !!params.q, preset: params.q ? { q: params.q } : null, sort: 'endereco',
         extraFilter: (r) => (addr ? r.endereco === addr : (incluirZero || Number(r.estoque) > 0) && (!soPalete || an.isClosedPallet(r))),
         extraDescribe: () => (addr ? `endereço ${addr}` : [incluirZero ? 'incluindo linhas com saldo zero' : '', soPalete ? 'somente palete fechado' : ''].filter(Boolean).join(' · ')),
         extraFilters: addr ? null : (box, apply) => {

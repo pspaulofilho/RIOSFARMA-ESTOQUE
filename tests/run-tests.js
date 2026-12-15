@@ -232,6 +232,20 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     eq([f.origemSugerida.tipo, f.origemSugerida.endereco, f.origemSugerida.paleteFechado], ['temporario', '02.16.06', true], 'temporário prefere palete fechado');
     assert(an.addrIndex.get('02.40.06').irregular, 'sequência 1 em 05/06 é alerta');
   });
+  await test('18e. Vazios mais próximos: só alturas permitidas, respeitam fixo de outro produto e marcação de sugestão', () => {
+    // seq. 1 em 02.20.06 (alerta); vazios 02.21.06 (altura não permitida p/ seq. 1), 02.22.01 (fixo de outro), 02.24.02 e 02.30.01
+    const st = baseState([rec('02.20.06', 5, 10, 1), rec('02.21.05', 6, 1, 3)], { positions: ['02.20', '02.21', '02.22', '02.24', '02.30'], fixed: { '02.22.01': { codigo: '99' } } });
+    const an = A.analyze(st);
+    const r = an.seq1High.find((x) => x.endereco === '02.20.06');
+    assert(r, 'registro em alerta');
+    const near = RF.suggestions.nearestEmpties(an, st, r, 3).map((x) => x.endereco);
+    assert(near.length === 3, 'três vazios');
+    assert(near.every((a) => ['00', '01', '02', '03', '04'].includes(a.slice(6))), 'somente alturas permitidas para seq. 1: ' + near.join(','));
+    assert(!near.includes('02.22.01'), 'não sugere fixo de outro produto');
+    eq(near[0].slice(0, 5), '02.20', 'primeiro é o mais próximo');
+    const k = RF.suggestions.keyOf(an.suggestions[0]);
+    assert(typeof k === 'string' && k.includes('02.20.06'), 'chave estável da sugestão');
+  });
   await test('18c. Cadastro fixo com várias abas (CODIGO, END.FLOWRACK, ENDEREÇO.FIXO) e aba CONTROLADO', () => {
     const H1 = ['     CODIGO', '   DESCRIÇAO DO PRODUTO', ' END.FLOWRACK', ' ENDEREÇO.FIXO'];
     const sh = (name, rows) => ({ ...sheetFrom(rows), name });

@@ -93,10 +93,10 @@
   }
 
   /** Impressão / salvar em PDF de um conteúdo HTML. */
-  function printHtml(title, innerHtml) {
+  function printHtml(title, innerHtml, opts) {
     let area = $('#print-area');
     if (!area) { area = document.createElement('div'); area.id = 'print-area'; document.body.appendChild(area); }
-    area.innerHTML = `<div class="print-head"><strong>RIOSFARMA — Gestão de Estoque e Pulmão</strong><h1>${esc(title)}</h1><div>Gerado em ${esc(RF.util.fmtDateTime(new Date().toISOString()))}</div></div>${innerHtml}`;
+    area.innerHTML = `${opts && opts.landscape ? '<style>@page { size: A4 landscape; margin: 8mm; }</style>' : ''}<div class="print-head"><strong>RIOSFARMA — Gestão de Estoque e Pulmão</strong><h1>${esc(title)}</h1><div>Gerado em ${esc(RF.util.fmtDateTime(new Date().toISOString()))}</div></div>${innerHtml}`;
     document.body.classList.add('printing');
     const done = () => { document.body.classList.remove('printing'); area.innerHTML = ''; window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);

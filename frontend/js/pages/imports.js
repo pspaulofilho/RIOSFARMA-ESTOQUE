@@ -57,6 +57,8 @@
     title: 'Histórico de importações',
     render(el) {
       el.innerHTML = `${RF.layout.heading('Histórico de importações', `Data, arquivo, usuário, quantidade e linhas desconsideradas. Restaurar recoloca somente o estoque daquela importação; o cadastro fixo é preservado. As ${RF.store.SNAPSHOT_RETENTION} importações mais recentes mantêm cópia restaurável.`)}${lastImportPanel()}<div id="t"><p class="muted">Carregando…</p></div>`;
+      el.querySelector('#t').insertAdjacentHTML('beforebegin', '<section class="panel" id="h-diff"><h2>O que mudou desde o relatório anterior</h2><p class="muted">Calculando…</p></section>');
+      RF.store.recentAnalyses(2).then((h) => diffPanel(el.querySelector('#h-diff'), h)).catch((e) => { el.querySelector('#h-diff').innerHTML = `<h2>O que mudou desde o relatório anterior</h2><p class="warn-text">Não foi possível comparar: ${esc(e.message)}</p>`; });
       RF.store.listImports().then((list) => {
         const rows = list.map((x) => ({ ...x, restauravel: Array.isArray(x.snapshot) }));
         RF.ui.table(el.querySelector('#t'), {
@@ -90,6 +92,40 @@
       });
     },
   });
+
+  /** Comparação do relatório atual com o anterior (endereços, alertas e fixos). */
+  function diffPanel(host, h) {
+    const title = '<h2>O que mudou desde o relatório anterior</h2>';
+    if (h.length < 2) { host.innerHTML = `${title}<p class="muted">É preciso ter pelo menos duas importações com cópia guardada para comparar.</p>`; return; }
+    const [cur, prev] = h;
+    const A = cur.an, B = prev.an;
+    const stOf = (an) => new Map(an.addresses.map((a) => [a.endereco, a]));
+    const sa = stOf(A), sb = stOf(B);
+    const nowOcc = [], nowEmpty = [];
+    for (const [k, a] of sa) { const b = sb.get(k); if (!b) continue; if (b.status === 'vazio' && a.status === 'ocupado') nowOcc.push(a); else if (b.status === 'ocupado' && a.status === 'vazio') nowEmpty.push(a); }
+    const kAl = (s) => [s.tipo, s.codigo, s.lote || '', s.origem].join('|');
+    const ka = new Map(A.suggestions.map((s) => [kAl(s), s])), kb = new Map(B.suggestions.map((s) => [kAl(s), s]));
+    const newAl = [...ka].filter(([k]) => !kb.has(k)).map(([, s]) => s);
+    const solved = [...kb].filter(([k]) => !ka.has(k)).map(([, s]) => s);
+    const fa = new Map(A.fixedStatus.map((f) => [f.endereco, f])), fb = new Map(B.fixedStatus.map((f) => [f.endereco, f]));
+    const fixOk = [], fixBad = [];
+    for (const [k, f] of fa) { const o = fb.get(k); if (!o) continue; if (o.status !== 'correto' && f.status === 'correto') fixOk.push(f); else if (o.status === 'correto' && f.status !== 'correto') fixBad.push(f); }
+    const addrList = (l) => (l.length ? `<p class="addr-chips">${l.map((a) => `<button class="link addr" data-open-addr="${esc(a.endereco)}">${esc(a.endereco)}</button>`).join(' ')}</p>` : '<p class="muted">Nenhum.</p>');
+    const sugList = (l) => (l.length ? `<table class="mini"><thead><tr><th>Tipo</th><th>Código</th><th>Produto</th><th>Lote</th><th>Origem</th></tr></thead><tbody>${l.map((s) => `<tr><td>${esc(s.tipo)}</td><td>${esc(s.codigo)}</td><td>${esc(s.descricao || '')}</td><td>${esc(s.lote || '')}</td><td><button class="link addr" data-open-addr="${esc(s.origem)}">${esc(s.origem)}</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Nenhum.</p>');
+    const fixList = (l, lab) => (l.length ? `<table class="mini"><thead><tr><th>Fixo</th><th>Produto do fixo</th><th>Situação agora</th></tr></thead><tbody>${l.map((f) => `<tr><td><button class="link addr" data-open-addr="${esc(f.endereco)}">${esc(f.endereco)}</button></td><td>${esc(f.codigo)} — ${esc(f.descricao || '')}</td><td>${esc(lab(f))}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Nenhum.</p>');
+    const stLab = (f) => ({ correto: 'Produto correto', vazio: 'Fixo vazio', incorreto: 'Outro produto no fixo' }[f.status] || f.status);
+    const box = (n, l, kind, ic) => `<div class="kpi ${kind}"><span class="kpi-ico" aria-hidden="true">${ic}</span><span class="kpi-label">${l}</span><strong class="kpi-value">${U.fmtNum(n)}</strong></div>`;
+    host.innerHTML = `${title}
+      <p class="small muted">Relatório atual (${esc(U.fmtDateTime(cur.data))}) comparado com o anterior (${esc(U.fmtDateTime(prev.data))} · ${esc(prev.arquivo || '')}). Usa o cadastro fixo atual nos dois.</p>
+      <section class="kpis">${box(solved.length, 'Alertas resolvidos', 'green', '✔')}${box(newAl.length, 'Alertas novos', 'red', '⚠')}${box(fixOk.length, 'Fixos que ficaram corretos', 'green', '★')}${box(fixBad.length, 'Fixos que deixaram de estar corretos', 'red', '★')}${box(nowEmpty.length, 'Endereços que esvaziaram', 'green', '□')}${box(nowOcc.length, 'Endereços que foram ocupados', 'blue', '■')}</section>
+      <details class="collapsible"><summary>✔ Alertas resolvidos (${solved.length})</summary>${sugList(solved)}</details>
+      <details class="collapsible"><summary>⚠ Alertas novos (${newAl.length})</summary>${sugList(newAl)}</details>
+      <details class="collapsible"><summary>★ Fixos que ficaram corretos (${fixOk.length})</summary>${fixList(fixOk, stLab)}</details>
+      <details class="collapsible"><summary>★ Fixos que deixaram de estar corretos (${fixBad.length})</summary>${fixList(fixBad, stLab)}</details>
+      <details class="collapsible"><summary>□ Endereços que esvaziaram (${nowEmpty.length})</summary>${addrList(nowEmpty)}</details>
+      <details class="collapsible"><summary>■ Endereços que foram ocupados (${nowOcc.length})</summary>${addrList(nowOcc)}</details>`;
+    host.onclick = (e) => { const b = e.target.closest('[data-open-addr]'); if (b) { e.preventDefault(); RF.ui.map.showAddress(b.dataset.openAddr); } };
+  }
 
   function showErrors(r) {
     const list = r.linhasDesconsideradas || [];

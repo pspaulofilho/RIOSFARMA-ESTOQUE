@@ -98,6 +98,7 @@
       <header class="topbar">
         <div class="brand"><img src="${logoSrc()}" alt="" width="36" height="36"><div><strong>RIOSFARMA</strong><span>Gestão de Estoque e Pulmão</span></div></div>
         <div class="top-info" id="top-info"></div>
+        <div class="qs" role="search"><input id="qs" type="search" autocomplete="off" placeholder="🔎 Buscar código, produto, lote ou endereço (Ctrl+K)" aria-label="Busca rápida: código, produto, lote ou endereço" aria-controls="qs-list"><div class="qs-list" id="qs-list" role="listbox" hidden></div></div>
         <div class="top-actions">
           <button class="btn ghost sm" id="btn-theme" title="Alternar tema"></button>
           <span class="user-chip" title="Usuário conectado">👤 ${esc(user)}</span>
@@ -129,9 +130,68 @@
     themeBtn.onclick = () => { RF.theme.apply(RF.theme.get() === 'escuro' ? 'vivo' : 'escuro'); paintTheme(); const s = document.getElementById('set-theme'); if (s) s.value = RF.theme.get(); };
     paintTheme();
     document.getElementById('btn-logout').onclick = () => { RF.auth.logout(); location.hash = ''; showLogin(); };
+    quickSearch();
     window.onhashchange = () => renderRoute();
     paintTopInfo();
     renderRoute();
+  }
+
+  /** Busca rápida no topo: endereço exato abre a janela do endereço; o resto abre Produtos já filtrado. */
+  function quickSearch() {
+    const inp = document.getElementById('qs');
+    const list = document.getElementById('qs-list');
+    const U = RF.util;
+    let items = [], sel = -1;
+    const close = () => { list.hidden = true; sel = -1; };
+    const openItem = (it) => {
+      close(); inp.blur();
+      if (it.addr) RF.ui.map.showAddress(it.addr);
+      else go('produtos', { q: it.q });
+    };
+    const paint = () => {
+      list.innerHTML = items.map((it, i) => `<button type="button" role="option" class="qs-item ${i === sel ? 'on' : ''}" data-i="${i}" aria-selected="${i === sel}">${it.html}</button>`).join('');
+      list.hidden = !items.length;
+    };
+    const search = () => {
+      const raw = inp.value.trim();
+      if (raw.length < 2) { items = []; paint(); return; }
+      const an = RF.store.analysis();
+      const q = U.fold(raw);
+      const out = [];
+      const addrQ = raw.replace(/[^0-9]/g, '');
+      if (/^[0-9.\s-]+$/.test(raw) && addrQ.length >= 4) {
+        for (const a of an.addresses) if (a.endereco.replace(/\./g, '').startsWith(addrQ)) { out.push({ addr: a.endereco, html: `📍 <b>${esc(a.endereco)}</b> <span class="muted">${a.status === 'vazio' ? (a.fixo ? 'Fixo vazio' : 'vazio') : `${a.produtos.length} produto(s)`}</span>` }); if (out.length >= 5) break; }
+      }
+      const seen = new Set();
+      for (const r of an.recordsPositive) {
+        const k = String(r.codigo);
+        if (seen.has(k)) continue;
+        if (U.fold(`${r.codigo} ${r.descricao} ${r.lote}`).includes(q)) { seen.add(k); out.push({ q: String(r.lote || '') && U.fold(String(r.lote)).includes(q) && !U.fold(`${r.codigo} ${r.descricao}`).includes(q) ? String(r.lote) : k, html: `📦 <b>${esc(k)}</b> ${esc(r.descricao || '')}` }); }
+        if (out.length >= 9) break;
+      }
+      out.push({ q: raw, html: `🔎 Ver todos os resultados para “<b>${esc(raw)}</b>” em Produtos` });
+      items = out; sel = -1; paint();
+    };
+    inp.addEventListener('input', RF.util.debounce(search, 120));
+    inp.addEventListener('focus', () => { if (inp.value.trim().length >= 2) search(); });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(items.length - 1, sel + 1); paint(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(-1, sel - 1); paint(); }
+      else if (e.key === 'Escape') { close(); inp.blur(); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        const raw = inp.value.trim();
+        if (!raw) return;
+        if (sel >= 0) return openItem(items[sel]);
+        const an = RF.store.analysis();
+        const m = raw.match(/^(\d{2})[.\s-]?(\d{2})[.\s-]?(\d{2})$/);
+        if (m && an.addrIndex.has(`${m[1]}.${m[2]}.${m[3]}`)) return openItem({ addr: `${m[1]}.${m[2]}.${m[3]}` });
+        openItem({ q: raw });
+      }
+    });
+    list.addEventListener('mousedown', (e) => { const b = e.target.closest('[data-i]'); if (b) { e.preventDefault(); openItem(items[Number(b.dataset.i)]); } });
+    inp.addEventListener('blur', () => setTimeout(close, 150));
+    document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); inp.focus(); inp.select(); } });
   }
 
   function paintTopInfo() {
@@ -143,7 +203,7 @@
       : '<span class="warn-text">⚠ Nenhum relatório de estoque aplicado</span>';
     const an = RF.store.analysis();
     const badges = {
-      alertas: an.hasImport ? an.suggestions.length : 0, fora: an.outOfPlace.length, sequencia: an.seqIrregular.length,
+      alertas: an.hasImport ? RF.store.pendingSuggestions(an).length : 0, fora: an.outOfPlace.length, sequencia: an.seqIrregular.length,
       lotes: an.multiLots.length, validades: an.validity.length, controlados: an.controlledOutside.length,
       fixos: an.fixedWrong.length + an.fixedEmpty.length,
     };

@@ -140,6 +140,19 @@
       if (an.controlledOutside.some((r) => r.endereco === addr)) issues.push('Produto controlado fora da área');
     }
     const fs = f ? an.fixedStatus.find((x) => x.endereco === addr) : null;
+    // Vazios mais próximos permitidos para cada produto com alerta neste endereço
+    const alertRecs = [];
+    if (a && a.irregular) {
+      const fw = an.fixedWrong.find((x) => x.endereco === addr);
+      for (const r of a.registros) {
+        if (!(Number(r.estoque) > 0)) continue;
+        const why = an.seq1High.includes(r) ? 'sequência 1 em 05/06' : an.seqIrregular.includes(r) ? 'sequência 5+ baixa' : an.controlledOutside.includes(r) ? 'controlado fora da área' : fw && String(r.codigo) !== String(fw.codigo) ? 'outro produto no fixo' : '';
+        if (why) alertRecs.push({ r, why, near: RF.suggestions.nearestEmpties(an, st, r, 3) });
+      }
+    }
+    const nearHtml = alertRecs.length ? `<div class="near-box"><strong>📍 Vazios mais próximos para levar o produto</strong> <span class="small muted">(altura permitida para a sequência, vínculo fixo e área de controlados; sem reservar — confira antes de mover)</span>
+      ${alertRecs.map((x) => `<div class="near-row"><span><b>${esc(x.r.codigo)}</b> ${esc(x.r.descricao || '')} · lote ${esc(x.r.lote || '—')} · seq. ${x.r.sequencia ?? '—'} <span class="pill sm orange">${esc(x.why)}</span></span>
+        <span class="near-list">${x.near.length ? x.near.map((n, i) => `<button class="link addr" data-near="${esc(n.endereco)}" title="Abrir ${esc(n.endereco)}">${i + 1}º ${esc(n.endereco)}</button>${n.fixoProprio ? ' <span class="pill sm green">★ fixo do produto</span>' : ''}`).join(' · ') : '<span class="muted">Nenhum vazio compatível no último relatório</span>'}</span></div>`).join('')}</div>` : '';
     const physical = P.classify(addr);
     const rows = recs.slice().sort((x, y) => (String(x.codigo) < String(y.codigo) ? -1 : 1));
     const body = `
@@ -155,11 +168,16 @@
       ${f ? `<p class="fixed-info"><strong>★ Fixo de:</strong> ${esc(f.codigo)} — ${esc(f.descricao || 'sem nome no cadastro')}</p>` : ''}
       ${fs && fs.status === 'vazio' ? `<div class="alert info">★ Fixo vazio. ${fixedPickHtml(fs)}</div>` : ''}
       ${issues.length ? `<div class="alert warn"><strong>⚠ Irregularidades:</strong> ${esc(issues.join(' · '))}</div>` : ''}
+      ${nearHtml}
       ${!an.hasImport ? '<div class="alert info">Nenhum relatório aplicado ainda: a ocupação deste endereço é desconhecida.</div>' : ''}
       <p><strong>${rows.length}</strong> registro(s) neste endereço · <strong>${U.fmtNum(a ? a.total : rows.reduce((s, r) => s + Math.max(0, Number(r.estoque)), 0))}</strong> unidade(s)</p>
       ${rows.length ? `<table class="mini"><thead><tr><th>Código</th><th>Produto</th><th>Lote</th><th>Validade</th><th>Seq.</th><th>Estoque</th></tr></thead><tbody>
         ${rows.map((r) => `<tr class="${Number(r.estoque) > 0 ? '' : 'zero'}"><td>${esc(r.codigo)}</td><td>${esc(r.descricao)}${an.isControlledProduct(r) ? ' <span class="pill purple sm">controlado</span>' : ''}</td><td>${esc(r.lote)}</td><td>${U.fmtDate(r.validade)}</td><td>${r.sequencia == null ? '—' : r.sequencia}</td><td class="t-num">${U.fmtNum(r.estoque)}</td></tr>`).join('')}
       </tbody></table>` : '<p class="muted">Nenhum produto registrado neste endereço no último relatório.</p>'}`;
+    setTimeout(() => {
+      const dlg = [...document.querySelectorAll('.modal-back')].pop();
+      if (dlg) dlg.addEventListener('click', (e) => { const b = e.target.closest('[data-near]'); if (b) { e.preventDefault(); dlg.remove(); showAddress(b.dataset.near); } });
+    }, 0);
     RF.ui.modal({
       title: `Endereço ${addr}`, body: RF.ui.raw(body), wide: true,
       actions: [

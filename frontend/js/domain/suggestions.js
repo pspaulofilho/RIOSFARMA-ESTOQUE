@@ -122,5 +122,32 @@
     return out;
   }
 
-  RF.suggestions = { build };
+  /** Identificação estável de uma sugestão (para marcar como feita/ignorada até o próximo relatório). */
+  const keyOf = (s) => [s.tipo, s.codigo, s.lote || '', s.origem, s.destino || ''].join('|');
+
+  /** Os `n` endereços vazios mais próximos permitidos para o registro (mesmas regras das sugestões:
+   *  altura permitida para a sequência, vínculo fixo e área de controlados). */
+  function nearestEmpties(an, state, rec, n) {
+    if (!an.hasImport || !rec) return [];
+    const fixed = state.fixed || {};
+    const ctrl = an.isControlledProduct(rec);
+    let heights = RF.analysis.allowedHeights(rec.sequencia, ctrl);
+    if (ctrl) heights = heights.filter((h) => h >= P.CONTROLLED_MIN_HEIGHT);
+    const o = P.parse(rec.endereco);
+    if (!o) return [];
+    const out = [];
+    for (const e of an.empties) {
+      const p = P.parse(e.endereco);
+      if (!p || !heights.includes(p.alt)) continue;
+      const f = fixed[e.endereco];
+      if (f && String(f.codigo) !== String(rec.codigo)) continue;
+      if (ctrl !== P.isControlledArea(e.endereco)) continue;
+      const own = f && String(f.codigo) === String(rec.codigo);
+      const score = (own ? -1e6 : 0) + (p.rua === o.rua ? 0 : 1000 + Math.abs(p.rua - o.rua) * 100) + Math.abs(p.pos - o.pos) * 2 + p.alt * 0.1;
+      out.push({ endereco: e.endereco, score, fixoProprio: !!own, mesmaRua: p.rua === o.rua, distancia: Math.abs(p.pos - o.pos) });
+    }
+    return out.sort((a, b) => a.score - b.score).slice(0, n || 3);
+  }
+
+  RF.suggestions = { build, keyOf, nearestEmpties };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -122,9 +122,25 @@ O filtro de sequência das tabelas lista cada sequência presente (somente a 1, 
 A página mostra a quantidade de vazios por altura e uma tabela de vazios por rua × altura, com totais. Ao escolher uma rua, os números passam a ser só daquela rua. A categoria escolhida nos indicadores (controlados, fixos, demais) também filtra esses números.
 Altura que não existe na rua (nenhum endereço cadastrado no mapa naquela rua e altura) aparece com **X** na tabela, em vez de 0, e não aparece nos quadros por altura da rua escolhida.
 
+## Sugestões: feita / ignorada e lista por rua
+- Cada sugestão pode ser marcada como **✔ Feita** ou **⊘ Ignorada** (e desfeita). A marcação vale só para o relatório atual: ao aplicar um novo relatório, tudo volta a ficar pendente. O número no menu mostra só as pendentes.
+- **Lista de movimentações por rua**: imprime as sugestões pendentes (com os filtros da tabela), uma folha por rua, na ordem de percurso (endereço de origem), com quadrado para marcar “feito”, responsável e data.
+
+## Janela do endereço: vazios mais próximos
+Para cada produto com alerta no endereço, mostra os 3 vazios mais próximos permitidos (altura da sequência, vínculo fixo, área de controlados). O fixo vazio do próprio produto vem primeiro. É só indicação: não reserva o endereço.
+
+## Validades
+Faixas: vencido, até 30 dias, 31–60, 61–90 e mais de 90 dias (clique para filtrar). O mapa tem o filtro “Vencido ou vencendo em até 90 dias”. Aviso **“Lote que vence antes está mais alto”**: mesmo produto, lote que vence antes numa altura maior que outro lote que vence depois (só aviso, nenhuma regra muda).
+
+## Busca rápida
+Campo no topo (atalho Ctrl+K): código, produto, lote ou endereço. Endereço completo (ex.: 01.04.02 ou 010402) abre a janela do endereço; o resto abre Produtos já pesquisado.
+
 ## Histórico de importações
+O painel **O que mudou desde o relatório anterior** compara o relatório atual com o anterior (alertas resolvidos e novos, fixos que ficaram ou deixaram de estar corretos, endereços que esvaziaram ou foram ocupados), usando o cadastro fixo atual nos dois. O Dashboard mostra a **evolução nas últimas importações** (até 10 com cópia guardada): vazios, alertas, fixos com outro produto e fixos vazios.
+
 O painel **Última importação** (data, arquivo, usuário, registros aplicados e linhas desconsideradas) fica no Histórico de importações.
 
 ## Impressão
+O mapa do pulmão pode ser impresso **uma rua por folha, em A4 deitado**, com a legenda e o filtro atual (“🖨 Imprimir mapa por rua”).
 Tabelas são impressas em **A4 retrato**, com as colunas ajustadas ao conteúdo e o nome do produto (coluna **Produto**) com largura mínima, quebrando somente entre palavras. A tela **Produtos** mostra apenas linhas com saldo.
 Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PDF, os indicadores, mapas e cartões da página e **todas as linhas** de cada tabela com os filtros aplicados, sem paginação. Cada tabela também tem o próprio botão Imprimir, e a janela de um endereço também pode ser impressa.
