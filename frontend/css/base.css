@@ -23,7 +23,7 @@ code { background: var(--surface-2); padding: .1rem .3rem; border-radius: 4px; }
 .warn-text { color: var(--warn); }
 .booting { padding: 2rem; color: var(--muted); }
 input, select, textarea, button { font: inherit; color: inherit; }
-input[type=text], input[type=search], input[type=password], input[type=number], select, textarea, input:not([type]) {
+input[type=text], input[type=search], input[type=password], input[type=url], input[type=email], input[type=number], select, textarea, input:not([type]) {
   background: var(--surface); border: 1.5px solid var(--border); border-radius: 8px; padding: .45rem .6rem; min-height: 2.2rem; max-width: 100%;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--brand-blue-2); outline: 2px solid color-mix(in srgb, var(--brand-blue-2) 35%, transparent); }

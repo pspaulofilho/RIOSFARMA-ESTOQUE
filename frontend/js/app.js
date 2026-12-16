@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   const RF = g.RF;
-  RF.VERSION = '9.1.0';
+  RF.VERSION = '9.1.1';
 
   async function boot() {
     RF.theme.init();

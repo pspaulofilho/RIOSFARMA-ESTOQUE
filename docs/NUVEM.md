@@ -9,7 +9,7 @@
 
 ## Configuração (uma vez, feita por você)
 1. Crie uma conta e um projeto em supabase.com (plano gratuito).
-2. Em **SQL Editor**, rode o comando mostrado na tela *Nuvem* do computador (botão “Copiar comando SQL”), trocando `EMAIL-DO-COMPUTADOR@exemplo.com` pelo e-mail do usuário do computador. Ele cria a tabela `riosfarma_dados` com RLS: todos os usuários logados leem; só o e-mail do computador grava.
+2. Em **SQL Editor**, rode o comando SQL do fim deste documento, trocando `EMAIL-DO-COMPUTADOR@exemplo.com` pelo e-mail do usuário do computador. Ele cria a tabela `riosfarma_dados` com RLS: todos os usuários logados leem; só o e-mail do computador grava.
 3. Em **Authentication → Users → Add user** crie dois usuários (Auto Confirm): um para o computador e um para o coletor.
 4. Em **Authentication → Sign In / Providers** desligue *Allow new users to sign up*.
 5. Copie o **Project URL** e a chave **anon / publishable** (nunca a *service_role / secret*).
@@ -19,3 +19,25 @@
 ## Observações
 - No plano gratuito o projeto pausa após 7 dias sem uso; reative em “Restore” no painel do Supabase.
 - Se o coletor ficar sem internet, ele mostra os últimos dados baixados e indica “offline” no topo.
+
+## Comando SQL (rodar uma vez no SQL Editor do Supabase)
+```sql
+create table if not exists public.riosfarma_dados (
+  id text primary key,
+  dados jsonb not null,
+  atualizado_em timestamptz not null default now(),
+  atualizado_por text
+);
+alter table public.riosfarma_dados enable row level security;
+grant select, insert, update on public.riosfarma_dados to authenticated;
+
+create policy "riosfarma ler" on public.riosfarma_dados
+  for select to authenticated using (true);
+create policy "riosfarma inserir" on public.riosfarma_dados
+  for insert to authenticated
+  with check ((auth.jwt() ->> 'email') = 'EMAIL-DO-COMPUTADOR@exemplo.com');
+create policy "riosfarma atualizar" on public.riosfarma_dados
+  for update to authenticated
+  using ((auth.jwt() ->> 'email') = 'EMAIL-DO-COMPUTADOR@exemplo.com')
+  with check ((auth.jwt() ->> 'email') = 'EMAIL-DO-COMPUTADOR@exemplo.com');
+```

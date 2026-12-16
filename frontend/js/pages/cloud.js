@@ -5,27 +5,6 @@
   const U = RF.util;
   const { esc } = U;
 
-  const SQL = `-- RIOSFARMA: tabela da nuvem (rode uma vez no SQL Editor do Supabase)
-create table if not exists public.riosfarma_dados (
-  id text primary key,
-  dados jsonb not null,
-  atualizado_em timestamptz not null default now(),
-  atualizado_por text
-);
-alter table public.riosfarma_dados enable row level security;
-
--- Ler: qualquer usuário logado (computador e coletor)
-create policy "riosfarma ler" on public.riosfarma_dados
-  for select to authenticated using (true);
-
--- Gravar: somente o usuário do computador (troque o e-mail abaixo)
-create policy "riosfarma inserir" on public.riosfarma_dados
-  for insert to authenticated
-  with check ((auth.jwt() ->> 'email') = 'EMAIL-DO-COMPUTADOR@exemplo.com');
-create policy "riosfarma atualizar" on public.riosfarma_dados
-  for update to authenticated
-  using ((auth.jwt() ->> 'email') = 'EMAIL-DO-COMPUTADOR@exemplo.com')
-  with check ((auth.jwt() ->> 'email') = 'EMAIL-DO-COMPUTADOR@exemplo.com');`;
 
   RF.router.register('nuvem', {
     title: 'Nuvem',
@@ -49,31 +28,15 @@ create policy "riosfarma atualizar" on public.riosfarma_dados
               <button class="btn secondary" id="cl-off">Desconectar este aparelho</button></div>`
             : `<p>Este aparelho ainda não está conectado à nuvem.</p>
             <form id="cl-form" class="form-grid" autocomplete="off">
-              <label>Endereço do projeto (Project URL)<input name="url" type="url" inputmode="url" placeholder="https://xxxx.supabase.co" required autocomplete="off" spellcheck="false"></label>
-              <label>Chave pública (anon / publishable key)<input name="key" type="password" required autocomplete="off" spellcheck="false"></label>
-              <label>E-mail do usuário da nuvem ${mob ? '(o do coletor)' : '(o do computador)'}<input name="email" type="email" required autocomplete="off"></label>
-              <label>Senha do usuário da nuvem<input name="password" type="password" required autocomplete="new-password"></label>
+              <label>Endereço do projeto<input name="url" type="url" inputmode="url" placeholder="https://xxxx.supabase.co" required autocomplete="off" spellcheck="false"></label>
+              <label>Chave pública<input name="key" type="password" required autocomplete="off" spellcheck="false"></label>
+              <label>E-mail (${mob ? 'coletor' : 'computador'})<input name="email" type="email" required autocomplete="off"></label>
+              <label>Senha (${mob ? 'coletor' : 'computador'})<input name="password" type="password" required autocomplete="new-password"></label>
               <div><button class="btn primary" type="submit">Conectar</button></div>
               <div class="cl-msg" role="alert"></div>
-            </form>
-            <p class="small muted">A senha da nuvem não fica guardada: o aparelho guarda só a sessão. A chave pública não aparece depois de salva.</p>`}
-          </section>
-          ${mob ? '' : `<details class="panel collapsible"><summary><h2>Como configurar o Supabase (uma vez)</h2></summary>
-            <ol class="steps">
-              <li>Crie uma conta e um projeto em <strong>supabase.com</strong> (plano gratuito). Você mesmo cria a conta e a senha.</li>
-              <li>Em <strong>SQL Editor</strong>, cole e rode o comando abaixo, trocando <code>EMAIL-DO-COMPUTADOR@exemplo.com</code> pelo e-mail que será usado no computador.</li>
-              <li>Em <strong>Authentication → Users → Add user</strong>, crie dois usuários com “Auto Confirm”: um para o <strong>computador</strong> (o e-mail do passo 2) e outro para o <strong>coletor</strong>.</li>
-              <li>Em <strong>Authentication → Sign In / Providers</strong>, desligue <strong>“Allow new users to sign up”</strong>, para ninguém mais criar acesso.</li>
-              <li>Em <strong>Project Settings → API</strong> (ou “Data API” / “API Keys”), copie o <strong>Project URL</strong> e a chave <strong>anon / publishable</strong>. Nunca use a chave <em>service_role / secret</em>.</li>
-              <li>Aqui no computador: preencha o formulário acima com o usuário do computador e clique em <strong>Conectar</strong>. Depois, <strong>Enviar agora</strong>.</li>
-              <li>No coletor: entre com o usuário <strong>riosfarma</strong> e a senha da versão mobile, abra <strong>Nuvem</strong> e conecte com o usuário do coletor.</li>
-            </ol>
-            <p class="small warn-text">⚠ Os dados de estoque ficam guardados na sua conta do Supabase. No plano gratuito, o projeto é pausado após 7 dias sem uso; para reativar, entre no painel do Supabase e clique em “Restore”.</p>
-            <pre class="sql" id="cl-sql">${esc(SQL)}</pre>
-            <button class="btn secondary sm" id="cl-copy">📋 Copiar comando SQL</button>
-          </details>`}`;
+            </form>`}
+          </section>`;
         const $ = (s) => el.querySelector(s);
-        if ($('#cl-copy')) $('#cl-copy').onclick = async () => { try { await navigator.clipboard.writeText(SQL); RF.ui.toast('Comando copiado.'); } catch (_) { RF.ui.toast('Selecione o texto e copie manualmente.', 'error'); } };
         if ($('#cl-off')) $('#cl-off').onclick = async () => { if (await RF.ui.confirm('Desconectar da nuvem', 'Desconectar este aparelho da nuvem? Os dados já salvos neste aparelho continuam aqui.', 'Desconectar')) { RF.cloud.disconnect(); paint(); RF.layout.paintTopInfo(); } };
         if ($('#cl-push')) $('#cl-push').onclick = async (e) => { e.target.disabled = true; try { await RF.cloud.push(); RF.ui.toast('Dados enviados para a nuvem.'); } catch (err) { RF.ui.toast('Falha ao enviar: ' + err.message, 'error'); } paint(); };
         if ($('#cl-pull')) $('#cl-pull').onclick = async () => { await RF.layout.syncNow(true); paint(); };
