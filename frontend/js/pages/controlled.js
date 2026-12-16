@@ -41,7 +41,7 @@
           </div>
           <div id="ct"></div>
         </section>
-        <details class="panel collapsible" ${params.cad ? 'open' : ''}>
+        <details class="panel collapsible" data-nomobile ${params.cad ? 'open' : ''}>
           <summary><h2>Produtos classificados como controlados</h2><span class="muted small">${codes.length} código(s)</span></summary>
           <form id="c-add" class="inline-form">
             <label>Códigos (um por linha, ou separados por vírgula/espaço)<textarea name="codes" rows="3" placeholder="Ex.: 12345&#10;67890"></textarea></label>

@@ -135,6 +135,19 @@
     return (an || analysis()).suggestions.filter((s) => !m[RF.suggestions.keyOf(s)]);
   }
 
+  /** Substitui os dados pelos recebidos da nuvem (coletor). Contas, senhas e histórico deste aparelho não mudam. */
+  async function replaceFromCloud(d) {
+    const kvKeys = ['fixed', 'positions', 'blocked', 'controlledCodes', 'lastImport', 'sugMarks'];
+    const def = { fixed: {}, positions: [], blocked: {}, controlledCodes: {}, lastImport: null, sugMarks: null };
+    await RF.db.tx(['kv', 'stock'], (t) => {
+      for (const k of kvKeys) t.put('kv', d[k] == null ? def[k] : d[k], k);
+      t.put('stock', Array.isArray(d.stock) ? d.stock : [], 'current');
+    });
+    for (const k of kvKeys) state[k] = d[k] == null ? def[k] : d[k];
+    state.stock = Array.isArray(d.stock) ? d.stock : [];
+    changed();
+  }
+
   /* Análises das importações anteriores (a partir das cópias guardadas), para comparação e evolução. */
   const histCache = new Map();
   async function recentAnalyses(n) {
@@ -209,6 +222,6 @@
 
   RF.store = {
     state, load, analysis, applyImport, listImports, restoreImport, saveFixed, saveControlled, saveUsers, saveSettings,
-    buildBackup, inspectBackup, restoreBackup, sugMarks, setSugMark, pendingSuggestions, recentAnalyses, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
+    buildBackup, inspectBackup, restoreBackup, sugMarks, setSugMark, pendingSuggestions, recentAnalyses, replaceFromCloud, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

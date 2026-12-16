@@ -530,6 +530,116 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     });
   }
 
+  console.log('Versão mobile e nuvem');
+  await test('26. Login mobile (riosfarma / senha própria) libera só a versão mobile; conta do computador continua igual', async () => {
+    const m = H.createContext({ fresh: true });
+    await m.RF.migrate.ensure(); await m.RF.store.load();
+    let err = null;
+    try { await m.RF.auth.login('riosfarma', 'errada123'); } catch (e) { err = e; }
+    assert(err, 'senha errada é recusada');
+    // A senha mobile não fica escrita no repositório: informe-a em RF_MOBILE_PW para testar o login completo.
+    const pw = process.env.RF_MOBILE_PW;
+    if (pw) {
+      eq(await m.RF.auth.login('riosfarma', pw), 'riosfarma', 'entra com a senha mobile');
+      assert(m.RF.auth.isMobile(), 'sessão em modo mobile');
+      const src = fs.readFileSync(path.join(H.FRONT, 'js/core/auth.js'), 'utf8');
+      assert(!src.includes(pw), 'a senha mobile não aparece no código (só o hash)');
+    } else {
+      m.sessionStorage.setItem('rf_session', 'riosfarma'); m.sessionStorage.setItem('rf_mode', 'mobile');
+      assert(m.RF.auth.isMobile(), 'sessão em modo mobile');
+      console.log('     (login com a senha mobile não testado: defina RF_MOBILE_PW)');
+    }
+    m.RF.auth.logout();
+    assert(!m.RF.auth.isMobile() && !m.RF.auth.current(), 'sair encerra o modo mobile');
+  });
+  await test('27. Nuvem (Supabase simulado): computador envia, coletor lê e guarda; coletor não grava', async () => {
+    const http = require('http');
+    const users = { 'pc@teste.local': { pass: 'senhaPC1', writer: true }, 'coletor@teste.local': { pass: 'senhaCol1', writer: false } };
+    const tokens = new Map();
+    let row = null;
+    const srv = http.createServer((req, res) => {
+      let body = '';
+      req.on('data', (c) => (body += c));
+      req.on('end', () => {
+        const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(obj == null ? '' : JSON.stringify(obj)); };
+        if (req.headers.apikey !== 'chave-publica') return send(401, { message: 'Invalid API key' });
+        const u = new URL(req.url, 'http://x');
+        if (u.pathname === '/auth/v1/token') {
+          const b = JSON.parse(body || '{}');
+          let email = null;
+          if (u.searchParams.get('grant_type') === 'password') { if (users[b.email] && users[b.email].pass === b.password) email = b.email; }
+          else for (const [t, e] of tokens) if (t === 'R:' + b.refresh_token) email = e;
+          if (!email) return send(400, { error_description: 'Invalid login credentials' });
+          const tk = Math.random().toString(36).slice(2);
+          tokens.set('A:' + tk, email); tokens.set('R:' + tk, email);
+          return send(200, { access_token: tk, refresh_token: tk, expires_in: 3600, user: { email } });
+        }
+        const email = tokens.get('A:' + String(req.headers.authorization || '').replace('Bearer ', ''));
+        if (!email) return send(401, { message: 'JWT expired' });
+        if (u.pathname === '/rest/v1/riosfarma_dados' && req.method === 'GET') {
+          if (!row) return send(200, []);
+          const sel = u.searchParams.get('select');
+          return send(200, [sel === 'atualizado_em' ? { atualizado_em: row.atualizado_em } : row]);
+        }
+        if (u.pathname === '/rest/v1/riosfarma_dados' && req.method === 'POST') {
+          if (!users[email].writer) return send(403, { message: 'new row violates row-level security policy' });
+          row = JSON.parse(body)[0];
+          return send(201, null);
+        }
+        send(404, {});
+      });
+    });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    const url = `http://127.0.0.1:${srv.address().port}`;
+    try {
+      // computador
+      const pc = H.createContext({ fresh: true });
+      await pc.RF.migrate.ensure(); await pc.RF.store.load();
+      await pc.RF.store.applyImport({ records: [rec('01.01.01', 11, 5, 1), rec('01.02.03', 12, 7, 2)], arquivo: 'teste.xlsx', usuario: 'RiosFarma', descartadas: [] });
+      await pc.RF.store.saveFixed({ '01.03.01': { codigo: '13', descricao: 'Fixo' } });
+      let err = null;
+      try { await pc.RF.cloud.connect({ url: 'http://sem-https', key: 'x', email: 'a', password: 'b' }); } catch (e) { err = e; }
+      assert(err && /https/.test(err.message), 'exige endereço https');
+      await pc.RF.cloud.connect({ url, key: 'chave-publica', email: 'pc@teste.local', password: 'senhaPC1' }).catch((e) => { throw e; });
+      assert(!JSON.stringify(pc.localStorage.getItem('rf_cloud')).includes('senhaPC1'), 'senha da nuvem não é guardada');
+      await pc.RF.cloud.push();
+      assert(row && row.dados.stock.length === 2, 'estoque enviado');
+      assert(!('users' in row.dados) && !JSON.stringify(row.dados).includes('"hash"'), 'contas e senhas não vão para a nuvem');
+      // coletor (outro aparelho, banco próprio)
+      const col = H.createContext({ fresh: true });
+      await col.RF.migrate.ensure(); await col.RF.store.load();
+      col.sessionStorage.setItem('rf_session', 'riosfarma'); col.sessionStorage.setItem('rf_mode', 'mobile');
+      await col.RF.cloud.connect({ url, key: 'chave-publica', email: 'coletor@teste.local', password: 'senhaCol1' });
+      const r1 = await col.RF.cloud.pull();
+      assert(r1.atualizado, 'baixou os dados');
+      eq(col.RF.store.state.stock.length, 2, 'estoque no coletor');
+      eq(Object.keys(col.RF.store.state.fixed), ['01.03.01'], 'cadastro fixo no coletor');
+      eq(col.RF.store.analysis().occupied, 2, 'análise no coletor');
+      const r2 = await col.RF.cloud.pull();
+      assert(!r2.atualizado, 'sem novidade, não baixa de novo');
+      // persistiu no banco do coletor (funciona sem internet)
+      await col.RF.store.load();
+      eq(col.RF.store.state.stock.length, 2, 'dados guardados no coletor após recarregar');
+      err = null;
+      try { await col.RF.cloud.push(); } catch (e) { err = e; }
+      assert(err, 'versão mobile não envia');
+      // nova alteração no computador chega ao coletor
+      await new Promise((r) => setTimeout(r, 15));
+      await pc.RF.store.applyImport({ records: [rec('01.01.01', 11, 5, 1)], arquivo: 'teste2.xlsx', usuario: 'RiosFarma', descartadas: [] });
+      await pc.RF.cloud.push();
+      const r3 = await col.RF.cloud.pull();
+      assert(r3.atualizado, 'baixou a alteração');
+      eq(col.RF.store.state.stock.length, 1, 'coletor vê a alteração do computador');
+      // usuário do coletor não consegue gravar (regra do banco)
+      const leitor = H.createContext({ fresh: true });
+      await leitor.RF.migrate.ensure(); await leitor.RF.store.load();
+      await leitor.RF.cloud.connect({ url, key: 'chave-publica', email: 'coletor@teste.local', password: 'senhaCol1' });
+      err = null;
+      try { await leitor.RF.cloud.push(); } catch (e) { err = e; }
+      assert(err && /row-level/.test(err.message), 'gravação do coletor é recusada pelo banco');
+    } finally { srv.close(); }
+  });
+
   const ok = results.filter((r) => r.ok).length;
   console.log(`\n${ok}/${results.length} testes aprovados${ok === results.length ? '' : ' — FALHAS: ' + results.filter((r) => !r.ok).map((r) => r.name).join('; ')}\n`);
   fs.mkdirSync(path.join(__dirname, 'output'), { recursive: true });

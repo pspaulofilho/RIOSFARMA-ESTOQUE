@@ -10,19 +10,22 @@ const FRONT = path.join(ROOT, 'frontend');
 
 const CORE_SCRIPTS = [
   'js/core/util.js', 'js/domain/physical.js', 'js/domain/suggestions.js', 'js/domain/analysis.js',
-  'js/core/db.js', 'js/core/migrate.js', 'js/core/store.js', 'js/core/auth.js', 'js/core/theme.js',
+  'js/core/db.js', 'js/core/migrate.js', 'js/core/store.js', 'js/core/auth.js', 'js/core/cloud.js', 'js/core/theme.js',
   'js/import/mapping.js', 'js/import/validate.js', 'js/import/readers.js',
 ];
 
-function createContext() {
-  const { indexedDB, IDBKeyRange } = require('fake-indexeddb');
+function createContext(opts) {
+  const fid = require('fake-indexeddb');
+  const IDBKeyRange = fid.IDBKeyRange;
+  // fresh: banco simulado próprio (outro aparelho)
+  const indexedDB = opts && opts.fresh ? new fid.IDBFactory() : fid.indexedDB;
   const mem = () => {
     const m = new Map();
     return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), clear: () => m.clear() };
   };
   const ctx = {
     console, setTimeout, clearTimeout, TextEncoder, TextDecoder, Intl, Date, Math, JSON, Promise, Map, Set, Uint8Array, ArrayBuffer, DataView,
-    indexedDB, IDBKeyRange, crypto: require('crypto').webcrypto, localStorage: mem(), sessionStorage: mem(), structuredClone,
+    indexedDB, IDBKeyRange, fetch: (...a) => fetch(...a), crypto: require('crypto').webcrypto, localStorage: mem(), sessionStorage: mem(), structuredClone,
   };
   ctx.globalThis = ctx;
   ctx.window = ctx;

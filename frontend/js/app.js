@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   const RF = g.RF;
-  RF.VERSION = '8.9.1';
+  RF.VERSION = '9.0.0';
 
   async function boot() {
     RF.theme.init();
@@ -11,6 +11,8 @@
       await RF.migrate.ensure();
       await RF.store.load();
       RF.store.onChange(() => RF.layout.paintTopInfo());
+      RF.cloud.onStatus(() => RF.layout.paintTopInfo());
+      RF.cloud.watch(); // computador: envia para a nuvem após cada alteração (se configurada)
       if (RF.auth.current()) RF.layout.startShell();
       else RF.layout.showLogin();
     } catch (e) {

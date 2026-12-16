@@ -71,7 +71,7 @@
         ${an.fixedInvalid.length ? `<div class="alert warn">⚠ Fixos cadastrados fora do mapa do pulmão: ${an.fixedInvalid.map((f) => `${esc(f.endereco)} (${esc(f.codigo)})`).join(', ')}.</div>` : ''}
         <section class="panel"><h2>★ Endereços fixos vazios — onde pegar o produto</h2><div id="fx-empty"></div></section>
         <section class="panel"><h2>⚠ Produto incorreto no fixo</h2>${RF.pagesCommon.fixedWrongDetail(an.fixedWrong)}</section>
-        <details class="panel collapsible" id="fx-maint">
+        <details class="panel collapsible" id="fx-maint" data-nomobile>
           <summary><h2>Cadastro fixo — importar e manter</h2><span class="muted small">${Object.keys(st.fixed).length} vínculo(s) · CODIGO, DESCRIÇÃO e ENDEREÇO.FIXO (pulmão)</span></summary>
           <div class="maint-actions">
             <button class="btn primary" id="fx-import">⬆ Importar cadastro fixo</button>

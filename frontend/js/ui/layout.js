@@ -22,8 +22,14 @@
     { key: 'importar', label: 'Importar relatórios', icon: '⬆' },
     { key: 'historico', label: 'Histórico de importações', icon: '🕘' },
     { key: 'configuracoes', label: 'Configurações', icon: '⚙' },
+    { key: 'nuvem', label: 'Nuvem (coletor)', icon: '☁' },
     { key: 'conta', label: 'Minha conta', icon: '👤' },
   ];
+
+  /* Versão mobile (coletor): somente estas telas, só leitura. */
+  const MOBILE_KEYS = ['mapa', 'vazios', 'fora', 'sequencia', 'lotes', 'fixos', 'controlados', 'nuvem'];
+  const isMobile = () => !!(RF.auth.isMobile && RF.auth.isMobile());
+  const menuItems = () => (isMobile() ? MENU.filter((m) => MOBILE_KEYS.includes(m.key)).map((m) => (m.key === 'nuvem' ? { ...m, label: 'Nuvem' } : m)) : MENU);
 
   const pages = {};
   let current = null;
@@ -90,23 +96,26 @@
 
   /* ---------------- Estrutura ---------------- */
   function startShell() {
-    document.body.className = 'is-app';
+    const mob = isMobile();
+    document.body.className = mob ? 'is-app is-mobile' : 'is-app';
     const app = document.getElementById('app');
     const user = RF.auth.current();
     app.innerHTML = `
       <a class="skip" href="#content">Pular para o conteúdo</a>
       <header class="topbar">
-        <div class="brand"><img src="${logoSrc()}" alt="" width="36" height="36"><div><strong>RIOSFARMA</strong><span>Gestão de Estoque e Pulmão</span></div></div>
+        ${mob ? '<button class="btn ghost sm menu-btn" id="btn-menu" aria-controls="sidebar" aria-expanded="false" title="Menu">☰</button>' : ''}
+        <div class="brand"><img src="${logoSrc()}" alt="" width="36" height="36"><div><strong>RIOSFARMA</strong><span>${mob ? 'Coletor' : 'Gestão de Estoque e Pulmão'}</span></div></div>
         <div class="top-info" id="top-info"></div>
-        <div class="qs" role="search"><input id="qs" type="search" autocomplete="off" placeholder="🔎 Buscar código, produto, lote ou endereço (Ctrl+K)" aria-label="Busca rápida: código, produto, lote ou endereço" aria-controls="qs-list"><div class="qs-list" id="qs-list" role="listbox" hidden></div></div>
+        ${mob ? '<button class="btn ghost sm" id="btn-sync" title="Buscar dados atualizados da nuvem">🔄 Atualizar</button>' : ''}
+        <div class="qs" role="search"${mob ? ' hidden' : ''}><input id="qs" type="search" autocomplete="off" placeholder="🔎 Buscar código, produto, lote ou endereço (Ctrl+K)" aria-label="Busca rápida: código, produto, lote ou endereço" aria-controls="qs-list"><div class="qs-list" id="qs-list" role="listbox" hidden></div></div>
         <div class="top-actions">
           <button class="btn ghost sm" id="btn-theme" title="Alternar tema"></button>
-          <span class="user-chip" title="Usuário conectado">👤 ${esc(user)}</span>
+          ${mob ? '' : `<span class="user-chip" title="Usuário conectado">👤 ${esc(user)}</span>`}
           <button class="btn ghost sm" id="btn-logout">Sair</button>
         </div>
       </header>
       <nav class="sidebar" id="sidebar" aria-label="Menu principal">
-        <ul>${MENU.map((m) => `<li><a href="#/${m.key}" data-route="${m.key}"><span class="mi" aria-hidden="true">${m.icon}</span><span>${esc(m.label)}</span><span class="badge" data-badge="${m.key}"></span></a></li>`).join('')}</ul>
+        <ul>${menuItems().map((m) => `<li><a href="#/${m.key}" data-route="${m.key}"><span class="mi" aria-hidden="true">${m.icon}</span><span>${esc(m.label)}</span><span class="badge" data-badge="${m.key}"></span></a></li>`).join('')}</ul>
       </nav>
       <main id="content" tabindex="-1"></main>`;
     const sb = document.getElementById('sidebar');
@@ -129,8 +138,17 @@
     };
     themeBtn.onclick = () => { RF.theme.apply(RF.theme.get() === 'escuro' ? 'vivo' : 'escuro'); paintTheme(); const s = document.getElementById('set-theme'); if (s) s.value = RF.theme.get(); };
     paintTheme();
-    document.getElementById('btn-logout').onclick = () => { RF.auth.logout(); location.hash = ''; showLogin(); };
-    quickSearch();
+    document.getElementById('btn-logout').onclick = () => { clearInterval(g.__rfPoll); RF.auth.logout(); location.hash = ''; showLogin(); };
+    if (!mob) quickSearch();
+    clearInterval(g.__rfPoll);
+    if (mob) { syncNow(false); g.__rfPoll = setInterval(() => { if (!document.hidden) syncNow(false); }, 120000); }
+    if (mob) {
+      const mb = document.getElementById('btn-menu');
+      const setOpen = (o) => { document.body.classList.toggle('menu-open', o); mb.setAttribute('aria-expanded', String(o)); };
+      mb.onclick = () => setOpen(!document.body.classList.contains('menu-open'));
+      sb.addEventListener('click', (e) => { if (e.target.closest('a[data-route]')) setOpen(false); });
+      document.getElementById('btn-sync').onclick = () => syncNow(true);
+    }
     window.onhashchange = () => renderRoute();
     paintTopInfo();
     renderRoute();
@@ -194,13 +212,36 @@
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); inp.focus(); inp.select(); } });
   }
 
+  /** Coletor: busca dados da nuvem e redesenha a tela se houver novidade. */
+  async function syncNow(manual) {
+    const b = document.getElementById('btn-sync');
+    if (!RF.cloud || !RF.cloud.configured()) { if (manual) go('nuvem'); return; }
+    if (b) { b.disabled = true; b.textContent = '⏳ Atualizando…'; }
+    try {
+      const r = await RF.cloud.pull(!!manual);
+      if (r.atualizado && !document.querySelector('.modal-back')) renderRoute();
+      if (manual) RF.ui.toast(r.atualizado ? 'Dados atualizados.' : r.vazio ? 'Ainda não há dados na nuvem.' : 'Os dados já estão atualizados.');
+    } catch (e) {
+      if (manual) RF.ui.toast('Sem conexão com a nuvem: ' + e.message + '. Mostrando os últimos dados salvos neste aparelho.', 'error');
+    } finally {
+      if (b) { b.disabled = false; b.textContent = '🔄 Atualizar'; }
+    }
+  }
+
   function paintTopInfo() {
     const el = document.getElementById('top-info');
     if (!el) return;
     const li = RF.store.state.lastImport;
-    el.innerHTML = li
+    if (isMobile()) {
+      const ci = RF.cloud ? RF.cloud.info() : {};
+      el.innerHTML = li ? `<span title="Relatório dos dados exibidos">📄 <strong>${esc(RF.util.fmtDateTime(li.data))}</strong>${ci.estado === 'erro' ? ' · <span class="warn-text">offline</span>' : ''}</span>` : '<span class="warn-text">Sem dados — toque em Atualizar</span>';
+    } else el.innerHTML = li
       ? `<span title="Último relatório aplicado">📄 Último relatório: <strong>${esc(RF.util.fmtDateTime(li.data))}</strong> · ${esc(li.arquivo || '')}</span>`
       : '<span class="warn-text">⚠ Nenhum relatório de estoque aplicado</span>';
+    if (!isMobile() && RF.cloud && RF.cloud.configured()) {
+      const ci = RF.cloud.info();
+      el.insertAdjacentHTML('beforeend', ` <a class="cloud-chip ${ci.estado === 'erro' ? 'err' : ''}" href="#/nuvem" title="${esc(ci.estado === 'erro' ? 'Falha ao enviar para a nuvem: ' + ci.msg : 'Dados enviados para a nuvem (coletor)')}">☁ ${ci.estado === 'enviando' ? 'enviando…' : ci.estado === 'erro' ? 'falha no envio' : ci.ultimoEnvio ? 'enviado ' + esc(RF.util.fmtDateTime(ci.ultimoEnvio).split(/[ ,]+/).pop()) : 'conectado'}</a>`);
+    }
     const an = RF.store.analysis();
     const badges = {
       alertas: an.hasImport ? RF.store.pendingSuggestions(an).length : 0, fora: an.outOfPlace.length, sequencia: an.seqIrregular.length,
@@ -220,6 +261,7 @@
     const [path, qs] = h.split('?');
     const params = {};
     if (qs) for (const part of qs.split('&')) { const [k, v] = part.split('='); if (k) params[decodeURIComponent(k)] = decodeURIComponent(v || ''); }
+    if (isMobile()) return { key: pages[path] && MOBILE_KEYS.includes(path) ? path : 'mapa', params };
     return { key: pages[path] ? path : 'dashboard', params };
   }
 
@@ -277,9 +319,10 @@
   }
 
   function noImportNotice() {
+    if (isMobile()) return RF.store.state.lastImport ? '' : '<div class="alert info">ℹ Ainda não há dados neste coletor. Toque em <strong>🔄 Atualizar</strong> (com internet) para buscar os dados da nuvem. Se ainda não conectou, abra <a href="#/nuvem">Nuvem</a>.</div>';
     return RF.store.state.lastImport ? '' : `<div class="alert info">ℹ Nenhum relatório de estoque foi aplicado ainda. As ocupações e os vazios só são conhecidos depois da primeira importação. <a href="#/importar">Importar relatório</a></div>`;
   }
 
   RF.router = { register, go, refresh: renderRoute, get current() { return current; }, MENU };
-  RF.layout = { showLogin, startShell, heading, paintTopInfo, noImportNotice, logoSrc };
+  RF.layout = { showLogin, startShell, heading, paintTopInfo, noImportNotice, logoSrc, isMobile, syncNow, MOBILE_KEYS };
 })(window);

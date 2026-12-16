@@ -2,7 +2,7 @@
 
 Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: IndexedDB simulado no Node e origens `localhost` próprias no navegador de testes. O banco real do usuário não foi tocado.
 
-## 1. Testes automatizados (`npm test`): 36/36 aprovados
+## 1. Testes automatizados (`npm test`): 41/41 aprovados
 
 | Nº do requisito | Teste | Resultado |
 |---|---|---|
@@ -48,6 +48,12 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 - Fixos: 161 corretos, **47 vazios** (37 com local em sequência 1 para pegar o produto) e 70 com outro produto.
 - Alerta de sequência: **94** (com os 48 controlados cadastrados; 121 sem eles). Lotes em vários endereços: **812**. Alertas de validade: **425**.
 - Controlados fora da área: **31** (área de controlados: Rua 03, alturas 02–06, incluindo os “NOVOS ENDEREÇOS” da altura 02).
+
+### v9.0.0 — versão mobile e nuvem
+- 26: login `riosfarma` + senha mobile abre o modo coletor; senha errada é recusada; a senha não aparece no código.
+- 27: Supabase **simulado** (servidor local de teste): computador envia, coletor baixa e guarda, não baixa de novo sem novidade, coletor não envia, gravação de outro e-mail é recusada, contas/senhas não vão para a nuvem.
+- Navegador de testes em 480×800: menu com só as 7 telas + Nuvem (gaveta ☰), cadastro fixo/controlados sem edição, sem imprimir/CSV, janela do endereço sem “Ver na lista” e sem imprimir.
+- **Não verificado**: conexão com um projeto Supabase real e o coletor físico.
 
 ## 2. Verificações de interface (navegador de testes, Chromium do app, origem localhost isolada)
 

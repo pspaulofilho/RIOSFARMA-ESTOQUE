@@ -144,3 +144,8 @@ O painel **Última importação** (data, arquivo, usuário, registros aplicados 
 O mapa do pulmão pode ser impresso **uma rua por folha, em A4 deitado**, com a legenda e o filtro atual (“🖨 Imprimir mapa por rua”).
 Tabelas são impressas em **A4 retrato**, com as colunas ajustadas ao conteúdo e o nome do produto (coluna **Produto**) com largura mínima, quebrando somente entre palavras. A tela **Produtos** mostra apenas linhas com saldo.
 Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PDF, os indicadores, mapas e cartões da página e **todas as linhas** de cada tabela com os filtros aplicados, sem paginação. Cada tabela também tem o próprio botão Imprimir, e a janela de um endereço também pode ser impressa.
+
+## Versão mobile e nuvem (`core/auth.js`, `core/cloud.js`, `pages/cloud.js`) — v9.0.0
+- Usuário `riosfarma` (minúsculo) com a senha da versão mobile abre o **modo coletor**: só Mapa do pulmão, Endereços vazios, Fora do endereço, Sequência irregular, Lotes em vários endereços, Endereços fixos, Controlados e Nuvem; sem edição, importação, impressão ou exportação. A senha fica só como hash PBKDF2.
+- A conta do computador continua igual e é a única que envia dados para a nuvem. O coletor só lê (e a regra do banco recusa gravação de outro e-mail).
+- Detalhes e configuração em `docs/NUVEM.md`.

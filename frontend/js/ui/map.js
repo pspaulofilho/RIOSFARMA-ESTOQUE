@@ -181,8 +181,8 @@
     RF.ui.modal({
       title: `Endereço ${addr}`, body: RF.ui.raw(body), wide: true,
       actions: [
-        { label: '🖨 Imprimir', cls: 'secondary', onClick: (dlg) => { RF.ui.printHtml(`Endereço ${addr}`, dlg.querySelector('.modal-body') ? dlg.querySelector('.modal-body').innerHTML : body); return false; } },
-        { label: 'Ver na lista de produtos', cls: 'secondary', value: 'list', onClick: () => { RF.router.go('produtos', { endereco: addr }); } },
+...(RF.layout.isMobile() ? [] : [{ label: '🖨 Imprimir', cls: 'secondary', onClick: (dlg) => { RF.ui.printHtml(`Endereço ${addr}`, dlg.querySelector('.modal-body') ? dlg.querySelector('.modal-body').innerHTML : body); return false; } }]),
+        ...(RF.layout.isMobile() ? [] : [{ label: 'Ver na lista de produtos', cls: 'secondary', value: 'list', onClick: () => { RF.router.go('produtos', { endereco: addr }); } }]),
         { label: 'Fechar', cls: 'primary', value: null },
       ],
     });
