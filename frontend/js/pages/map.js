@@ -28,7 +28,7 @@
           <label class="dt-field" id="m-seq-wrap"><span>Sequência</span><select id="m-seq"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="4+">4 ou maior</option><option value="5">5</option><option value="6+">6 ou maior</option><option value="irr">Sequência irregular (5+ baixa)</option></select></label>
           <label class="dt-search"><span class="sr">Destacar produto</span><input id="m-q" type="search" placeholder="Destacar produto (código, produto ou lote)…"></label>
           <button class="btn secondary sm" id="m-all">Mostrar tudo</button>
-          <button class="btn primary sm" id="m-print" title="Uma rua por folha, A4 deitado, com a legenda">🖨 Imprimir mapa por rua</button>
+          ${RF.layout.isMobile() ? '' : '<button class="btn primary sm" id="m-print" title="Uma rua por folha, A4 deitado, com a legenda">🖨 Imprimir mapa por rua</button>'}
         </div>
         <div class="map-count" aria-live="polite"></div>
         ${RF.ui.map.legend()}
@@ -69,7 +69,7 @@
       $('#m-seq').onchange = (e) => { mem.seq = e.target.value; draw(); };
       $('#m-q').oninput = U.debounce((e) => { mem.q = e.target.value; draw(); }, 200);
       $('#m-all').onclick = () => { mem.filtro = 'todos'; mem.q = ''; $('#m-filtro').value = 'todos'; $('#m-q').value = ''; draw(); };
-      $('#m-print').onclick = () => {
+      if ($('#m-print')) $('#m-print').onclick = () => {
         const streets = mem.rua ? [mem.rua] : an.streets;
         const filtroTxt = FILTERS.find((f) => f[0] === mem.filtro)[1] + (mem.filtro === 'sequencia' ? ` ${mem.seq}` : '') + (mem.q ? ` · produto “${mem.q}”` : '');
         const pages = [];

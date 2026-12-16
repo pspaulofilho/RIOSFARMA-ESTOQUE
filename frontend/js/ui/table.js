@@ -105,7 +105,7 @@
         <div class="dt-buttons">
           <button class="btn secondary sm" data-do="all" title="Remover todos os filtros">Mostrar tudo</button>
           <details class="dt-cols"><summary class="btn secondary sm">Colunas</summary><div class="dt-cols-list">${cols.map((c) => `<label><input type="checkbox" data-col="${esc(c.key)}"> ${esc(c.label)}</label>`).join('')}</div></details>
-          ${opt.noExport ? '' : `<button class="btn secondary sm" data-do="csv" title="Exportar os registros filtrados para CSV (Excel)">⬇ CSV</button><button class="btn secondary sm" data-do="print" title="Imprimir ou salvar em PDF">🖨 Imprimir</button>`}
+          ${opt.noExport || (RF.layout && RF.layout.isMobile && RF.layout.isMobile()) ? '' : `<button class="btn secondary sm" data-do="csv" title="Exportar os registros filtrados para CSV (Excel)">⬇ CSV</button><button class="btn secondary sm" data-do="print" title="Imprimir ou salvar em PDF">🖨 Imprimir</button>`}
         </div>
       </div>
       ${opt.extraFilters ? '<div class="dt-extra"></div>' : ''}

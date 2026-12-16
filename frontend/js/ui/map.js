@@ -109,7 +109,7 @@
       <span class="lg st-ocupado">■ Ocupado (2+ produtos)</span><span class="lg st-ocupado palete">▣ Palete fechado (1 produto)</span>
       <span class="lg st-vazio">□ Vazio</span><span class="lg fixo-vazio">★ Fixo vazio</span>
       <span class="lg irregular">⚠ Com alerta</span><span class="lg fixo">★ Endereço fixo</span>
-      <span class="lg ctrl">▌Área de controlados</span>${extra || ''}</div>`;
+      <span class="lg ctrl">🔒 Área de controlados</span>${extra || ''}</div>`;
   }
 
   /** Texto de onde pegar o produto para um fixo vazio (com sequência e lote). */
@@ -125,6 +125,34 @@
   }
 
   /** Conteúdo exato de um endereço (independe de filtros anteriores). */
+  /** Coletor: um cartão por registro, com todas as informações do produto no endereço. */
+  function mobileCard(r, an, f) {
+    const t = new Date();
+    const todayIso = U.isoFromParts ? U.isoFromParts(t.getFullYear(), t.getMonth() + 1, t.getDate()) : t.toISOString().slice(0, 10);
+    let venc = '';
+    if (r.validade) {
+      const dias = U.daysBetween(todayIso, String(r.validade).slice(0, 10));
+      if (!isNaN(dias)) venc = dias < 0 ? `<span class="pill red sm">vencido</span>` : dias <= 90 ? `<span class="pill orange sm">${dias} dia(s)</span>` : '';
+    }
+    const tags = [
+      an.isControlledProduct(r) ? RF.ui.pill('Controlado', 'purple', '🔒') : '',
+      f ? (String(f.codigo) === String(r.codigo) ? RF.ui.pill('Fixo correto', 'green', '★') : RF.ui.pill('Fora do fixo', 'red', '⚠')) : '',
+      an.isClosedPallet && an.isClosedPallet(r) ? RF.ui.pill('Palete fechado', 'blue', '▣') : '',
+    ].filter(Boolean).join(' ');
+    return `<article class="pcard${Number(r.estoque) > 0 ? '' : ' zero'}">
+      <h4>${an.isControlledProduct(r) ? `<span class="ctrl-name">${esc(r.descricao || 'Produto sem nome')}</span>` : esc(r.descricao || 'Produto sem nome')}</h4>
+      <dl>
+        <dt>Código</dt><dd><strong>${esc(r.codigo)}</strong></dd>
+        <dt>Estoque</dt><dd><strong>${U.fmtNum(r.estoque)}</strong></dd>
+        <dt>Lote</dt><dd>${esc(r.lote || '—')}</dd>
+        <dt>Seq.</dt><dd>${r.sequencia == null ? '—' : esc(r.sequencia)}</dd>
+        <dt>Validade</dt><dd>${r.validade ? esc(U.fmtDate(r.validade)) : '—'} ${venc}</dd>
+        ${r.fornecedor ? `<dt>Fornecedor</dt><dd>${esc(r.fornecedor)}</dd>` : ''}
+      </dl>
+      ${tags ? `<div class="pcard-tags">${tags}</div>` : ''}
+    </article>`;
+  }
+
   function showAddress(addr) {
     const an = RF.store.analysis();
     const a = an.addrIndex.get(addr);
@@ -171,8 +199,8 @@
       ${nearHtml}
       ${!an.hasImport ? '<div class="alert info">Nenhum relatório aplicado ainda: a ocupação deste endereço é desconhecida.</div>' : ''}
       <p><strong>${rows.length}</strong> registro(s) neste endereço · <strong>${U.fmtNum(a ? a.total : rows.reduce((s, r) => s + Math.max(0, Number(r.estoque)), 0))}</strong> unidade(s)</p>
-      ${rows.length ? `<table class="mini"><thead><tr><th>Código</th><th>Produto</th><th>Lote</th><th>Validade</th><th>Seq.</th><th>Estoque</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="${Number(r.estoque) > 0 ? '' : 'zero'}"><td>${esc(r.codigo)}</td><td>${esc(r.descricao)}${an.isControlledProduct(r) ? ' <span class="pill purple sm">controlado</span>' : ''}</td><td>${esc(r.lote)}</td><td>${U.fmtDate(r.validade)}</td><td>${r.sequencia == null ? '—' : r.sequencia}</td><td class="t-num">${U.fmtNum(r.estoque)}</td></tr>`).join('')}
+      ${rows.length && RF.layout.isMobile() ? `<div class="pcards">${rows.map((r) => mobileCard(r, an, f)).join('')}</div>` : rows.length ? `<table class="mini"><thead><tr><th>Código</th><th>Produto</th><th>Lote</th><th>Validade</th><th>Seq.</th><th>Estoque</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr class="${Number(r.estoque) > 0 ? '' : 'zero'}"><td>${esc(r.codigo)}</td><td>${an.isControlledProduct(r) ? `<span class="ctrl-name">${esc(r.descricao)}</span>` : esc(r.descricao)}</td><td>${esc(r.lote)}</td><td>${U.fmtDate(r.validade)}</td><td>${r.sequencia == null ? '—' : r.sequencia}</td><td class="t-num">${U.fmtNum(r.estoque)}</td></tr>`).join('')}
       </tbody></table>` : '<p class="muted">Nenhum produto registrado neste endereço no último relatório.</p>'}`;
     setTimeout(() => {
       const dlg = [...document.querySelectorAll('.modal-back')].pop();

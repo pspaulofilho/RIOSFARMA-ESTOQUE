@@ -149,3 +149,8 @@ Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PD
 - Usuário `riosfarma` (minúsculo) com a senha da versão mobile abre o **modo coletor**: só Mapa do pulmão, Endereços vazios, Fora do endereço, Sequência irregular, Lotes em vários endereços, Endereços fixos, Controlados e Nuvem; sem edição, importação, impressão ou exportação. A senha fica só como hash PBKDF2.
 - A conta do computador continua igual e é a única que envia dados para a nuvem. O coletor só lê (e a regra do banco recusa gravação de outro e-mail).
 - Detalhes e configuração em `docs/NUVEM.md`.
+
+## Cores do mapa e coletor — v9.1.0 (`css/map.css`, `ui/layout.js`)
+- Mapa (computador e coletor): ocupado azul claro; palete fechado cinza claro; com alerta laranja claro; vazio verde claro; **fixo vazio** verde claro com borda grossa verde-escura e texto em negrito; **área de controlados (Rua 03)** em vermelho, com textos brancos em negrito (prevalece sobre as outras cores; o alerta continua indicado pelo ⚠).
+- Nome de produto controlado: branco em negrito sobre fundo vermelho, em Produtos e na janela do endereço.
+- Coletor: menu inclui **Produtos**; campo **📍 Endereço** fixo abaixo do topo em todas as telas (aceita 01.01.01, 010101 ou 01,01,01; Enter abre o endereço); produtos do endereço em cartões (produto, código, estoque, lote, sequência, validade, fornecedor); nenhuma opção de impressão ou CSV.

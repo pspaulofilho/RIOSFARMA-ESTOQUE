@@ -49,6 +49,11 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 - Alerta de sequência: **94** (com os 48 controlados cadastrados; 121 sem eles). Lotes em vários endereços: **812**. Alertas de validade: **425**.
 - Controlados fora da área: **31** (área de controlados: Rua 03, alturas 02–06, incluindo os “NOVOS ENDEREÇOS” da altura 02).
 
+### v9.1.0 — cores do mapa e coletor
+- Navegador de testes com o relatório real: Rua 03 (área de controlados) toda em vermelho com texto branco; Rua 01 com azul claro, cinza claro, laranja claro, verde claro e fixo vazio com borda grossa.
+- Coletor (360×640): menu com Produtos; campo de endereço "03,01,02" abre 03.01.02 com 2 cartões e nome controlado em vermelho; sem botões de imprimir/CSV.
+- Produtos (computador): nome de controlado branco sobre vermelho.
+
 ### v9.0.0 — versão mobile e nuvem
 - 26: login `riosfarma` + senha mobile abre o modo coletor; senha errada é recusada; a senha não aparece no código.
 - 27: Supabase **simulado** (servidor local de teste): computador envia, coletor baixa e guarda, não baixa de novo sem novidade, coletor não envia, gravação de outro e-mail é recusada, contas/senhas não vão para a nuvem.

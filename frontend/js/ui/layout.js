@@ -27,7 +27,7 @@
   ];
 
   /* Versão mobile (coletor): somente estas telas, só leitura. */
-  const MOBILE_KEYS = ['mapa', 'vazios', 'fora', 'sequencia', 'lotes', 'fixos', 'controlados', 'nuvem'];
+  const MOBILE_KEYS = ['produtos', 'mapa', 'vazios', 'fora', 'sequencia', 'lotes', 'fixos', 'controlados', 'nuvem'];
   const isMobile = () => !!(RF.auth.isMobile && RF.auth.isMobile());
   const menuItems = () => (isMobile() ? MENU.filter((m) => MOBILE_KEYS.includes(m.key)).map((m) => (m.key === 'nuvem' ? { ...m, label: 'Nuvem' } : m)) : MENU);
 
@@ -106,7 +106,7 @@
         ${mob ? '<button class="btn ghost sm menu-btn" id="btn-menu" aria-controls="sidebar" aria-expanded="false" title="Menu">☰</button>' : ''}
         <div class="brand"><img src="${logoSrc()}" alt="" width="36" height="36"><div><strong>RIOSFARMA</strong><span>${mob ? 'Coletor' : 'Gestão de Estoque e Pulmão'}</span></div></div>
         <div class="top-info" id="top-info"></div>
-        ${mob ? '<button class="btn ghost sm" id="btn-sync" title="Buscar dados atualizados da nuvem">🔄 Atualizar</button>' : ''}
+        ${mob ? '<button class="btn ghost sm" id="btn-sync" title="Buscar dados atualizados da nuvem" aria-label="Atualizar dados">🔄</button>' : ''}
         <div class="qs" role="search"${mob ? ' hidden' : ''}><input id="qs" type="search" autocomplete="off" placeholder="🔎 Buscar código, produto, lote ou endereço (Ctrl+K)" aria-label="Busca rápida: código, produto, lote ou endereço" aria-controls="qs-list"><div class="qs-list" id="qs-list" role="listbox" hidden></div></div>
         <div class="top-actions">
           <button class="btn ghost sm" id="btn-theme" title="Alternar tema"></button>
@@ -114,6 +114,11 @@
           <button class="btn ghost sm" id="btn-logout">Sair</button>
         </div>
       </header>
+      ${mob ? `<form class="addr-go" id="addr-go" role="search" autocomplete="off">
+        <label class="sr" for="addr-in">Endereço do pulmão</label>
+        <input id="addr-in" type="text" inputmode="decimal" enterkeyhint="search" maxlength="12" placeholder="📍 Endereço (ex.: 01.01.01)" spellcheck="false">
+        <button class="btn primary" type="submit">Ver</button>
+      </form>` : ''}
       <nav class="sidebar" id="sidebar" aria-label="Menu principal">
         <ul>${menuItems().map((m) => `<li><a href="#/${m.key}" data-route="${m.key}"><span class="mi" aria-hidden="true">${m.icon}</span><span>${esc(m.label)}</span><span class="badge" data-badge="${m.key}"></span></a></li>`).join('')}</ul>
       </nav>
@@ -148,6 +153,20 @@
       mb.onclick = () => setOpen(!document.body.classList.contains('menu-open'));
       sb.addEventListener('click', (e) => { if (e.target.closest('a[data-route]')) setOpen(false); });
       document.getElementById('btn-sync').onclick = () => syncNow(true);
+      const af = document.getElementById('addr-go');
+      const ai = document.getElementById('addr-in');
+      ai.addEventListener('focus', () => ai.select());
+      af.onsubmit = (e) => {
+        e.preventDefault();
+        // aceita 01.01.01, 1.1.1, 010101 e vírgula (teclado numérico em português)
+        const addr = RF.physical.normalizeAddr(ai.value.replace(/,/g, '.'));
+        if (!addr) { RF.ui.toast('Digite o endereço assim: 01.01.01', 'error'); ai.focus(); return; }
+        document.querySelectorAll('.modal-back').forEach((m) => m.remove());
+        setOpen(false);
+        ai.value = addr;
+        ai.blur();
+        RF.ui.map.showAddress(addr);
+      };
     }
     window.onhashchange = () => renderRoute();
     paintTopInfo();
@@ -314,7 +333,7 @@
 
   /** Cabeçalho padrão de página. */
   function heading(title, desc, actionsHtml) {
-    const printBtn = `<button class="btn secondary sm" data-print-page title="Imprimir ou salvar em PDF os dados desta página">🖨 Imprimir página</button>`;
+    const printBtn = isMobile() ? '' : `<button class="btn secondary sm" data-print-page title="Imprimir ou salvar em PDF os dados desta página">🖨 Imprimir página</button>`;
     return `<div class="page-head"><div><h1>${esc(title)}</h1>${desc ? `<p class="lead">${desc}</p>` : ''}</div><div class="page-actions">${actionsHtml || ''}${printBtn}</div></div>`;
   }
 
