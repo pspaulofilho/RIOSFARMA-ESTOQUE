@@ -132,7 +132,7 @@
     else delete marks[key];
     await saveKv('sugMarks', { ref: importRef(), marks });
   }
-  /* Movimentações feitas, marcadas e mostradas somente no coletor. Ficam separadas das demais marcas porque
+  /* Movimentações feitas, marcadas no coletor e mostradas também no computador. Ficam separadas das demais marcas porque
    * vão para uma tabela própria da nuvem. { ref, marks: { chave: {feito, em, por, pend} } }; pend = falta enviar. */
   function feitos() {
     const f = state.feitos;
@@ -165,9 +165,8 @@
     for (const [k, em] of sent) if (marks[k] && marks[k].em === em) { marks[k] = { ...marks[k] }; delete marks[k].pend; }
     await saveKv('feitos', { ref, marks });
   }
-  /** Marcas do relatório atual: ignoradas (computador) e, somente no coletor, feitas. */
+  /** Todas as marcas do relatório atual: ignoradas (computador) e feitas (coletor). */
   function allMarks() {
-    if (!RF.auth.isMobile()) return { ...sugMarks() };
     const out = {};
     for (const [k, v] of Object.entries(feitos())) if (v.feito) out[k] = { estado: 'feita', em: v.em, usuario: v.por };
     return Object.assign(out, sugMarks());

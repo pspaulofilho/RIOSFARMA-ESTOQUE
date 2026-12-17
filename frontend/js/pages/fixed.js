@@ -115,7 +115,7 @@
       // Coletor: marca a movimentação do fixo vazio como feita (mesma marca da página Sugestões)
       const mob = RF.layout.isMobile();
       const chave = new Map(an.suggestions.filter((s) => s.tipo === 'Endereço fixo vazio').map((s) => [s.origem, RF.suggestions.keyOf(s)]));
-      const feito = (r) => { const m = mob && RF.store.allMarks()[chave.get(r.endereco)]; return !!m && m.estado === 'feita'; };
+      const feito = (r) => { const m = RF.store.allMarks()[chave.get(r.endereco)]; return !!m && m.estado === 'feita'; };
       const marcar = async (r, v) => {
         try { await RF.store.setFeito(chave.get(r.endereco), v); } catch (e) { RF.ui.toast('Não foi possível salvar: ' + e.message, 'error'); return; }
         tv.refresh();
@@ -139,6 +139,7 @@
           { label: '↺ Desfazer', show: feito, onClick: (r) => marcar(r, false) },
         ],
       });
+      if (!mob) RF.layout.aoReceberFeitos(el.querySelector('#fx-empty'), () => tv.refresh());
       const rows = Object.entries(st.fixed).map(([endereco, f]) => ({ endereco, ...f, fisico: P.classify(endereco) }));
       RF.ui.table(el.querySelector('#fx-table'), {
         id: 'fixos-cadastro', title: 'Cadastro de endereços fixos', rows, sort: 'endereco', seqKey: null,

@@ -130,12 +130,13 @@
   /* Movimentações feitas: tabela própria, única em que o coletor grava. Envia as pendentes e lê as demais. */
   let feitosFila = Promise.resolve();
   const feitosInfo = { erro: '', semTabela: false };
-  function syncFeitos() {
-    const run = feitosFila.then(doSyncFeitos);
+  /** `recentes`: lê só as últimas marcas (consulta leve, para repetir a cada poucos segundos). */
+  function syncFeitos(recentes) {
+    const run = feitosFila.then(() => doSyncFeitos(recentes === true));
     feitosFila = run.catch(() => {});
     return run;
   }
-  async function doSyncFeitos() {
+  async function doSyncFeitos(recentes) {
     if (!configured()) return { mudou: false };
     try {
       const c = await session();
@@ -152,7 +153,7 @@
       const li = RF.store.state.lastImport;
       let mudou = false;
       if (li && li.data) {
-        const rows = await call(`/rest/v1/${TABLE_FEITOS}?ref=eq.${encodeURIComponent(li.data)}&select=chave,feito,em,por`, { headers: authHeaders(c) }, c);
+        const rows = await call(`/rest/v1/${TABLE_FEITOS}?ref=eq.${encodeURIComponent(li.data)}&select=chave,feito,em,por${recentes ? '&order=em.desc&limit=20' : ''}`, { headers: authHeaders(c) }, c);
         mudou = await RF.store.mergeFeitos(li.data, Array.isArray(rows) ? rows : []);
       }
       Object.assign(feitosInfo, { erro: '', semTabela: false });

@@ -1,4 +1,4 @@
-# RIOSFARMA — Gestão de Estoque e Pulmão (v9.8.0)
+# RIOSFARMA — Gestão de Estoque e Pulmão (v9.9.0)
 
 Sistema local para consultar e organizar o estoque do pulmão: importa relatórios, substitui o estoque pelo mais recente e calcula ocupação, vazios, irregularidades de sequência e altura, endereços fixos, controlados, validades e lotes em vários endereços.
 

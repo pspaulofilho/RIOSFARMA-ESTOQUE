@@ -154,6 +154,7 @@
     if (!mob) quickSearch();
     clearInterval(g.__rfPoll);
     if (mob) { syncNow(false); g.__rfPoll = setInterval(() => { if (!document.hidden) syncNow(false); }, 120000); }
+    else { receberFeitos(true); g.__rfPoll = setInterval(() => { if (!document.hidden) receberFeitos(false); }, 10000); }
     if (mob) {
       const mb = document.getElementById('btn-menu');
       const setOpen = (o) => { document.body.classList.toggle('menu-open', o); mb.setAttribute('aria-expanded', String(o)); };
@@ -241,6 +242,33 @@
     } finally {
       if (b) { b.disabled = false; b.textContent = '🔄'; }
     }
+  }
+
+  /** Computador: recebe o que o coletor marcou como feito. A cada 10 s lê as marcas recentes; a cada 2 min, todas
+   *  (inclui o que foi marcado sem internet e enviado depois). As telas abertas escutam 'rf-feitos' e se atualizam. */
+  let ultimaCompleta = 0, recebendo = false;
+  async function receberFeitos(inicio) {
+    if (recebendo || isMobile() || !RF.auth.current() || !RF.cloud || !RF.cloud.configured()) return;
+    const completa = inicio || Date.now() - ultimaCompleta > 120000;
+    if (!completa && RF.cloud.feitosInfo.erro) return; // com falha, tenta só a cada 2 min
+    if (completa) ultimaCompleta = Date.now();
+    recebendo = true;
+    try {
+      const antes = RF.store.feitos();
+      const r = await RF.cloud.syncFeitos(!completa);
+      if (r.mudou) {
+        const novas = Object.entries(RF.store.feitos()).filter(([k, v]) => v.feito && !(antes[k] && antes[k].feito)).map(([k]) => k.split('|').pop());
+        if (novas.length && !inicio) RF.ui.toast(`Feito no coletor: ${novas.slice(0, 3).join(', ')}${novas.length > 3 ? ` e mais ${novas.length - 3}` : ''}`);
+      }
+    } catch (_) { /* o aviso fica em Alertas e sugestões */ } finally { recebendo = false; }
+    document.dispatchEvent(new CustomEvent('rf-feitos'));
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) receberFeitos(false); });
+
+  /** Chama `fn` quando chegam marcas do coletor, enquanto `node` estiver na tela. */
+  function aoReceberFeitos(node, fn) {
+    const h = () => { if (document.body.contains(node)) fn(); else document.removeEventListener('rf-feitos', h); };
+    document.addEventListener('rf-feitos', h);
   }
 
   function paintTopInfo() {
@@ -341,5 +369,5 @@
   }
 
   RF.router = { register, go, refresh: renderRoute, get current() { return current; }, MENU };
-  RF.layout = { showLogin, startShell, heading, paintTopInfo, noImportNotice, logoSrc, isMobile, syncNow, MOBILE_KEYS };
+  RF.layout = { aoReceberFeitos, showLogin, startShell, heading, paintTopInfo, noImportNotice, logoSrc, isMobile, syncNow, MOBILE_KEYS };
 })(window);

@@ -723,9 +723,9 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
       comTabelaFeitos = true;
       eq((await col.RF.cloud.syncFeitos()).enviados, 1, 'envia a marca guardada');
       assert(!col.RF.store.feitos()[chave].pend, 'marca deixa de estar pendente');
-      assert((await pc.RF.cloud.syncFeitos()).mudou, 'outro aparelho recebe a marca');
+      assert((await pc.RF.cloud.syncFeitos(true)).mudou, 'computador recebe a marca na consulta leve');
       eq(col.RF.store.allMarks()[chave].estado, 'feita', 'coletor mostra como feita');
-      assert(!pc.RF.store.allMarks()[chave], 'computador não mostra a marca de feito');
+      eq(pc.RF.store.allMarks()[chave].estado, 'feita', 'computador também mostra como feita');
       assert(!(await pc.RF.cloud.syncFeitos()).mudou, 'sem novidade, nada muda');
       // desfazer em outro aparelho volta ao coletor
       await new Promise((r) => setTimeout(r, 15));

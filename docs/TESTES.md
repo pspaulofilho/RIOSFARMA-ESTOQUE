@@ -118,3 +118,6 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 
 ## v9.8.0 (17/12/2026)
 - Novo teste 29b (maior quantidade, 2ª opção, fixo do produto, Rua 06 por último); 18b e 29 atualizados. Aviso de endereço fixo conferido na janela do endereço, no computador e no coletor.
+
+## v9.9.0
+- Teste 27: o computador recebe a marca de Feito pela consulta leve. No navegador isolado, com a nuvem simulada: aviso, lista Feitas, contador e etiqueta no fixo vazio atualizados sem recarregar a página.
