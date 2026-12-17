@@ -121,3 +121,6 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 
 ## v9.9.0
 - Teste 27: o computador recebe a marca de Feito pela consulta leve. No navegador isolado, com a nuvem simulada: aviso, lista Feitas, contador e etiqueta no fixo vazio atualizados sem recarregar a página.
+
+## v9.9.1
+- Coletor a 360×640, endereço com muitos produtos: a janela fica do tamanho da tela, o conteúdo rola até o último produto e o rodapé continua visível. Estilos de impressão conferidos: nenhum texto fora do preto, nos dois temas.

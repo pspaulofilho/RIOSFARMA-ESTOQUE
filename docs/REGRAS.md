@@ -171,3 +171,5 @@ Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PD
 - **Comparação de relatórios** (`domain/compare.js`, `pages/compare.js`): percentual de registros com saldo no lugar certo, divergências por tipo e por rua, e o que foi resolvido, surgiu ou continua. Os dois relatórios são avaliados com o cadastro atual. Desde a v9.5.0, **somente no computador**, com gráficos: evolução do percentual nas últimas importações e barras anterior × atual por tipo e por rua.
 - Endereços fixos (v9.7.0): o botão **Ocultar mapa / Mostrar mapa** vale para o aparelho e fica lembrado. Tocar num dos cartões do topo, que filtram o mapa, mostra o mapa de novo.
 - Janela do endereço (v9.8.0): produto em **sequência 1** que tem endereço fixo em outro lugar mostra o fixo dele e a quantidade do produto lá, ou se está vazio ou ocupado com outro produto. Outras sequências não mostram o aviso.
+
+- Impressão (v9.9.1): todas as letras e números saem em **preto**, em qualquer tema, para impressora em preto e branco. No mapa impresso: ocupado em cinza claro, vazio em branco, alerta com borda tracejada, controlado com borda dupla e fixo vazio com borda grossa.

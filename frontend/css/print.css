@@ -32,3 +32,42 @@
   .print-table .nw { white-space: nowrap; }
   .map-print-page .map-street { break-inside: auto; }
 }
+
+/* Impressora em preto e branco: todas as letras e números em preto, sobre fundo branco ou cinza claro,
+   em qualquer tema. O que era indicado só por cor escura passa a ser indicado por borda. */
+@media print {
+  :root, [data-theme="vivo"], [data-theme="escuro"] {
+    --bg: #fff; --surface: #fff; --surface-2: #f1f1f1; --border: #8a8a8a; --text: #000; --muted: #000; --link: #000;
+    --brand-blue: #000; --brand-blue-2: #000; --brand-orange: #000;
+    --ok: #000; --ok-bg: #fff; --warn: #000; --warn-bg: #fff; --err: #000; --err-bg: #fff; --info: #000; --info-bg: #fff;
+    --purple: #000; --purple-bg: #fff; --gray: #000; --gray-bg: #fff; --cell-unknown: #fff; --m-fixed: #000;
+    color-scheme: light;
+  }
+  body *, body *::before, body *::after { color: #000 !important; -webkit-text-fill-color: #000 !important; text-shadow: none !important; }
+  body svg text { fill: #000 !important; }
+  .print-head { border-bottom-color: #000; }
+  .print-table th { background: #ececec; }
+  #print-area .pill { border: 1px solid #000; }
+  #print-area * { opacity: 1 !important; }
+  #print-area .cell .q, #print-area .cell .h, #print-area .cell .c { font-weight: 700; }
+  #print-area .btn { background: #fff; border: 1px solid #000; }
+  #print-area .ctrl-name { background: #fff; border: 1.5px solid #000; }
+  /* Mapa */
+  #print-area .cell.st-ocupado, #print-area .legend .lg.st-ocupado { background: #e6e6e6; border: 1.5px solid #000; }
+  #print-area .cell.st-vazio, #print-area .legend .lg.st-vazio { background: #fff; border: 1.5px solid #8a8a8a; }
+  #print-area .cell.st-vazio.fixo, #print-area .legend .lg.fixo-vazio { background: #fff; border: 4px solid #000; }
+  #print-area .cell.irregular, #print-area .legend .lg.irregular { background: #fff; border: 2px dashed #000; }
+  #print-area .cell.ctrl.st-ocupado, #print-area .legend .lg.ctrl { background: #fff; border: 5px double #000; font-weight: 800; }
+  #print-area .cell.ctrl .al, #print-area .legend .lg.ctrl .al { background: #fff; border: 1px solid #000; }
+  #print-area .map-grid .street, #print-area .map-grid .street span { background: #fff; }
+  /* Com filtro no mapa: o que não atende continua legível; o que atende fica em negrito e com borda grossa */
+  #print-area .cell.dim, #print-area .legend .lg.dimkey { opacity: 1; filter: none; background: #fff; border: 1px dotted #8a8a8a !important; box-shadow: none !important; }
+  #print-area .map-grid:has(.cell.dim) .cell:not(.dim):not(.none):not(.placeholder) { outline: 2.5px solid #000; outline-offset: -1px; font-weight: 900; }
+  /* Painéis e gráficos: barras em cinza claro */
+  #print-area .hm-cell { background: color-mix(in srgb, #000 calc(var(--p) * .3), #fff); }
+  #print-area .hm-cell.zero, #print-area .sb-baixa { background: #fff; }
+  #print-area .sb-media { background: #e0e0e0; } #print-area .sb-alta { background: #bdbdbd; }
+  #print-area .sb-seg, #print-area .sb-key, #print-area .ac-seg, #print-area .ac-key { border: 1px solid #000; }
+  #print-area .ac-key.occ, #print-area .ac-seg.occ { background: #d4d4d4; } #print-area .ac-key.emp, #print-area .ac-seg.emp, #print-area .vs-h { background: #fff; }
+  #print-area .vs-h { border-color: #000; }
+}
