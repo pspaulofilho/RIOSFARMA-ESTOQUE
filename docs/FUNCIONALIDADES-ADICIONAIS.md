@@ -17,4 +17,4 @@ Melhorias de baixo impacto, que não alteram as regras operacionais:
 13. **Contas existentes** podem entrar com o nome ignorando maiúsculas e minúsculas, quando não houver ambiguidade.
 14. **Botão Imprimir na janela do endereço**, além do “Imprimir página” pedido.
 15. **Filtro “Somente produtos com endereço fixo”** na página de lotes.
-16. **Sugestão que leva a sequência 1 em 05/06 direto ao endereço fixo vazio** do produto, quando existe.
+16. **Endereço fixo vazio mostra onde está o produto dele**, com sequência e lote.

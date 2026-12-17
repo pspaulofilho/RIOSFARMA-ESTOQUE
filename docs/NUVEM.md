@@ -41,3 +41,30 @@ create policy "riosfarma atualizar" on public.riosfarma_dados
   using ((auth.jwt() ->> 'email') = 'EMAIL-DO-COMPUTADOR@exemplo.com')
   with check ((auth.jwt() ->> 'email') = 'EMAIL-DO-COMPUTADOR@exemplo.com');
 ```
+
+## Comando SQL das movimentações feitas (v9.2.0, rodar uma vez)
+Tabela separada em que o coletor grava o "Feito". O coletor continua sem permissão para gravar em `riosfarma_dados`.
+Troque os dois e-mails de exemplo pelos dos usuários do computador e do coletor.
+```sql
+create table if not exists public.riosfarma_feitos (
+  ref text not null,
+  chave text not null,
+  feito boolean not null default true,
+  em timestamptz not null default now(),
+  por text,
+  primary key (ref, chave)
+);
+alter table public.riosfarma_feitos enable row level security;
+grant select, insert, update on public.riosfarma_feitos to authenticated;
+
+create policy "riosfarma feitos ler" on public.riosfarma_feitos
+  for select to authenticated using (true);
+create policy "riosfarma feitos inserir" on public.riosfarma_feitos
+  for insert to authenticated
+  with check ((auth.jwt() ->> 'email') in ('EMAIL-DO-COMPUTADOR@exemplo.com', 'EMAIL-DO-COLETOR@exemplo.com'));
+create policy "riosfarma feitos atualizar" on public.riosfarma_feitos
+  for update to authenticated
+  using ((auth.jwt() ->> 'email') in ('EMAIL-DO-COMPUTADOR@exemplo.com', 'EMAIL-DO-COLETOR@exemplo.com'))
+  with check ((auth.jwt() ->> 'email') in ('EMAIL-DO-COMPUTADOR@exemplo.com', 'EMAIL-DO-COLETOR@exemplo.com'));
+```
+Sem essa tabela, o botão "Feito" funciona, mas a marca fica só no coletor, com aviso na tela.

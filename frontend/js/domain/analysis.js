@@ -42,6 +42,20 @@
     return gtxt === 'CONTROLADO' || gtxt === 'CONTROLADOS';
   }
 
+  /** Faixas de validade: [chave, rótulo, cor, de, até, dias por extenso]. 6 e 14 meses são de calendário; os dias saem da data de referência. */
+  function validityRanges(todayIso) {
+    const dias = (m) => U.daysBetween(todayIso, U.addMonths(todayIso, m));
+    const d6 = dias(6), d14 = dias(VALIDITY_MONTHS);
+    return [
+      ['venc', '✖ Vencido', 'red', -Infinity, -1, ''],
+      ['30', 'Vence em até 30 dias', 'red', 0, 30, ''],
+      ['60', '31 a 60 dias', 'orange', 31, 60, ''],
+      ['90', '61 a 90 dias', 'orange', 61, 90, ''],
+      ['6m', '91 dias a 6 meses', 'blue', 91, d6, `91 a ${d6} dias`],
+      ['14m', `6 a ${VALIDITY_MONTHS} meses`, 'blue', d6 + 1, d14, `${d6 + 1} a ${d14} dias`],
+    ];
+  }
+
   /** Agrupa e soma por código dentro de um endereço (registros repetidos são somados). */
   function sumByCode(recs) {
     const m = new Map();
@@ -85,6 +99,9 @@
       else outsideMap.push(r);
     }
     const opPositive = op.filter(isPositive);
+    // Para exibição: o código é controlado se o cadastro ou algum registro dele indicar
+    const ctrlCodes = new Set(Object.keys(controlledCodes));
+    for (const r of stock) if (isCtrl(r)) ctrlCodes.add(String(r.codigo));
 
     // ---------- Base física: mapa completo do pulmão ----------
     const allAddrs = P.allAddresses();
@@ -161,19 +178,15 @@
     };
 
     /** Onde pegar o produto correto para um endereço fixo: menor sequência disponível (1, depois 2, 3…).
-     *  Nunca usa outro endereço fixo do próprio produto. Na sequência 1, prefere 05/06 (que também precisa descer);
-     *  depois a mesma rua e a posição mais próxima. */
+     *  Nunca usa outro endereço fixo do próprio produto. Na mesma sequência, vale a maior quantidade; no empate,
+     *  as alturas 05/06 da sequência 1 (que também precisam descer) e depois o mais próximo. */
     function correctSource(code, target) {
       const own = new Set(fixedOf(code));
       const cands = productLocations(code).filter((l) => !own.has(l.endereco) && l.endereco !== target);
       if (!cands.length) return null;
       const seq = Math.min(...cands.map((l) => l.sequencia ?? 99));
-      let best = null, bestScore = Infinity;
-      for (const l of cands) {
-        if ((l.sequencia ?? 99) !== seq) continue;
-        const score = (seq === 1 && P.parse(l.endereco).alt >= 5 ? 0 : 100000) + distScore(l.endereco, target);
-        if (score < bestScore) { bestScore = score; best = l; }
-      }
+      const desempate = (l) => (seq === 1 && P.parse(l.endereco).alt >= 5 ? 0 : 100000) + distScore(l.endereco, target);
+      const best = cands.filter((l) => (l.sequencia ?? 99) === seq).sort((a, b) => b.quantidade - a.quantidade || desempate(a) - desempate(b))[0];
       return { ...best, tipo: 'correto' };
     }
 
@@ -199,11 +212,14 @@
         const own = new Set(fixedOf(expected));
         item.localizacoes = productLocations(expected).filter((l) => l.endereco !== f.endereco && !own.has(l.endereco));
         item.origemSugerida = correctSource(expected, f.endereco);
-        // Outros locais do produto do fixo: em sequência 1; sem nenhum em sequência 1, somente os de sequência 2
+        // Demais locais do produto do fixo: todos os de sequência 1 e todos os de sequência 2, com a quantidade
         const o = item.origemSugerida;
         const rest = item.localizacoes.filter((l) => !o || o.tipo === 'temporario' || l.endereco !== o.endereco || l.lote !== o.lote);
-        const s1 = rest.filter((l) => l.sequencia === 1);
-        item.outrosLocais = s1.length ? s1 : rest.filter((l) => l.sequencia === 2);
+        // 2ª opção: mesmo produto, lote, validade e sequência em outro endereço, da maior para a menor quantidade
+        const igual = (l) => !!o && o.tipo === 'correto' && l.lote === o.lote && (l.validade || '') === (o.validade || '') && l.sequencia === o.sequencia;
+        item.segundaOpcao = rest.filter(igual).sort((a, b) => b.quantidade - a.quantidade || (a.endereco < b.endereco ? -1 : 1));
+        item.outrosLocais = rest.filter((l) => (l.sequencia === 1 || l.sequencia === 2) && !igual(l))
+          .sort((a, b) => a.sequencia - b.sequencia || b.quantidade - a.quantidade || (a.endereco < b.endereco ? -1 : 1));
       }
       fixedStatus.push(item);
       if (status === 'incorreto') fixedWrong.push({ ...item, outros: others, localizacoesSeq1: seq1Locations(expected) });
@@ -262,6 +278,7 @@
       const irregular = seqIrregularAddrs.has(a) || seq1HighAddrs.has(a) || fixedWrongAddrs.has(a) || controlledOutsideAddrs.has(a);
       addresses.push({
         endereco: a, rua: a.slice(0, 2), status, irregular, fixo: isFixed, areaControlados: P.isControlledArea(a),
+        temControlado: [...e.produtos].some((c) => ctrlCodes.has(c)),
         total: e.total, produtos: [...e.produtos], registros: e.registros, paleteFechado: e.produtos.size === 1,
         categoria: status === 'vazio' ? emptyCategory(a, fixed) : null,
       });
@@ -333,6 +350,7 @@
       seqIrregular, fixedStatus, fixedEmpty, fixedWrong, fixedWithoutCorrect, fixedInvalid, controlledOutside, outOfPlace,
       validity, semValidade, multiLots, units, occupied, seq1High, closedIrregular, isClosedPallet, isClosedAddr, seqByHeight, seq1Locations, productLocations, fixedOf,
       isControlledProduct: isCtrl,
+      isControlledCode: (c) => ctrlCodes.has(String(c)),
       isSeqIrregular: (r) => isSeqIrregular(r, isCtrl(r)),
     };
     result.suggestions = RF.suggestions ? RF.suggestions.build(result, state) : [];
@@ -346,5 +364,5 @@
     };
   }
 
-  RF.analysis = { analyze, isSeqIrregular, seqAllowed, allowedHeights, isControlledProduct, sumByCode, emptyCategory, CATEGORY_LABEL, VALIDITY_MONTHS, pick };
+  RF.analysis = { validityRanges, analyze, isSeqIrregular, seqAllowed, allowedHeights, isControlledProduct, sumByCode, emptyCategory, CATEGORY_LABEL, VALIDITY_MONTHS, pick };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -12,23 +12,52 @@
   const STATUS_LABEL = { ocupado: 'Ocupado', vazio: 'Vazio', 'sem-info': 'Aguardando relatório' };
 
   function defaultContent(a) {
+    if (RF.layout.isMobile()) return { main: a.status === 'ocupado' ? (a.paleteFechado ? 'Fech.' : `${a.produtos.length} pr.`) : a.status === 'vazio' ? (a.fixo ? 'Fixo' : 'vazio') : '', qty: a.status === 'ocupado' ? U.fmtNum(a.total) : '' };
     if (a.status === 'ocupado') return { main: a.paleteFechado ? 'Palete fech.' : `${a.produtos.length} prod.`, qty: `${U.fmtNum(a.total)} un.` };
     if (a.status === 'vazio') return { main: a.fixo ? 'Fixo vazio' : 'vazio', qty: '' };
     return { main: '', qty: '' };
   }
 
   function cellHtml(a, opts) {
-    const cls = ['cell', 'st-' + a.status];
+    const cls = ['cell', +a.endereco.slice(3, 5) % 2 ? 'sd-o' : 'sd-e', 'st-' + a.status];
     if (a.fixo) cls.push('fixo');
     if (a.irregular) cls.push('irregular');
-    if (a.areaControlados) cls.push('ctrl');
+    if (a.areaControlados || a.temControlado) cls.push('ctrl');
     if (a.status === 'ocupado' && a.paleteFechado) cls.push('palete');
     if (opts.match && !opts.match(a)) cls.push('dim');
     if (opts.cellClass) cls.push(opts.cellClass(a) || '');
-    const icons = (a.status === 'ocupado' && a.paleteFechado ? '▣' : '') + (a.fixo ? '★' : '') + (a.irregular ? '⚠' : '');
+    const icons = (a.status === 'ocupado' && a.paleteFechado ? '▣' : '') + (a.fixo ? '★' : '') + (a.irregular ? '<b class="al">⚠</b>' : '');
     const { main, qty, tip: extraTip } = (opts.cellContent || defaultContent)(a);
     const tip = `${a.endereco} — ${STATUS_LABEL[a.status]}${a.fixo ? ' · Endereço fixo' : ''}${a.areaControlados ? ' · Área de controlados' : ''}${a.irregular ? ' · Irregularidade' : ''}${a.status === 'ocupado' ? (a.paleteFechado ? ` · Palete fechado (1 produto), ${U.fmtNum(a.total)} un.` : ` · ${a.produtos.length} produto(s), ${U.fmtNum(a.total)} un.`) : ''}${extraTip ? ' · ' + extraTip : ''}`;
     return `<button type="button" class="${cls.join(' ')}" data-addr="${a.endereco}" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="h">${a.endereco.slice(6)}${icons ? `<i aria-hidden="true">${icons}</i>` : ''}</span><span class="c">${esc(main)}</span>${qty ? `<span class="q">${esc(qty)}</span>` : ''}</button>`;
+  }
+
+  /* Coletor: um lado da rua por vez, para os quadrados caberem na tela e serem fáceis de tocar. */
+  let lastSide = 'o';
+  function mobSide(odd, even, positions, opts) {
+    if (!RF.layout.isMobile()) return '';
+    const has = (ps) => ps.some((p) => [...positions.get(p).values()].some((a) => !opts.match || opts.match(a)));
+    const [first, other, alt] = lastSide === 'o' ? [odd, even, 'e'] : [even, odd, 'o'];
+    return 'side-' + (!has(first) && has(other) ? alt : lastSide);
+  }
+  function setSide(sec, s) {
+    lastSide = s;
+    sec.classList.toggle('side-o', s === 'o');
+    sec.classList.toggle('side-e', s === 'e');
+    paintSide(sec);
+  }
+  function paintSide(sec) {
+    for (const b of sec.querySelectorAll('[data-side]')) {
+      const on = sec.classList.contains('side-' + b.dataset.side);
+      b.className = 'btn ' + (on ? 'primary' : 'secondary');
+      b.setAttribute('aria-pressed', String(on));
+    }
+  }
+  function bindSides(host) {
+    for (const sec of host.querySelectorAll('.map-street')) {
+      paintSide(sec);
+      RF.mobile.swipe(sec.querySelector('.map-grid'), () => setSide(sec, 'e'), () => setSide(sec, 'o'));
+    }
   }
 
   /**
@@ -71,32 +100,37 @@
       const odd = [...positions.keys()].filter((p) => p % 2 === 1).sort((a, b) => a - b);
       const even = [...positions.keys()].filter((p) => p % 2 === 0).sort((a, b) => a - b);
       const n = Math.max(odd.length, even.length);
-      const side = (pos) => {
-        if (pos == null) return `<div class="pos empty"></div>` + heights.map(() => '<div class="cell placeholder"></div>').join('');
+      const side = (pos, sd) => {
+        if (pos == null) return `<div class="pos empty ${sd}"></div>` + heights.map(() => `<div class="cell placeholder ${sd}"></div>`).join('');
         const m = positions.get(pos);
-        return `<div class="pos">${U.pad2(pos)}</div>` + heights.map((h) => {
+        return `<div class="pos ${sd}"${RF.layout.isMobile() ? ` role="button" tabindex="0" data-pos="${rua}.${U.pad2(pos)}" aria-label="Posição inteira ${rua}.${U.pad2(pos)}"` : ''}>${U.pad2(pos)}</div>` + heights.map((h) => {
           const a = m.get(h);
           if (a) return cellHtml(a, opts);
           const exists = P.heightExists(`${rua}.${U.pad2(pos)}.${U.pad2(h)}`);
-          return exists ? '<div class="cell placeholder"></div>' : '<div class="cell none" aria-hidden="true"></div>';
+          return exists ? `<div class="cell placeholder ${sd}"></div>` : `<div class="cell none ${sd}" aria-hidden="true"></div>`;
         }).join('');
       };
-      const headSide = `<div class="pos head">Pos.</div>` + heights.map((h) => `<div class="hh">Alt. ${U.pad2(h)}</div>`).join('');
+      const headSide = (sd) => `<div class="pos head ${sd}">Pos.</div>` + heights.map((h) => `<div class="hh ${sd}">Alt. ${U.pad2(h)}</div>`).join('');
       let rowsHtml = '';
-      for (let i = 0; i < n; i++) rowsHtml += side(odd[i]) + side(even[i]);
+      for (let i = 0; i < n; i++) rowsHtml += side(odd[i], 'sd-o') + side(even[i], 'sd-e');
       parts.push(`
-        <section class="map-street" aria-label="Rua ${rua}">
+        <section class="map-street ${mobSide(odd, even, positions, opts)}" aria-label="Rua ${rua}">
           <h3>Rua ${rua} <span class="muted small">ímpar 01–${U.pad2(st.impar)} · par 02–${U.pad2(st.par)} · alturas ${opts.compactHeights ? heights.map(U.pad2).join(', ') : `${U.pad2(st.min)}–06`}</span></h3>
-          <div class="map-sides"><span>◀ Lado ímpar</span><span>Lado par ▶</span></div>
+          ${RF.layout.isMobile() ? '<div class="map-sides seg big" role="group" aria-label="Lado da rua"><button type="button" data-side="o">◀ Lado ímpar</button><button type="button" data-side="e">Lado par ▶</button></div>' : '<div class="map-sides"><span>◀ Lado ímpar</span><span>Lado par ▶</span></div>'}
           <div class="map-grid" style="--h:${heights.length}">
             <div class="street" style="grid-column:${heights.length + 2};grid-row: 1 / span ${n + 1}"><span>RUA ${rua}</span></div>
-            ${headSide}${headSide}
+            ${headSide('sd-o')}${headSide('sd-e')}
             ${rowsHtml}
           </div>
         </section>`);
     }
     host.innerHTML = parts.length ? parts.join('') : `<p class="muted">${esc(opts.emptyText || 'Nenhum endereço para exibir com estes filtros.')}</p>`;
+    if (RF.layout.isMobile()) bindSides(host);
     host.onclick = (e) => {
+      const s = e.target.closest('[data-side]');
+      if (s) { setSide(s.closest('.map-street'), s.dataset.side); return; }
+      const p = e.target.closest('[data-pos]');
+      if (p) { RF.mobile.openPosition(p.dataset.pos); return; }
       const b = e.target.closest('[data-addr]');
       if (b) showAddress(b.dataset.addr);
     };
@@ -105,11 +139,12 @@
 
   /** Legenda padrão — as mesmas cores em todos os mapas. */
   function legend(extra) {
-    return `<div class="legend" aria-label="Legenda">
+    const html = `<div class="legend" aria-label="Legenda">
       <span class="lg st-ocupado">■ Ocupado (2+ produtos)</span><span class="lg st-ocupado palete">▣ Palete fechado (1 produto)</span>
       <span class="lg st-vazio">□ Vazio</span><span class="lg fixo-vazio">★ Fixo vazio</span>
       <span class="lg irregular">⚠ Com alerta</span><span class="lg fixo">★ Endereço fixo</span>
-      <span class="lg ctrl">🔒 Área de controlados</span>${extra || ''}</div>`;
+      <span class="lg ctrl">🔒 Controlado</span><span class="lg ctrl">🔒 Controlado com irregularidade <b class="al">⚠</b></span>${extra || ''}</div>`;
+    return RF.layout.isMobile() ? `<details class="leg-box"><summary>🎨 Legenda das cores</summary>${html}</details>` : html;
   }
 
   /** Texto de onde pegar o produto para um fixo vazio (com sequência e lote). */
@@ -118,15 +153,22 @@
     const loc = (l) => `<strong>${esc(l.endereco)}</strong> (seq. ${l.sequencia ?? '—'}${l.lote ? `, lote ${esc(l.lote)}` : ''}, ${U.fmtNum(l.quantidade)} un.)`;
     let h;
     if (!o) h = `O produto ${esc(fs.codigo)} não foi encontrado em nenhum local e não há produto em sequência 1 nas alturas 05/06 compatível para ocupar o fixo temporariamente.`;
-    else if (o.tipo === 'temporario') h = `O produto ${esc(fs.codigo)} não foi encontrado em nenhum local. Por enquanto, coloque o produto <strong>${esc(o.codigo)}</strong> — ${esc(o.descricao)} (sequência 1 em altura 05/06) que está em ${loc(o)}.`;
+    else if (o.tipo === 'temporario') h = `O produto ${esc(fs.codigo)} não foi encontrado em nenhum local. Por enquanto, coloque o produto <strong>${esc(o.codigo)}</strong> — ${RF.ui.prodName(o)} (sequência 1 em altura 05/06) que está em ${loc(o)}.`;
     else h = `Pegar o produto ${esc(fs.codigo)} em ${loc(o)}${o.sequencia !== 1 ? ' — não há o produto em sequência 1 em outro local' : ''}.`;
-    const outros = fs.outrosLocais || [];
-    return h + (outros.length ? ` Outros locais do produto${outros[0].sequencia === 2 ? ' (sem outro em sequência 1, sequência 2)' : ' em sequência 1'}: ${outros.map(loc).join(', ')}.` : '');
+    return h + RF.suggestions.locais(fs).map(([t, l]) => `<br><strong>${t}:</strong> ${l.map(loc).join(', ')}.`).join('');
+  }
+
+  /** Produto em sequência 1 fora do endereço fixo dele: mostra qual é o fixo e quanto há lá. */
+  function fixoDoProduto(r, an, addr) {
+    if (!an.hasImport || r.sequencia !== 1 || !(Number(r.estoque) > 0)) return '';
+    const fixos = RF.suggestions.fixosDoProduto(an, r.codigo);
+    if (!fixos.length || fixos.some((f) => f.endereco === addr)) return '';
+    return `<div class="fx-hint"><b>★ Tem endereço fixo:</b> ${fixos.map((f) => `<button type="button" class="link addr" data-go-addr="${esc(f.endereco)}">${esc(f.endereco)}</button> <span>${esc(f.texto)}</span>`).join(' · ')}</div>`;
   }
 
   /** Conteúdo exato de um endereço (independe de filtros anteriores). */
   /** Coletor: um cartão por registro, com todas as informações do produto no endereço. */
-  function mobileCard(r, an, f) {
+  function mobileCard(r, an, f, addr) {
     const t = new Date();
     const todayIso = U.isoFromParts ? U.isoFromParts(t.getFullYear(), t.getMonth() + 1, t.getDate()) : t.toISOString().slice(0, 10);
     let venc = '';
@@ -140,7 +182,8 @@
       an.isClosedPallet && an.isClosedPallet(r) ? RF.ui.pill('Palete fechado', 'blue', '▣') : '',
     ].filter(Boolean).join(' ');
     return `<article class="pcard${Number(r.estoque) > 0 ? '' : ' zero'}">
-      <h4>${an.isControlledProduct(r) ? `<span class="ctrl-name">${esc(r.descricao || 'Produto sem nome')}</span>` : esc(r.descricao || 'Produto sem nome')}</h4>
+      <h4>${RF.ui.prodName(r, 'Produto sem nome')}</h4>
+      ${fixoDoProduto(r, an, addr)}
       <dl>
         <dt>Código</dt><dd><strong>${esc(r.codigo)}</strong></dd>
         <dt>Estoque</dt><dd><strong>${U.fmtNum(r.estoque)}</strong></dd>
@@ -165,25 +208,14 @@
       if (an.seqIrregular.some((r) => r.endereco === addr)) issues.push('Sequência 5+ abaixo da altura permitida');
       const fw = an.fixedWrong.find((x) => x.endereco === addr);
       if (fw) issues.push(`Produto incorreto no fixo (esperado ${fw.codigo}${fw.esperadoPresente ? ', também presente' : ', ausente'})`);
-      if (an.controlledOutside.some((r) => r.endereco === addr)) issues.push('Produto controlado fora da área');
+      if (an.controlledOutside.some((r) => r.endereco === addr)) issues.push('Produto controlado fora da área: levar para a Rua 03');
     }
     const fs = f ? an.fixedStatus.find((x) => x.endereco === addr) : null;
-    // Vazios mais próximos permitidos para cada produto com alerta neste endereço
-    const alertRecs = [];
-    if (a && a.irregular) {
-      const fw = an.fixedWrong.find((x) => x.endereco === addr);
-      for (const r of a.registros) {
-        if (!(Number(r.estoque) > 0)) continue;
-        const why = an.seq1High.includes(r) ? 'sequência 1 em 05/06' : an.seqIrregular.includes(r) ? 'sequência 5+ baixa' : an.controlledOutside.includes(r) ? 'controlado fora da área' : fw && String(r.codigo) !== String(fw.codigo) ? 'outro produto no fixo' : '';
-        if (why) alertRecs.push({ r, why, near: RF.suggestions.nearestEmpties(an, st, r, 3) });
-      }
-    }
-    const nearHtml = alertRecs.length ? `<div class="near-box"><strong>📍 Vazios mais próximos para levar o produto</strong> <span class="small muted">(altura permitida para a sequência, vínculo fixo e área de controlados; sem reservar — confira antes de mover)</span>
-      ${alertRecs.map((x) => `<div class="near-row"><span><b>${esc(x.r.codigo)}</b> ${esc(x.r.descricao || '')} · lote ${esc(x.r.lote || '—')} · seq. ${x.r.sequencia ?? '—'} <span class="pill sm orange">${esc(x.why)}</span></span>
-        <span class="near-list">${x.near.length ? x.near.map((n, i) => `<button class="link addr" data-near="${esc(n.endereco)}" title="Abrir ${esc(n.endereco)}">${i + 1}º ${esc(n.endereco)}</button>${n.fixoProprio ? ' <span class="pill sm green">★ fixo do produto</span>' : ''}`).join(' · ') : '<span class="muted">Nenhum vazio compatível no último relatório</span>'}</span></div>`).join('')}</div>` : '';
     const physical = P.classify(addr);
     const rows = recs.slice().sort((x, y) => (String(x.codigo) < String(y.codigo) ? -1 : 1));
+    const mob = RF.layout.isMobile();
     const body = `
+      ${mob ? RF.mobile.addrNav(addr) : ''}
       <div class="addr-head">
         <div class="addr-big">${esc(addr)}</div>
         <div class="addr-tags">
@@ -193,19 +225,14 @@
           ${f ? RF.ui.pill('Endereço fixo', 'orange', '★') : ''}
         </div>
       </div>
-      ${f ? `<p class="fixed-info"><strong>★ Fixo de:</strong> ${esc(f.codigo)} — ${esc(f.descricao || 'sem nome no cadastro')}</p>` : ''}
+      ${f ? `<p class="fixed-info"><strong>★ Fixo de:</strong> ${esc(f.codigo)} — ${RF.ui.prodName(f, 'sem nome no cadastro')}</p>` : ''}
       ${fs && fs.status === 'vazio' ? `<div class="alert info">★ Fixo vazio. ${fixedPickHtml(fs)}</div>` : ''}
       ${issues.length ? `<div class="alert warn"><strong>⚠ Irregularidades:</strong> ${esc(issues.join(' · '))}</div>` : ''}
-      ${nearHtml}
       ${!an.hasImport ? '<div class="alert info">Nenhum relatório aplicado ainda: a ocupação deste endereço é desconhecida.</div>' : ''}
       <p><strong>${rows.length}</strong> registro(s) neste endereço · <strong>${U.fmtNum(a ? a.total : rows.reduce((s, r) => s + Math.max(0, Number(r.estoque)), 0))}</strong> unidade(s)</p>
-      ${rows.length && RF.layout.isMobile() ? `<div class="pcards">${rows.map((r) => mobileCard(r, an, f)).join('')}</div>` : rows.length ? `<table class="mini"><thead><tr><th>Código</th><th>Produto</th><th>Lote</th><th>Validade</th><th>Seq.</th><th>Estoque</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="${Number(r.estoque) > 0 ? '' : 'zero'}"><td>${esc(r.codigo)}</td><td>${an.isControlledProduct(r) ? `<span class="ctrl-name">${esc(r.descricao)}</span>` : esc(r.descricao)}</td><td>${esc(r.lote)}</td><td>${U.fmtDate(r.validade)}</td><td>${r.sequencia == null ? '—' : r.sequencia}</td><td class="t-num">${U.fmtNum(r.estoque)}</td></tr>`).join('')}
+      ${rows.length && RF.layout.isMobile() ? `<div class="pcards">${rows.map((r) => mobileCard(r, an, f, addr)).join('')}</div>` : rows.length ? `<table class="mini"><thead><tr><th>Código</th><th>Produto</th><th>Lote</th><th>Validade</th><th>Seq.</th><th>Estoque</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr class="${Number(r.estoque) > 0 ? '' : 'zero'}"><td>${esc(r.codigo)}</td><td>${RF.ui.prodName(r)}${fixoDoProduto(r, an, addr)}</td><td>${esc(r.lote)}</td><td>${U.fmtDate(r.validade)}</td><td>${r.sequencia == null ? '—' : r.sequencia}</td><td class="t-num">${U.fmtNum(r.estoque)}</td></tr>`).join('')}
       </tbody></table>` : '<p class="muted">Nenhum produto registrado neste endereço no último relatório.</p>'}`;
-    setTimeout(() => {
-      const dlg = [...document.querySelectorAll('.modal-back')].pop();
-      if (dlg) dlg.addEventListener('click', (e) => { const b = e.target.closest('[data-near]'); if (b) { e.preventDefault(); dlg.remove(); showAddress(b.dataset.near); } });
-    }, 0);
     RF.ui.modal({
       title: `Endereço ${addr}`, body: RF.ui.raw(body), wide: true,
       actions: [
@@ -214,6 +241,9 @@
         { label: 'Fechar', cls: 'primary', value: null },
       ],
     });
+    const dlg = [...document.querySelectorAll('.modal-back')].pop().querySelector('.modal');
+    if (mob) RF.mobile.enhanceAddress(dlg, addr);
+    else dlg.addEventListener('click', (e) => { const b = e.target.closest('[data-go-addr]'); if (b) { dlg.querySelector('header .close').click(); showAddress(b.dataset.goAddr); } });
   }
 
   RF.ui = RF.ui || {};

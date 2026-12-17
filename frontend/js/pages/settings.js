@@ -17,7 +17,7 @@
     { key: 'lotes', label: 'Lotes em vários endereços (mesmo lote, validade e sequência)', rows: (an) => an.multiLots, cols: [C.codigo, C.descricao, C.lote, C.validade, C.sequencia, { key: 'fixo', label: 'Endereço fixo', get: (r) => (r.temFixo ? r.enderecosFixos.join(' | ') : '') }, { key: 'enderecos', label: 'Endereços', get: (r) => r.enderecos.map((x) => `${x.endereco}: ${x.quantidade}`).join(' | ') }, { key: 'total', label: 'Total', type: 'num' }], rua: false },
     { key: 'validades', label: 'Validades (vencidos e até 14 meses)', rows: (an) => an.validity, cols: [{ key: 'situacao', label: 'Situação' }, C.validade, { key: 'dias', label: 'Dias', type: 'num' }, C.codigo, C.descricao, C.lote, C.endereco, C.sequencia, C.estoque] },
     { key: 'controlados', label: 'Controlados fora da área', rows: (an) => an.controlledOutside, cols: [C.endereco, C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque] },
-    { key: 'sugestoes', label: 'Sugestões de organização', rows: (an) => an.suggestions, cols: [{ key: 'tipo', label: 'Tipo' }, C.codigo, C.descricao, C.sequencia, C.estoque, { key: 'origem', label: 'Origem' }, { key: 'destino', label: 'Destino', get: (r) => r.destino || '—' }, { key: 'observacao', label: 'Observação' }] },
+    { key: 'sugestoes', label: 'Sugestões de organização', rows: (an) => an.suggestions, cols: [{ key: 'origem', label: 'Endereço' }, { key: 'tipo', label: 'Situação' }, C.codigo, C.descricao, C.lote, C.sequencia, C.estoque, { key: 'movimento', label: 'Pegar em ➜ levar para', get: RF.suggestions.movimento }, { key: 'locais', label: 'Onde mais há o produto', get: RF.suggestions.locaisTxt }, { key: 'observacao', label: 'Observação' }] },
   ];
 
   RF.router.register('relatorios', {

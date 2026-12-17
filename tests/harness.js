@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '..');
 const FRONT = path.join(ROOT, 'frontend');
 
 const CORE_SCRIPTS = [
-  'js/core/util.js', 'js/domain/physical.js', 'js/domain/suggestions.js', 'js/domain/analysis.js',
+  'js/core/util.js', 'js/domain/physical.js', 'js/domain/suggestions.js', 'js/domain/analysis.js', 'js/domain/lookup.js', 'js/domain/compare.js',
   'js/core/db.js', 'js/core/migrate.js', 'js/core/store.js', 'js/core/auth.js', 'js/core/cloud.js', 'js/core/theme.js',
   'js/import/mapping.js', 'js/import/validate.js', 'js/import/readers.js',
 ];

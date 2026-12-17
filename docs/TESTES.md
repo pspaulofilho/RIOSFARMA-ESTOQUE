@@ -99,3 +99,22 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 - **Migração com o banco real do sistema anterior**: testada com um banco antigo simulado (mesmo formato do v7.0), não com o banco real do usuário, de propósito, para não alterá-lo. Na primeira abertura no navegador onde o v7.0 era usado, confira as contas e o estoque. Faça antes um backup pelo sistema anterior, se possível.
 - **PDF real “WMS: Lote e Validade dos Produtos”**: testado com um PDF sintético do mesmo layout. Nenhum PDF real foi fornecido.
 - Arquivos XLS, XLSB e ODS: suportados pelo SheetJS, mas não testados com arquivos reais.
+
+## v9.2.0 (16/12/2026): coletor com busca única, navegação, movimentações e toque
+- Automatizados: 42/42 sem relatórios reais e 43/43 com eles. Novo teste 28 (busca, vizinhos e posição inteira); o teste 27 passou a cobrir o "Feito" com Supabase simulado: tabela ausente, envio da marca guardada, recebimento no computador, desfazer e relatório novo.
+- Navegador isolado, 360x640: busca por endereço, posição, código e nome; anterior e próximo por botão e por deslize simulado; botão Voltar fecha a janela; Feito e Desfazer sem alterar o estoque; nenhuma página mais larga que a tela.
+- Computador: mapa com os dois lados e marca "Feitas" em Alertas e sugestões.
+- Não verificado: aparelho coletor físico e a tabela `riosfarma_feitos` no Supabase real.
+
+## v9.3.0 e v9.4.0 (16/12/2026)
+- Novos testes: 29 (filtros das movimentações), 30 (destino mais próximo e Rua 06 em último caso) e 31 (comparação de relatórios).
+- Com o relatório real, 94 sugestões ainda vão para a Rua 06: são todas de sequência 1 (alturas 00 a 04) e os 79 vazios compatíveis das Ruas 01 a 05 já estão todos usados.
+
+## v9.6.0 (16/12/2026)
+- Sugestões sem endereço de destino (testes 18b, 18d, 18e e 29) e novas faixas de validade (teste 30). O teste antigo de destino mais próximo e Rua 06 foi retirado junto com a função.
+
+## v9.7.0
+- Testes 18b (sugestão do fixo vazio) e 27 (marca de feito só no coletor) ampliados; mapa dos fixos ocultar/mostrar e Feito conferidos no navegador isolado.
+
+## v9.8.0 (17/12/2026)
+- Novo teste 29b (maior quantidade, 2ª opção, fixo do produto, Rua 06 por último); 18b e 29 atualizados. Aviso de endereço fixo conferido na janela do endereço, no computador e no coletor.

@@ -13,9 +13,9 @@
       <article class="card issue">
         <header>${addrLink(f.endereco)} <span class="pill red">⚠ Produto incorreto</span></header>
         <dl class="facts">
-          <dt>Produto esperado</dt><dd><strong>${esc(f.codigo)}</strong> — ${esc(f.descricao || 'sem nome no cadastro')}</dd>
+          <dt>Produto esperado</dt><dd><strong>${esc(f.codigo)}</strong> — ${RF.ui.prodName(f, 'sem nome no cadastro')}</dd>
           <dt>Situação do esperado</dt><dd>${f.esperadoPresente ? `<span class="pill orange">também presente</span> ${U.fmtNum(f.quantidadeEsperado)} un. neste endereço` : '<span class="pill red">ausente deste endereço</span>'}</dd>
-          <dt>Encontrado(s)</dt><dd>${f.outros.map((o) => `<div><strong>${esc(o.codigo)}</strong> — ${esc(o.descricao)} · ${U.fmtNum(o.quantidade)} un.${o.registros > 1 ? ` <span class="muted">(${o.registros} registros somados)</span>` : ''}</div>`).join('')}</dd>
+          <dt>Encontrado(s)</dt><dd>${f.outros.map((o) => `<div><strong>${esc(o.codigo)}</strong> — ${RF.ui.prodName(o)} · ${U.fmtNum(o.quantidade)} un.${o.registros > 1 ? ` <span class="muted">(${o.registros} registros somados)</span>` : ''}</div>`).join('')}</dd>
           <dt>Esperado em sequência 1</dt><dd>${f.localizacoesSeq1.length ? locList(f.localizacoesSeq1) : '<span class="muted">Não encontrado em sequência 1 no último relatório.</span>'}</dd>
         </dl>
       </article>`).join('')}</div>`;
@@ -56,7 +56,7 @@
             <tr><td>5</td><td>Da altura 04 em diante</td><td>Qualquer altura</td></tr>
             <tr><td>6 ou maior</td><td>Somente alturas 05 e 06</td><td>Qualquer altura</td></tr>
           </tbody></table>
-          <p class="small muted">Sequência 1 em 05/06 aparece em Alertas e sugestões com prioridade máxima. As regras também orientam os destinos sugeridos.</p>
+          <p class="small muted">Sequência 1 em 05/06 aparece em Alertas e sugestões com prioridade máxima.</p>
         </details>
         ${RF.layout.noImportNotice()}
         <div id="t"></div><div id="t1"></div>`;

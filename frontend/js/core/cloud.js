@@ -10,6 +10,7 @@
   const RF = (g.RF = g.RF || {});
   const CFG_KEY = 'rf_cloud';
   const TABLE = 'riosfarma_dados';
+  const TABLE_FEITOS = 'riosfarma_feitos';
   const ROW = 'principal';
   const SYNC_KEYS = ['stock', 'fixed', 'positions', 'blocked', 'controlledCodes', 'lastImport', 'sugMarks'];
 
@@ -126,6 +127,42 @@
     }
   }
 
+  /* Movimentações feitas: tabela própria, única em que o coletor grava. Envia as pendentes e lê as demais. */
+  let feitosFila = Promise.resolve();
+  const feitosInfo = { erro: '', semTabela: false };
+  function syncFeitos() {
+    const run = feitosFila.then(doSyncFeitos);
+    feitosFila = run.catch(() => {});
+    return run;
+  }
+  async function doSyncFeitos() {
+    if (!configured()) return { mudou: false };
+    try {
+      const c = await session();
+      const f = RF.store.state.feitos;
+      const pend = f ? Object.entries(f.marks || {}).filter(([, v]) => v.pend) : [];
+      if (pend.length) {
+        await call(`/rest/v1/${TABLE_FEITOS}?on_conflict=ref,chave`, {
+          method: 'POST',
+          headers: authHeaders(c, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify(pend.map(([chave, v]) => ({ ref: f.ref, chave, feito: v.feito, em: v.em, por: v.por || '' }))),
+        }, c);
+        await RF.store.feitosEnviados(f.ref, pend.map(([k, v]) => [k, v.em]));
+      }
+      const li = RF.store.state.lastImport;
+      let mudou = false;
+      if (li && li.data) {
+        const rows = await call(`/rest/v1/${TABLE_FEITOS}?ref=eq.${encodeURIComponent(li.data)}&select=chave,feito,em,por`, { headers: authHeaders(c) }, c);
+        mudou = await RF.store.mergeFeitos(li.data, Array.isArray(rows) ? rows : []);
+      }
+      Object.assign(feitosInfo, { erro: '', semTabela: false });
+      return { mudou, enviados: pend.length };
+    } catch (e) {
+      Object.assign(feitosInfo, { erro: e.message, semTabela: e.status === 404 });
+      throw e;
+    }
+  }
+
   /* Envio automático no computador: alguns segundos depois de cada alteração dos dados sincronizados. */
   let timer = null, lastSig = null;
   const sig = () => { const st = RF.store.state; return [st.lastImport && st.lastImport.data, JSON.stringify(st.fixed).length, JSON.stringify(st.controlledCodes).length, JSON.stringify(st.sugMarks || {}).length, (st.positions || []).length, st.stock.length].join('|'); };
@@ -158,5 +195,5 @@
     return { configurado: configured(), url: c ? c.url : '', email: c ? c.email : '', ultimoEnvio: status.ultimaEnvio || sent, dadosDe: status.dadosDe || seen, ...status };
   }
 
-  RF.cloud = { connect, disconnect, push, pull, watch, startPolling, stopPolling, configured, info, payload, onStatus: (fn) => listeners.add(fn), TABLE, ROW, SYNC_KEYS };
+  RF.cloud = { connect, disconnect, push, pull, watch, startPolling, stopPolling, syncFeitos, feitosInfo, configured, info, payload, onStatus: (fn) => listeners.add(fn), TABLE, ROW, SYNC_KEYS };
 })(typeof window !== 'undefined' ? window : globalThis);

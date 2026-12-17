@@ -59,11 +59,11 @@ Cada regra existe em **um único lugar** no código. Entre parênteses está o a
 - O cadastro só muda por edição, importação explícita (mesclar ou substituir) ou restauração de backup. Ele **não** muda ao importar estoque.
 - **Produto incorreto no fixo**: há produto com saldo diferente do esperado. A tela mostra o endereço, os produtos encontrados (registros repetidos somados), o produto esperado, se ele está ausente ou também presente, e **todas as localizações do código esperado em sequência 1 com saldo positivo**, com a quantidade de cada uma. Outras sequências nunca entram nessa lista. Se não houver nenhuma, isso é informado.
 - **Endereço fixo vazio**: nenhum produto no fixo. O sistema mostra **onde pegar o produto**, sempre com o **lote** e a sequência:
-  1. o produto correto em **sequência 1**, preferindo um local nas alturas 05/06 (que também precisa descer), depois a mesma rua e a posição mais próxima;
+  1. o produto correto em **sequência 1**, no endereço com a **maior quantidade** (v9.8.0); no empate, alturas 05/06 e depois o mais próximo. A **2ª opção** lista os outros endereços com o mesmo lote, validade e sequência, da maior para a menor quantidade;
   2. sem sequência 1 em outro local, o produto correto na **menor sequência disponível** (2, depois 3, 4…);
   3. sem o produto em nenhum local, **outro produto em sequência 1 nas alturas 05/06**, de preferência um **palete fechado**, para ocupar o fixo **temporariamente** até o produto correto voltar. Cada local é sugerido para um único fixo, e a área de controlados só recebe produto controlado (e vice-versa).
 
-  Outro endereço fixo do mesmo produto nunca é usado como origem. “Pegar em” mostra endereço, quantidade, sequência e lote (sem o código; no temporário, o nome do outro produto). “Outros locais do produto do fixo” lista os demais locais em **sequência 1**; se não houver nenhum, somente os de **sequência 2** — agrupados por lote, com o lote escrito uma vez e cada endereço separado.
+  Outro endereço fixo do mesmo produto nunca é usado como origem. “Pegar em” mostra endereço, quantidade, sequência e lote (sem o código; no temporário, o nome do outro produto). “Outros locais” lista **todos** os demais locais em **sequência 1** e **todos** os de **sequência 2**, com a quantidade (v9.8.0); sem sequência 2, só os de sequência 1 — agrupados por lote, com o lote escrito uma vez e cada endereço separado.
 - Na página de endereços fixos, os alertas ficam em destaque: **outro produto no fixo** em vermelho cheio e **fixo vazio** em laranja cheio; os quadros do topo e o filtro “Mostrar” exibem só os fixos com alerta, só vazios, só outro produto ou só corretos.
 - A página de endereços fixos mostra o **mapa do pulmão completo** (todas as alturas) **só das ruas que têm endereço fixo**, com destaque nos fixos, coloridos pela situação: correto, vazio (com o local de onde pegar) e outro produto. Os demais endereços aparecem esmaecidos.
 - **Fixos sem produto correto**: fixos válidos onde o produto esperado não tem saldo.
@@ -85,10 +85,12 @@ Considera produtos com saldo positivo **vencidos** ou com vencimento em até **1
 - Cabeçalhos repetidos, rodapés e totais são reconhecidos e não contam como erro.
 
 ## Sugestões de organização (`frontend/js/domain/suggestions.js`)
-- Prioridade máxima: **palete fechado em altura irregular** (sequência 1 em 05/06 ou sequência 5+ baixa).
-- Depois, **sequência 1 nas alturas 05/06**, para descer a 00–04. Quando o produto tem endereço fixo vazio, o destino é esse fixo.
-- Depois vêm **abastecer endereço fixo vazio** (pela ordem acima, inclusive o temporário), controlado fora da área, liberar endereço fixo e sequência 5+ abaixo da altura permitida.
-- Destinos possíveis: só endereços do mapa, vazios no último relatório e na altura permitida para a sequência. O destino respeita o vínculo fixo: um fixo só recebe o próprio produto, que tem preferência. A área de controlados fica reservada aos produtos controlados. Cada destino é sugerido uma única vez.
+- Desde a v9.6.0 só o que envolve **endereço fixo** tem endereço de destino (v9.8.0). A lista mostra o endereço, o produto e a situação: **Endereço fixo** (vazio ou com outro produto), **Altura irregular**, **Palete fechado** e **Controlado**. Um item pode ter mais de uma.
+- **Para onde levar** (v9.8.0): fixo vazio recebe o produto dele; produto com endereço fixo próprio, em sequência 1 (ou com o fixo vazio), vai para o fixo dele; produto que ocupa o fixo de outro e não tem fixo vai para o vazio compatível mais próximo, com a Rua 06 só em último caso.
+- **Controlado fora da área**: indica somente “Levar para a Rua 03”, sem endereço, a não ser que o produto tenha endereço fixo.
+- **Endereço fixo vazio**: mantém a sugestão de onde pegar o produto ou, se não houver, de outro para ocupar o lugar por enquanto.
+- **Palete fechado** sem irregularidade não é pendência nem entra nos contadores: aparece só com o filtro Palete fechado ligado.
+- Prioridade: palete fechado em altura irregular (máxima); sequência 1 em 05/06; controlado fora da área e fixo vazio; outro produto no fixo; sequência 5+ baixa.
 
 ## Dashboard
 Além dos indicadores, mostra o gráfico **Endereços do pulmão** (total, ocupados e vazios, nas mesmas cores do mapa), **fixos abastecidos com produto incorreto**, **palete fechado em altura irregular**, **sequência 1 em altura irregular** e o gráfico **Em qual altura está cada sequência**: uma barra por sequência (1 a 5 e 6 ou mais) dividida em alturas baixas (00–02), médias (03–04) e altas (05–06), com a altura mais comum e o total. A tabela detalhada por altura fica em “Ver tabela detalhada por altura”.
@@ -124,12 +126,10 @@ Altura que não existe na rua (nenhum endereço cadastrado no mapa naquela rua e
 
 ## Sugestões: ignorar e lista por rua
 - Cada sugestão pode ser marcada como **⊘ Ignorada** (e desfeita com ↺ Desfazer). A marcação vale só para o relatório atual: ao aplicar um novo relatório, tudo volta a ficar pendente. O número no menu mostra só as pendentes.
-- **Lista de movimentações por rua**: imprime as sugestões pendentes (com os filtros da tabela), uma folha por rua, na ordem de percurso (endereço de origem), com quadrado para marcar “feito”, responsável e data.
-
-## Janela do endereço: vazios mais próximos
-Para cada produto com alerta no endereço, mostra os 3 vazios mais próximos permitidos (altura da sequência, vínculo fixo, área de controlados). O fixo vazio do próprio produto vem primeiro. É só indicação: não reserva o endereço.
+- **Lista de sugestões por rua**: imprime as sugestões pendentes (com os filtros da tabela), uma folha por rua, na ordem de percurso (endereço de origem), com quadrado para marcar “feito”, responsável e data.
 
 ## Validades
+- Faixas (v9.6.0): vencido, até 30, 31 a 60, 61 a 90, **91 dias a 6 meses** e **6 a 14 meses**. Os dias de 6 e 14 meses são calculados pelo calendário a partir de hoje.
 Faixas: vencido, até 30 dias, 31–60, 61–90 e mais de 90 dias (clique para filtrar). O mapa tem o filtro “Vencido ou vencendo em até 90 dias”. Aviso **“Lote que vence antes está mais alto”**: mesmo produto, lote que vence antes numa altura maior que outro lote que vence depois (só aviso, nenhuma regra muda).
 
 ## Busca rápida
@@ -155,3 +155,19 @@ Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PD
 - Nome de produto controlado: branco em negrito sobre fundo vermelho, em Produtos e na janela do endereço.
 - Coletor: menu inclui **Produtos**; campo **📍 Endereço** fixo abaixo do topo em todas as telas (aceita 01.01.01, 010101 ou 01,01,01; Enter abre o endereço); produtos do endereço em cartões (produto, código, estoque, lote, sequência, validade, fornecedor); nenhuma opção de impressão ou CSV.
 - v9.1.1: tela Nuvem com campos "Endereço do projeto", "Chave pública", "E-mail (computador|coletor)" e "Senha (computador|coletor)"; sem o aviso sobre senha/chave e sem o guia de configuração na tela (o passo a passo e o SQL ficam em `docs/NUVEM.md`).
+
+## Coletor — v9.2.0 (`domain/lookup.js`, `ui/mobile.js`, `pages/moves.js`)
+- **Busca única** no topo: endereço (`01.01.01`, `010101`, `1,1,1`), posição (`01.01`, `0101`), código, nome ou lote. Seis números que formam um endereço do mapa abrem o endereço; senão, valem como código. O botão ABC/123 troca o teclado.
+- **Vizinhos**: ◀ ▶ andam na mesma rua, no mesmo lado (ímpar/par) e na mesma altura; ▲ ▼ mudam a altura. Deslizar o dedo na janela faz o mesmo que ◀ ▶.
+- **Posição inteira**: todas as alturas, da mais alta para a mais baixa.
+- **Sugestões** (coletor): por rua, com os quatro filtros, com "Feito" e "Desfazer". A marca não altera estoque nem mapa; vale até o próximo relatório e vai para a tabela `riosfarma_feitos`. Sem internet, fica guardada e é enviada depois. Desde a v9.7.0 a marca **aparece somente no coletor**; no computador a sugestão continua pendente até o próximo relatório. O botão também está em Endereços fixos, na lista de fixos vazios. Havendo marcas diferentes para a mesma sugestão, vale a última enviada.
+- **Mapa no coletor**: um lado da rua por vez (botões ou deslizar); tocar no número da posição abre a posição inteira.
+
+## Controlados em preto e filtros das movimentações — v9.3.0 (substitui a cor vermelha da v9.1.0)
+- Mapa (computador e coletor): endereço da área de controlados **com produto** em preto, textos brancos em negrito; **vazio** em verde claro, igual aos demais (fixo vazio com borda verde-escura). Irregularidade: ⚠ em etiqueta vermelha. O nome do produto controlado continua branco em negrito sobre vermelho.
+
+## Controlados e comparação — v9.4.0
+- **Controlados**: nome branco em negrito sobre vermelho em **todas** as telas; no mapa, todo endereço com produto controlado fica preto, inclusive fora da área de controlados (com a etiqueta vermelha ⚠).
+- **Comparação de relatórios** (`domain/compare.js`, `pages/compare.js`): percentual de registros com saldo no lugar certo, divergências por tipo e por rua, e o que foi resolvido, surgiu ou continua. Os dois relatórios são avaliados com o cadastro atual. Desde a v9.5.0, **somente no computador**, com gráficos: evolução do percentual nas últimas importações e barras anterior × atual por tipo e por rua.
+- Endereços fixos (v9.7.0): o botão **Ocultar mapa / Mostrar mapa** vale para o aparelho e fica lembrado. Tocar num dos cartões do topo, que filtram o mapa, mostra o mapa de novo.
+- Janela do endereço (v9.8.0): produto em **sequência 1** que tem endereço fixo em outro lugar mostra o fixo dele e a quantidade do produto lá, ou se está vazio ou ocupado com outro produto. Outras sequências não mostram o aviso.

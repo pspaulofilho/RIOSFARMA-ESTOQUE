@@ -22,6 +22,7 @@
 | Validades | Vencidos e a vencer em até 14 meses. |
 | Importar relatórios | Estoque e cadastro fixo, sempre com revisão antes de aplicar. |
 | Histórico de importações | Data, arquivo, usuário e quantidade. Permite ver as linhas desconsideradas e restaurar um estoque anterior. |
+| Comparação de relatórios | Mostra se o estoque melhorou ou piorou entre dois relatórios: percentual no lugar certo, divergências por tipo e por rua, resolvidas e novas, com gráficos. Só no computador. |
 | Relatórios | Exportação em CSV e impressão/PDF de cada consulta, com os filtros aplicados. |
 | Configurações | Tema (Claro vivo ou Escuro), backup completo, restauração e informações do armazenamento. |
 | Minha conta | Trocar a própria senha e sair. |
@@ -60,3 +61,27 @@ Toda página tem o botão **🖨 Imprimir página**, no canto superior direito. 
 
 ## Cadastro fixo com várias abas
 O arquivo “ENDEREÇO FIXO PULMAO” tem as abas CONTROLADO, RUA 1, RUA 2, RUA 3 e “1,2,3”. Todas são lidas juntas: vínculos repetidos entram uma vez e as abas Planilha1–3, que não têm ENDEREÇO.FIXO, são ignoradas. A revisão oferece, já marcado, cadastrar os códigos da aba CONTROLADO como produtos controlados.
+
+## Cores do mapa
+| Cor | Significado |
+|---|---|
+| Azul claro | Ocupado, com dois ou mais produtos |
+| Cinza claro | Palete fechado, com um só produto |
+| Laranja claro com ⚠ | Com alguma irregularidade |
+| Verde claro | Vazio |
+| Verde claro com borda grossa | Endereço fixo vazio |
+| Borda escura com ★ | Endereço fixo |
+| Preto com texto branco | Endereço da área de controlados, ou com produto controlado; a etiqueta vermelha ⚠ indica irregularidade |
+
+O nome de produto controlado aparece em branco e negrito sobre fundo vermelho.
+
+## Coletor (versão mobile)
+O coletor tem usuário e senha próprios e mostra só as telas de consulta. Os dados chegam do computador pela nuvem.
+
+- **Busca no topo**: aceita endereço, código, nome do produto ou lote. O botão **ABC/123** troca o teclado.
+- **Posição inteira**: digite, por exemplo, `01.01` para ver todas as alturas, de cima para baixo.
+- **◀ ▶ ▲ ▼** na janela do endereço: passam para a posição ou a altura vizinha. Deslizar o dedo para os lados também funciona.
+- **Mapa**: mostra um lado da rua por vez.
+- **Sugestões**: endereços que precisam de atenção, por rua; endereço fixo mostra de onde pegar e para onde levar, com filtros (Endereço fixo, Altura irregular, Palete fechado e Controlado) e o botão **✔ Feito**. Marcar como feito não altera o estoque nem o mapa, que só mudam com o próximo relatório.
+
+A página **Nuvem** guarda os dados de conexão do computador e do coletor.

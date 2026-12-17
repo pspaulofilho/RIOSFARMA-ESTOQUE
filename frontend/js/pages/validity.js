@@ -9,10 +9,11 @@
     title: 'Validades',
     render(el, params) {
       const an = RF.store.analysis();
-      const FX = [['venc', '✖ Vencido', 'red', (d) => d < 0], ['30', 'Vence em até 30 dias', 'red', (d) => d >= 0 && d <= 30], ['60', '31 a 60 dias', 'orange', (d) => d > 30 && d <= 60], ['90', '61 a 90 dias', 'orange', (d) => d > 60 && d <= 90], ['mais', 'Mais de 90 dias', 'blue', (d) => d > 90]];
-      const faixa = (r) => FX.find((f) => f[3](r.dias)) || FX[4];
+      const FX = RF.analysis.validityRanges(an.today);
+      const na = (f, d) => d >= f[3] && d <= f[4];
+      const faixa = (r) => FX.find((f) => na(f, r.dias)) || FX[FX.length - 1];
       let fx = params.faixa || (params.situacao === 'Vencido' ? 'venc' : '');
-      const cnt = Object.fromEntries(FX.map((f) => [f[0], an.validity.filter((r) => f[3](r.dias)).length]));
+      const cnt = Object.fromEntries(FX.map((f) => [f[0], an.validity.filter((r) => na(f, r.dias)).length]));
       // Aviso: lote que vence antes está mais alto que outro lote do mesmo produto que vence depois
       const alt = (r) => Number(String(r.endereco).slice(6));
       const byCode = new Map();
@@ -29,7 +30,7 @@
       el.innerHTML = `
         ${RF.layout.heading('Validades', `Produtos com saldo positivo vencidos ou a vencer em até ${RF.analysis.VALIDITY_MONTHS} meses de calendário (até ${U.fmtDate(an.validityLimit)}). Referência: ${U.fmtDate(an.today)}.`)}
         ${RF.layout.noImportNotice()}
-        <section class="kpis five">${FX.map((f) => `<button class="kpi ${f[2]} ${fx === f[0] ? 'selected' : ''}" data-fx="${f[0]}" aria-pressed="${fx === f[0]}"><span class="kpi-label">${f[1]}</span><strong class="kpi-value">${an.hasImport ? U.fmtNum(cnt[f[0]]) : '—'}</strong></button>`).join('')}</section>
+        <section class="kpis six">${FX.map((f) => `<button class="kpi ${f[2]} ${fx === f[0] ? 'selected' : ''}" data-fx="${f[0]}" aria-pressed="${fx === f[0]}"><span class="kpi-label">${f[1]}</span><strong class="kpi-value">${an.hasImport ? U.fmtNum(cnt[f[0]]) : '—'}</strong>${f[5] ? `<span class="kpi-hint">${f[5]}</span>` : ''}</button>`).join('')}</section>
         <p class="small"><a href="#/mapa?filtro=validade90">🗺 Ver no mapa os endereços com produto vencido ou vencendo em até 90 dias →</a></p>
         ${an.semValidade ? `<p class="small muted">${U.fmtNum(an.semValidade)} registro(s) com saldo não informam validade.</p>` : ''}
         <div id="t"></div>

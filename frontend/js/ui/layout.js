@@ -17,6 +17,8 @@
     { key: 'lotes', label: 'Lotes em vários endereços', icon: '🧩' },
     { key: 'fixos', label: 'Endereços fixos', icon: '★' },
     { key: 'controlados', label: 'Controlados', icon: '🔒' },
+    { key: 'movimentar', label: 'Sugestões', icon: '🔔', so: 'mobile' },
+    { key: 'comparacao', label: 'Comparação de relatórios', icon: '📈' },
     { key: 'relatorios', label: 'Relatórios', icon: '🖨' },
     { key: 'validades', label: 'Validades', icon: '⏳' },
     { key: 'importar', label: 'Importar relatórios', icon: '⬆' },
@@ -27,9 +29,11 @@
   ];
 
   /* Versão mobile (coletor): somente estas telas, só leitura. */
-  const MOBILE_KEYS = ['produtos', 'mapa', 'vazios', 'fora', 'sequencia', 'lotes', 'fixos', 'controlados', 'nuvem'];
+  const MOBILE_KEYS = ['produtos', 'mapa', 'vazios', 'fora', 'sequencia', 'lotes', 'fixos', 'controlados', 'movimentar', 'nuvem'];
+  /* Barra de baixo, ao alcance do polegar. */
+  const MOBILE_TABS = [['mapa', '🗺', 'Mapa'], ['produtos', '📦', 'Produtos'], ['vazios', '⬜', 'Vazios'], ['movimentar', '🔔', 'Sugestões']];
   const isMobile = () => !!(RF.auth.isMobile && RF.auth.isMobile());
-  const menuItems = () => (isMobile() ? MENU.filter((m) => MOBILE_KEYS.includes(m.key)).map((m) => (m.key === 'nuvem' ? { ...m, label: 'Nuvem' } : m)) : MENU);
+  const menuItems = () => (isMobile() ? MENU.filter((m) => MOBILE_KEYS.includes(m.key)).map((m) => (m.key === 'nuvem' ? { ...m, label: 'Nuvem' } : m)) : MENU.filter((m) => m.so !== 'mobile'));
 
   const pages = {};
   let current = null;
@@ -115,14 +119,17 @@
         </div>
       </header>
       ${mob ? `<form class="addr-go" id="addr-go" role="search" autocomplete="off">
-        <label class="sr" for="addr-in">Endereço do pulmão</label>
-        <input id="addr-in" type="text" inputmode="decimal" enterkeyhint="search" maxlength="12" placeholder="📍 Endereço (ex.: 01.01.01)" spellcheck="false">
+        <label class="sr" for="addr-in">Endereço, código, produto ou lote</label>
+        <button class="btn secondary" type="button" id="addr-kb">ABC</button>
+        <input id="addr-in" type="text" inputmode="decimal" enterkeyhint="search" maxlength="60" autocapitalize="off" placeholder="📍 Endereço ou produto" spellcheck="false">
         <button class="btn primary" type="submit">Ver</button>
+        <div class="addr-list" id="addr-list" hidden></div>
       </form>` : ''}
       <nav class="sidebar" id="sidebar" aria-label="Menu principal">
         <ul>${menuItems().map((m) => `<li><a href="#/${m.key}" data-route="${m.key}"><span class="mi" aria-hidden="true">${m.icon}</span><span>${esc(m.label)}</span><span class="badge" data-badge="${m.key}"></span></a></li>`).join('')}</ul>
       </nav>
-      <main id="content" tabindex="-1"></main>`;
+      <main id="content" tabindex="-1"></main>
+      ${mob ? `<nav class="tabbar" aria-label="Atalhos">${MOBILE_TABS.map(([k, i, l]) => `<a href="#/${k}" data-route="${k}"><span aria-hidden="true">${i}</span>${l}<b class="badge" data-badge="${k}" hidden></b></a>`).join('')}</nav>` : ''}`;
     const sb = document.getElementById('sidebar');
     try { sb.scrollTop = Number(sessionStorage.getItem(SCROLL_KEY)) || 0; } catch (_) {}
     sb.addEventListener('scroll', RF.util.debounce(() => { try { sessionStorage.setItem(SCROLL_KEY, String(sb.scrollTop)); } catch (_) {} }, 100));
@@ -153,20 +160,7 @@
       mb.onclick = () => setOpen(!document.body.classList.contains('menu-open'));
       sb.addEventListener('click', (e) => { if (e.target.closest('a[data-route]')) setOpen(false); });
       document.getElementById('btn-sync').onclick = () => syncNow(true);
-      const af = document.getElementById('addr-go');
-      const ai = document.getElementById('addr-in');
-      ai.addEventListener('focus', () => ai.select());
-      af.onsubmit = (e) => {
-        e.preventDefault();
-        // aceita 01.01.01, 1.1.1, 010101 e vírgula (teclado numérico em português)
-        const addr = RF.physical.normalizeAddr(ai.value.replace(/,/g, '.'));
-        if (!addr) { RF.ui.toast('Digite o endereço assim: 01.01.01', 'error'); ai.focus(); return; }
-        document.querySelectorAll('.modal-back').forEach((m) => m.remove());
-        setOpen(false);
-        ai.value = addr;
-        ai.blur();
-        RF.ui.map.showAddress(addr);
-      };
+      RF.mobile.init(setOpen);
     }
     window.onhashchange = () => renderRoute();
     paintTopInfo();
@@ -203,7 +197,7 @@
       for (const r of an.recordsPositive) {
         const k = String(r.codigo);
         if (seen.has(k)) continue;
-        if (U.fold(`${r.codigo} ${r.descricao} ${r.lote}`).includes(q)) { seen.add(k); out.push({ q: String(r.lote || '') && U.fold(String(r.lote)).includes(q) && !U.fold(`${r.codigo} ${r.descricao}`).includes(q) ? String(r.lote) : k, html: `📦 <b>${esc(k)}</b> ${esc(r.descricao || '')}` }); }
+        if (U.fold(`${r.codigo} ${r.descricao} ${r.lote}`).includes(q)) { seen.add(k); out.push({ q: String(r.lote || '') && U.fold(String(r.lote)).includes(q) && !U.fold(`${r.codigo} ${r.descricao}`).includes(q) ? String(r.lote) : k, html: `📦 <b>${esc(k)}</b> ${RF.ui.prodName(r)}` }); }
         if (out.length >= 9) break;
       }
       out.push({ q: raw, html: `🔎 Ver todos os resultados para “<b>${esc(raw)}</b>” em Produtos` });
@@ -235,15 +229,17 @@
   async function syncNow(manual) {
     const b = document.getElementById('btn-sync');
     if (!RF.cloud || !RF.cloud.configured()) { if (manual) go('nuvem'); return; }
-    if (b) { b.disabled = true; b.textContent = '⏳ Atualizando…'; }
+    if (b) { b.disabled = true; b.textContent = '⏳'; }
     try {
+      await RF.cloud.syncFeitos().catch(() => {}); // antes de trocar os dados, envia o que foi marcado aqui
       const r = await RF.cloud.pull(!!manual);
+      if (r.atualizado) await RF.cloud.syncFeitos().catch(() => {});
       if (r.atualizado && !document.querySelector('.modal-back')) renderRoute();
       if (manual) RF.ui.toast(r.atualizado ? 'Dados atualizados.' : r.vazio ? 'Ainda não há dados na nuvem.' : 'Os dados já estão atualizados.');
     } catch (e) {
       if (manual) RF.ui.toast('Sem conexão com a nuvem: ' + e.message + '. Mostrando os últimos dados salvos neste aparelho.', 'error');
     } finally {
-      if (b) { b.disabled = false; b.textContent = '🔄 Atualizar'; }
+      if (b) { b.disabled = false; b.textContent = '🔄'; }
     }
   }
 
@@ -262,8 +258,10 @@
       el.insertAdjacentHTML('beforeend', ` <a class="cloud-chip ${ci.estado === 'erro' ? 'err' : ''}" href="#/nuvem" title="${esc(ci.estado === 'erro' ? 'Falha ao enviar para a nuvem: ' + ci.msg : 'Dados enviados para a nuvem (coletor)')}">☁ ${ci.estado === 'enviando' ? 'enviando…' : ci.estado === 'erro' ? 'falha no envio' : ci.ultimoEnvio ? 'enviado ' + esc(RF.util.fmtDateTime(ci.ultimoEnvio).split(/[ ,]+/).pop()) : 'conectado'}</a>`);
     }
     const an = RF.store.analysis();
+    const nPend = an.hasImport ? RF.store.pendingSuggestions(an).length : 0;
     const badges = {
-      alertas: an.hasImport ? RF.store.pendingSuggestions(an).length : 0, fora: an.outOfPlace.length, sequencia: an.seqIrregular.length,
+      movimentar: nPend,
+      alertas: nPend, fora: an.outOfPlace.length, sequencia: an.seqIrregular.length,
       lotes: an.multiLots.length, validades: an.validity.length, controlados: an.controlledOutside.length,
       fixos: an.fixedWrong.length + an.fixedEmpty.length,
     };
@@ -281,7 +279,7 @@
     const params = {};
     if (qs) for (const part of qs.split('&')) { const [k, v] = part.split('='); if (k) params[decodeURIComponent(k)] = decodeURIComponent(v || ''); }
     if (isMobile()) return { key: pages[path] && MOBILE_KEYS.includes(path) ? path : 'mapa', params };
-    return { key: pages[path] ? path : 'dashboard', params };
+    return { key: pages[path] && path !== 'movimentar' ? path : 'dashboard', params };
   }
 
   function go(key, params) {
@@ -299,7 +297,7 @@
     current = { key, params };
     const sb = document.getElementById('sidebar');
     const top = sb ? sb.scrollTop : 0;
-    for (const a of document.querySelectorAll('#sidebar a')) {
+    for (const a of document.querySelectorAll('#sidebar a, .tabbar a')) {
       const on = a.dataset.route === key;
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

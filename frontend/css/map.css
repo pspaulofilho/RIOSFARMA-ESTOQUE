@@ -54,7 +54,7 @@ button.cell:hover { outline: 3px solid var(--text); outline-offset: 1px; z-index
  *   Vazio ........................ verde claro     #bbf7d0
  *   Endereço fixo vazio .......... verde claro + borda grossa verde-escura e texto em negrito
  *   Endereço fixo ................ borda preta grossa  ★
- *   Área de controlados .......... vermelho        #dc2626, texto branco em negrito
+ *   Controlado com produto ....... preto, texto branco em negrito; ⚠ em etiqueta vermelha (vazio: verde)
  * Prioridade: área de controlados > alerta > palete fechado > ocupado > vazio.
  * ================================================================ */
 :root {
@@ -62,9 +62,9 @@ button.cell:hover { outline: 3px solid var(--text); outline-offset: 1px; z-index
   --m-pal: #6b7280; --m-pal-bg: #e5e7eb; --m-pal-text: #1f2937;
   --m-alert: #ea580c; --m-alert-bg: #fed7aa; --m-alert-text: #431407;
   --m-empty: #bbf7d0; --m-empty-border: #22c55e; --m-empty-text: #052e16; --m-fxempty-border: #14532d;
-  --m-ctrl: #dc2626; --m-ctrl-border: #7f1d1d; --m-fixed: #111827;
+  --m-ctrl: #dc2626; --m-ctrl-bg: #000; --m-ctrl-line: #000; --m-fixed: #111827;
 }
-[data-theme="escuro"] { --m-fixed: #f8fafc; }
+[data-theme="escuro"] { --m-fixed: #f8fafc; --m-ctrl-line: #94a3b8; }
 
 .cell.st-ocupado { background: var(--m-occ-bg); color: var(--m-occ-text); border: 2px solid var(--m-occ); }
 .cell.st-ocupado.palete { background: var(--m-pal-bg); border-color: var(--m-pal); color: var(--m-pal-text); }
@@ -74,10 +74,13 @@ button.cell:hover { outline: 3px solid var(--text); outline-offset: 1px; z-index
 .cell.irregular, .cell.st-ocupado.palete.irregular { background: var(--m-alert-bg); border: 2px solid var(--m-alert); color: var(--m-alert-text); font-weight: 700; }
 .cell.fixo { box-shadow: inset 0 0 0 3px var(--m-fixed); }
 .cell.irregular.fixo { box-shadow: inset 0 0 0 3px #111827; }
-/* Área de controlados (Rua 03): vermelho normal, textos brancos em negrito — vence as demais cores */
-.cell.ctrl, .cell.ctrl.st-vazio, .cell.ctrl.st-ocupado, .cell.ctrl.irregular, .cell.ctrl.st-ocupado.palete { background: var(--m-ctrl); color: #fff; border: 2px solid var(--m-ctrl-border); font-weight: 800; }
-.cell.ctrl .h, .cell.ctrl .c, .cell.ctrl .q { color: #fff; font-weight: 800; opacity: 1; }
-.cell.ctrl.st-vazio.fixo { border: 4px solid var(--m-ctrl-border); }
+/* Controlados (Rua 03) com produto: preto, textos brancos em negrito — vence as demais cores. Vazio: verde, como os outros. */
+.cell.ctrl.st-ocupado, .cell.ctrl.st-ocupado.irregular, .cell.ctrl.st-ocupado.palete, .cell.ctrl.st-ocupado.palete.irregular { background: var(--m-ctrl-bg); color: #fff; border: 2px solid var(--m-ctrl-line); font-weight: 800; }
+.cell.ctrl.st-ocupado.fixo { box-shadow: none; }
+.cell.ctrl.st-ocupado .h, .cell.ctrl.st-ocupado .c, .cell.ctrl.st-ocupado .q { color: #fff; font-weight: 800; opacity: 1; }
+/* Etiqueta de irregularidade do controlado: vermelha */
+.cell .al, .legend .al { font-weight: inherit; }
+.cell.ctrl .al, .legend .lg.ctrl .al { display: inline-block; background: var(--m-ctrl); color: #fff; border-radius: 3px; padding: 0 .2em; line-height: 1.25; letter-spacing: 0; }
 .cell.st-sem-info { background: var(--cell-unknown); border: 1.5px dashed var(--border); color: var(--muted); }
 .cell .h { opacity: .95; }
 .cell.dim { opacity: .18; filter: grayscale(1); box-shadow: none; }
@@ -90,7 +93,7 @@ button.cell:hover { outline: 3px solid var(--text); outline-offset: 1px; z-index
 .legend .lg.fixo-vazio { background: var(--m-empty); color: var(--m-empty-text); border: 4px solid var(--m-fxempty-border); font-weight: 900; }
 .legend .lg.irregular { background: var(--m-alert-bg); color: var(--m-alert-text); border: 2px solid var(--m-alert); font-weight: 700; }
 .legend .lg.fixo { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 3px var(--m-fixed); border: none; font-weight: 700; }
-.legend .lg.ctrl { background: var(--m-ctrl); color: #fff; border: 2px solid var(--m-ctrl-border); font-weight: 800; }
+.legend .lg.ctrl { background: var(--m-ctrl-bg); color: #fff; border: 2px solid var(--m-ctrl-line); font-weight: 800; }
 .legend .lg.dimkey { background: #d1d5db; color: #374151; opacity: .7; }
 
 /* Nome de produto controlado: branco em negrito sobre vermelho (Produtos, janela do endereço, coletor) */

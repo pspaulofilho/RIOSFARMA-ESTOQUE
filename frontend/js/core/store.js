@@ -32,6 +32,7 @@
     state.settings = kv.settings || {};
     state.migration = kv.migration || null;
     state.sugMarks = kv.sugMarks || null;
+    state.feitos = kv.feitos || null;
     state.stock = (await RF.db.get('stock', 'current')) || [];
     state.loaded = true;
     changed();
@@ -104,6 +105,7 @@
   async function saveKv(key, value) {
     await RF.db.putKv(key, value);
     state[key] = value;
+    if (key === 'feitos' && cache.version === state.version) cache.version++; // não altera a análise: evita recalcular no coletor
     changed();
   }
 
@@ -130,8 +132,48 @@
     else delete marks[key];
     await saveKv('sugMarks', { ref: importRef(), marks });
   }
+  /* Movimentações feitas, marcadas e mostradas somente no coletor. Ficam separadas das demais marcas porque
+   * vão para uma tabela própria da nuvem. { ref, marks: { chave: {feito, em, por, pend} } }; pend = falta enviar. */
+  function feitos() {
+    const f = state.feitos;
+    return f && f.ref === importRef() ? f.marks || {} : {};
+  }
+  async function setFeito(key, feito) {
+    const marks = { ...feitos(), [key]: { feito: !!feito, em: U.stamp(), por: RF.auth && RF.auth.current ? RF.auth.current() || '' : '', pend: true } };
+    await saveKv('feitos', { ref: importRef(), marks });
+  }
+  /** Junta as marcas vindas da nuvem; a marca local ainda não enviada e mais recente prevalece. */
+  async function mergeFeitos(ref, rows) {
+    if (ref !== importRef()) return false;
+    const marks = { ...feitos() };
+    let mudou = false;
+    for (const r of rows) {
+      const l = marks[r.chave];
+      if (l && l.pend && Date.parse(l.em) >= Date.parse(r.em)) continue;
+      if (l && !l.pend && l.feito === !!r.feito && Date.parse(l.em) === Date.parse(r.em)) continue;
+      marks[r.chave] = { feito: !!r.feito, em: r.em, por: r.por || '' };
+      mudou = true;
+    }
+    if (mudou) await saveKv('feitos', { ref, marks });
+    return mudou;
+  }
+  /** Retira o "falta enviar" das marcas enviadas (se não mudaram durante o envio). */
+  async function feitosEnviados(ref, sent) {
+    const f = state.feitos;
+    if (!f || f.ref !== ref) return;
+    const marks = { ...f.marks };
+    for (const [k, em] of sent) if (marks[k] && marks[k].em === em) { marks[k] = { ...marks[k] }; delete marks[k].pend; }
+    await saveKv('feitos', { ref, marks });
+  }
+  /** Marcas do relatório atual: ignoradas (computador) e, somente no coletor, feitas. */
+  function allMarks() {
+    if (!RF.auth.isMobile()) return { ...sugMarks() };
+    const out = {};
+    for (const [k, v] of Object.entries(feitos())) if (v.feito) out[k] = { estado: 'feita', em: v.em, usuario: v.por };
+    return Object.assign(out, sugMarks());
+  }
   function pendingSuggestions(an) {
-    const m = sugMarks();
+    const m = allMarks();
     return (an || analysis()).suggestions.filter((s) => !m[RF.suggestions.keyOf(s)]);
   }
 
@@ -150,16 +192,17 @@
 
   /* Análises das importações anteriores (a partir das cópias guardadas), para comparação e evolução. */
   const histCache = new Map();
-  async function recentAnalyses(n) {
-    const list = (await listImports()).filter((x) => Array.isArray(x.snapshot)).slice(0, n);
+  function analyzeImport(x) {
     const day = U.today();
-    const sig = `${day}|${JSON.stringify(state.fixed).length}|${Object.keys(state.controlledCodes).length}`;
-    return list.map((x) => {
-      const k = `${x.id}|${sig}`;
-      if (!histCache.has(k)) histCache.set(k, RF.analysis.analyze({ ...state, stock: x.snapshot }, { today: day }));
-      return { id: x.id, data: x.data, arquivo: x.arquivo, an: histCache.get(k) };
-    });
+    const k = `${x.id}|${day}|${JSON.stringify(state.fixed).length}|${Object.keys(state.controlledCodes).length}`;
+    if (!histCache.has(k)) histCache.set(k, RF.analysis.analyze({ ...state, stock: x.snapshot }, { today: day }));
+    return histCache.get(k);
   }
+  const withSnapshot = async (n) => (await listImports()).filter((x) => Array.isArray(x.snapshot)).slice(0, n);
+  async function recentAnalyses(n) {
+    return (await withSnapshot(n)).map((x) => ({ id: x.id, data: x.data, arquivo: x.arquivo, an: analyzeImport(x) }));
+  }
+  const resumoImport = (x) => RF.compare.resumo(analyzeImport(x), x);
 
   const saveControlled = (codes) => saveKv('controlledCodes', codes);
   const saveUsers = (users) => saveKv('users', users);
@@ -222,6 +265,6 @@
 
   RF.store = {
     state, load, analysis, applyImport, listImports, restoreImport, saveFixed, saveControlled, saveUsers, saveSettings,
-    buildBackup, inspectBackup, restoreBackup, sugMarks, setSugMark, pendingSuggestions, recentAnalyses, replaceFromCloud, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
+    buildBackup, inspectBackup, restoreBackup, sugMarks, setSugMark, feitos, setFeito, mergeFeitos, feitosEnviados, allMarks, pendingSuggestions, recentAnalyses, resumoImport, replaceFromCloud, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -129,5 +129,11 @@
     return (pct, text) => { bar.style.width = Math.max(0, Math.min(100, pct)) + '%'; pb.setAttribute('aria-valuenow', pct); if (text) msg.textContent = text; };
   }
 
-  RF.ui = Object.assign(RF.ui || {}, { $, $$, html, raw, toast, modal, confirm, download, printHtml, printPage, pill, progress });
+  /** Nome do produto (já seguro para HTML). Controlado: branco em negrito sobre vermelho, em todas as telas. */
+  function prodName(r, vazio) {
+    const t = esc(r.descricao || vazio || '');
+    return t && RF.store.analysis().isControlledCode(r.codigo) ? `<span class="ctrl-name">${t}</span>` : t;
+  }
+
+  RF.ui = Object.assign(RF.ui || {}, { prodName, $, $$, html, raw, toast, modal, confirm, download, printHtml, printPage, pill, progress });
 })(window);

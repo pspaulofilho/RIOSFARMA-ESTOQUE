@@ -204,16 +204,19 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     const an = A.analyze(baseState(stock, { fixed: { '02.11.00': { codigo: '7' }, '02.30.00': { codigo: '8' }, '02.31.00': { codigo: '9' }, '02.48.00': { codigo: '11' } } }));
     eq(an.fixedEmpty.map((f) => f.endereco), ['02.11.00', '02.31.00', '02.48.00'], 'fixos vazios');
     const [f7, f9, f11] = an.fixedEmpty;
-    eq([f7.origemSugerida.endereco, f7.origemSugerida.sequencia, f7.origemSugerida.lote, f7.origemSugerida.tipo], ['02.20.06', 1, 'LX', 'correto'], 'prefere seq. 1 em 05/06, com lote');
+    eq([f7.origemSugerida.endereco, f7.origemSugerida.sequencia, f7.origemSugerida.lote, f7.origemSugerida.tipo], ['02.10.00', 1, 'L1', 'correto'], 'seq. 1 com a maior quantidade, com lote');
     eq(f7.localizacoes.map((l) => [l.endereco, l.sequencia]), [['02.10.00', 1], ['02.20.06', 1], ['02.12.00', 2]], 'todos os locais em ordem de sequência');
     eq([f11.origemSugerida.endereco, f11.origemSugerida.sequencia, f11.origemSugerida.lote], ['02.41.00', 2, 'L9'], 'sem seq. 1: menor sequência disponível');
-    eq(f7.outrosLocais.map((l) => l.endereco), ['02.10.00'], 'outros locais: somente sequência 1');
-    eq(f11.outrosLocais, [], 'sem seq. 1 e sem seq. 2 restante: nenhum');
+    eq([f7.segundaOpcao.length, f7.outrosLocais.map((l) => l.endereco)], [0, ['02.20.06', '02.12.00']], 'lote diferente não é 2ª opção; sequência 1 e depois 2');
+    eq(f11.outrosLocais, [], 'nenhum outro em seq. 1 ou 2');
     eq([f9.origemSugerida.codigo, f9.origemSugerida.endereco, f9.origemSugerida.tipo], ['12', '02.33.05', 'temporario'], 'sem o produto: outro em seq. 1 de 05/06');
     const sug = an.suggestions.find((x) => x.codigo === '7' && x.origem === '02.20.06');
-    eq([sug.prioridade, sug.destino], [1, '02.11.00'], 'sugestão leva ao fixo vazio');
+    eq([sug.prioridade, sug.situacoes, sug.levar], [1, ['altura', 'palete'], '02.11.00'], 'altura irregular em palete fechado: leva ao fixo do produto');
+    const vz = an.suggestions.find((x) => x.origem === '02.11.00');
+    assert(an.suggestions.find((x) => x.origem === '02.31.00').observacao.includes('02.33.05'), 'fixo sem o produto: sugere outro por enquanto');
+    assert(vz.tipo === 'Endereço fixo vazio' && vz.pegar === '02.10.00' && vz.levar === '02.11.00', 'fixo vazio: de onde pegar e para onde levar');
     const tmp = an.suggestions.find((x) => x.codigo === '12');
-    eq([tmp.prioridade, tmp.destino, tmp.lote], [1, '02.31.00', 'T1'], 'temporário sugerido ao fixo vazio');
+    eq([tmp.prioridade, tmp.origem, tmp.lote, tmp.levar], [1, '02.33.05', 'T1', null], 'outro produto: só a altura irregular');
     eq(an.seq1High.map((r) => r.endereco), ['02.20.06', '02.33.05'], 'sequência 1 em altura irregular');
     const s1 = an.seqByHeight.find((r) => r.rotulo === '1');
     eq([s1.alturas[0].registros, s1.alturas[5].registros, s1.alturas[6].registros], [2, 1, 1], 'sequência × altura');
@@ -226,25 +229,18 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     eq(an.closedIrregular.map((r) => r.endereco), ['02.10.05', '02.14.00', '02.16.06'], 'palete fechado em altura irregular');
     const p1 = an.suggestions.filter((x) => x.prioridade === 1).map((x) => x.origem).sort();
     eq(p1, ['02.10.05', '02.14.00', '02.16.06'], 'prioridade máxima só para palete fechado irregular');
-    eq(an.suggestions.find((x) => x.origem === '02.16.06').destino, '02.30.00', 'palete fechado de seq. 1 vai ao fixo vazio (temporário)');
     eq(an.suggestions.filter((x) => x.prioridade === 2).map((x) => x.origem).sort(), ['02.12.05', '02.12.05', '02.40.06'], 'seq. 1 em 05/06 sem palete fechado');
     const f = an.fixedEmpty[0];
     eq([f.origemSugerida.tipo, f.origemSugerida.endereco, f.origemSugerida.paleteFechado], ['temporario', '02.16.06', true], 'temporário prefere palete fechado');
     assert(an.addrIndex.get('02.40.06').irregular, 'sequência 1 em 05/06 é alerta');
   });
-  await test('18e. Vazios mais próximos: só alturas permitidas, respeitam fixo de outro produto e marcação de sugestão', () => {
-    // seq. 1 em 02.20.06 (alerta); vazios 02.21.06 (altura não permitida p/ seq. 1), 02.22.01 (fixo de outro), 02.24.02 e 02.30.01
-    const st = baseState([rec('02.20.06', 5, 10, 1), rec('02.21.05', 6, 1, 3)], { positions: ['02.20', '02.21', '02.22', '02.24', '02.30'], fixed: { '02.22.01': { codigo: '99' } } });
-    const an = A.analyze(st);
-    const r = an.seq1High.find((x) => x.endereco === '02.20.06');
-    assert(r, 'registro em alerta');
-    const near = RF.suggestions.nearestEmpties(an, st, r, 3).map((x) => x.endereco);
-    assert(near.length === 3, 'três vazios');
-    assert(near.every((a) => ['00', '01', '02', '03', '04'].includes(a.slice(6))), 'somente alturas permitidas para seq. 1: ' + near.join(','));
-    assert(!near.includes('02.22.01'), 'não sugere fixo de outro produto');
-    eq(near[0].slice(0, 5), '02.20', 'primeiro é o mais próximo');
-    const k = RF.suggestions.keyOf(an.suggestions[0]);
-    assert(typeof k === 'string' && k.includes('02.20.06'), 'chave estável da sugestão');
+  await test('18e. Sugestões: um item por produto no endereço, com todos os motivos; chave estável', () => {
+    const an = A.analyze(baseState([rec('02.20.06', 5, 10, 1), rec('02.21.05', 6, 1, 3), rec('02.21.05', 6, 4, 2, { lote: 'L2' })], { controlledCodes: { 5: { descricao: 'C5' } } }));
+    eq(an.suggestions.length, 1, 'controlado em altura irregular aparece uma vez');
+    const s = an.suggestions[0];
+    eq([s.situacoes, s.observacao], [['altura', 'palete', 'controlado'], 'Levar para a Rua 03'], 'motivos juntos e só a rua');
+    assert(RF.suggestions.keyOf(s).includes('02.20.06'), 'chave estável da sugestão');
+    eq(RF.suggestions.paletes(an).map((p) => [p.origem, p.estoque, p.lote, p.sequencia]), [['02.21.05', 5, '2 lotes', null]], 'palete fechado sem irregularidade: um por endereço, saldo somado');
   });
   await test('18c. Cadastro fixo com várias abas (CODIGO, END.FLOWRACK, ENDEREÇO.FIXO) e aba CONTROLADO', () => {
     const H1 = ['     CODIGO', '   DESCRIÇAO DO PRODUTO', ' END.FLOWRACK', ' ENDEREÇO.FIXO'];
@@ -531,6 +527,85 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
   }
 
   console.log('Versão mobile e nuvem');
+  await test('28. Busca do coletor: endereço, posição, código, nome e lote; vizinhos e posição inteira', async () => {
+    const an = A.analyze(baseState([rec('01.01.01', 11, 5, 1), rec('01.02.03', 12, 7, 2), rec('01.04.03', 12, 7, 2)]));
+    const L = RF.lookup;
+    for (const t of ['01.01.01', '1,1,1', '010101', '1-1-1']) eq(L.interpret(t, an).endereco, '01.01.01', t);
+    for (const t of ['01.01', '1,1', '0101', '01.01.']) eq(L.interpret(t, an).posicao, '01.01', t);
+    eq(L.interpret('99.01', an).tipo, 'nada', 'rua inexistente');
+    eq(L.interpret('07.01', an).tipo, 'nada', 'rua 07 fora das consultas');
+    eq(L.interpret('12', an).codigo, '12', 'código exato');
+    eq(L.interpret('zzzz', an).tipo, 'nada', 'sem resultado');
+    eq(L.interpret('', an).tipo, 'nada', 'vazio');
+    eq(L.products('12', an).find((p) => p.codigo === '12').enderecos, 2, 'produto em dois endereços');
+    const n = L.neighbors('01.03.01');
+    eq([n.anterior, n.proximo, n.acima, n.abaixo], ['01.01.01', '01.05.01', '01.03.02', null], 'vizinhos no mesmo lado; rua 01 começa na altura 01');
+    eq(L.neighbors('01.01.06').acima, null, 'não passa da altura 06');
+    eq(L.neighbors('01.51.01').proximo, null, 'fim da rua');
+    eq(L.shelf('02.01').map((x) => x.slice(6)), ['06', '05', '04', '03', '02', '01', '00'], 'de cima para baixo');
+  });
+  await test('29. Filtros das sugestões: fixo, altura irregular, palete fechado e controlado', async () => {
+    const S = RF.suggestions;
+    const st = baseState([rec('01.01.06', 11, 5, 1), rec('01.02.02', 12, 7, 2), rec('01.02.02', 13, 7, 2), rec('01.04.02', 77, 7, 2)],
+      { fixed: { '01.02.02': { codigo: '12', descricao: 'P12', endereco: '01.02.02' } }, controlledCodes: { 77: { descricao: 'CTRL' } } });
+    const an = A.analyze(st);
+    const of = (c) => { const s = an.suggestions.find((x) => String(x.codigo) === c); assert(s, 'sugestão do produto ' + c); return s.situacoes; };
+    eq(of('11'), ['altura', 'palete'], 'palete fechado em sequência 1 na altura 06');
+    eq(of('13'), ['fixo'], 'outro produto no fixo');
+    eq(an.suggestions.find((x) => x.codigo === '77').observacao, 'Levar para a Rua 03', 'controlado: só a rua');
+    eq(of('77'), ['palete', 'controlado'], 'controlado fora da área');
+    const lev = (c) => an.suggestions.find((x) => x.codigo === c).levar;
+    eq([lev('11'), lev('77')], [null, null], 'fora do endereço fixo, sem endereço de destino');
+    assert(lev('13') && lev('13').startsWith('01.') && !st.fixed[lev('13')], 'ocupa o fixo de outro: vazio mais próximo, nunca outro fixo');
+  });
+  await test('29b. Endereço fixo: maior quantidade, 2ª opção igual, fixo do produto e Rua 06 por último', async () => {
+    const S = RF.suggestions;
+    const igual = { lote: 'LZ', validade: '2028-01-01' };
+    const an = A.analyze(baseState([rec('02.20.06', 7, 12, 1, igual), rec('03.01.00', 7, 90, 1, igual), rec('02.12.00', 7, 40, 1, igual), rec('02.14.00', 7, 50, 1, { ...igual, validade: '2028-05-01' }),
+      rec('02.16.00', 7, 3, 2), rec('02.18.00', 7, 8, 2), rec('02.18.03', 7, 8, 3), rec('01.10.01', 8, 5, 1), rec('01.20.01', 8, 33, 1), rec('01.30.01', 9, 4, 1), rec('01.40.01', 99, 4, 1)],
+    { fixed: { '02.11.00': { codigo: '7' }, '01.20.01': { codigo: '8' }, '01.40.01': { codigo: '9' } } }));
+    const f = an.fixedEmpty[0];
+    eq([f.origemSugerida.endereco, f.origemSugerida.quantidade], ['03.01.00', 90], 'maior quantidade, mesmo mais longe');
+    eq(f.segundaOpcao.map((l) => [l.endereco, l.quantidade]), [['02.12.00', 40], ['02.20.06', 12]], '2ª opção: mesmo lote, validade e sequência, da maior para a menor');
+    eq(f.outrosLocais.map((l) => l.endereco), ['02.14.00', '02.18.00', '02.16.00'], 'todos os de sequência 1 e 2; sequência 3 não entra');
+    eq(S.locais(an.suggestions.find((s) => s.origem === '02.11.00')).map((g) => g[1].length), [2, 1, 2], 'a sugestão traz os três grupos');
+    eq(S.fixosDoProduto(an, '8').map((x) => [x.endereco, x.texto]), [['01.20.01', 'tem 33 un.']], 'quantidade no fixo');
+    eq(S.fixosDoProduto(an, '7')[0].texto, 'vazio', 'fixo vazio');
+    eq(S.fixosDoProduto(an, '9')[0].texto, 'ocupado com outro produto, sem este produto', 'fixo ocupado');
+    eq(S.fixosDoProduto(an, '99'), [], 'produto sem fixo');
+    // dois produtos no fixo de outros: só um vazio fora da Rua 06
+    const livres = ['05.02.02', '06.11.02'];
+    const recs = [rec('01.11.01', 21, 5, 1), rec('01.13.01', 22, 5, 1)];
+    const ocup = P.allAddresses().filter((a) => !livres.includes(a) && !recs.some((r) => r.endereco === a)).map((a, i) => rec(a, 5000 + i, 1, 2));
+    const an2 = A.analyze(baseState([...recs, ...ocup], { fixed: { '01.11.01': { codigo: '900' }, '01.13.01': { codigo: '901' } } }));
+    const l = an2.suggestions.filter((s) => +s.codigo < 100).map((s) => [s.levar, s.levarInfo.slice(0, 11)]).sort();
+    eq(l, [['05.02.02', 'Endereço va'], ['06.11.02', 'Último caso']], 'Rua 06 só em último caso');
+  });
+  await test('30. Validades: faixas de 91 dias a 6 meses e de 6 a 14 meses, com os dias calculados', () => {
+    const fx = A.validityRanges('2026-12-16');
+    eq(fx.slice(-2).map((f) => [f[1], f[5]]), [['91 dias a 6 meses', '91 a 182 dias'], ['6 a 14 meses', '183 a 427 dias']], 'dias de calendário');
+    for (const dia of ['2026-12-16', '2027-08-31', '2028-02-29']) {
+      const f = A.validityRanges(dia);
+      for (let i = 1; i < f.length; i++) eq(f[i][3], f[i - 1][4] + 1, 'faixas sem buraco nem repetição em ' + dia);
+      eq(RF.util.daysBetween(dia, RF.util.addMonths(dia, 14)), f[5][4], 'a última faixa termina no limite de 14 meses');
+    }
+  });
+  await test('31. Comparação de relatórios: melhora, piora, resolvidas, novas e controlado por código', async () => {
+    const K = RF.compare;
+    const cc = { controlledCodes: { 77: { descricao: 'CTRL' } } };
+    const ant = A.analyze(baseState([rec('01.01.06', 11, 5, 1), rec('01.02.01', 12, 5, 5), rec('01.03.02', 13, 5, 2), rec('02.01.02', 77, 5, 2)], cc));
+    const atu = A.analyze(baseState([rec('01.01.02', 11, 5, 1), rec('01.02.01', 12, 5, 5), rec('01.03.02', 13, 5, 2), rec('02.01.02', 77, 5, 2)], cc));
+    const c = K.comparar(K.resumo(ant, { data: 'a' }), K.resumo(atu, { data: 'b' }));
+    eq([c.pctAnterior, c.pctAtual, c.situacao], [25, 50, 'melhor'], 'percentual no lugar certo');
+    eq([c.resolvidos.length, c.novos.length, c.continuam.length], [1, 0, 2], 'listas');
+    eq(c.resolvidos[0].endereco, '01.01.06', 'divergência resolvida');
+    const t = c.indicadores[0];
+    eq([t.anterior, t.atual, t.efeito], [3, 2, 'melhor'], 'total de divergências');
+    eq(K.comparar(K.resumo(atu), K.resumo(ant)).situacao, 'pior', 'sentido inverso piora');
+    eq(K.comparar(K.resumo(atu), K.resumo(atu)).situacao, 'igual', 'mesmo relatório');
+    eq(c.novos.length - c.resolvidos.length, t.dif, 'listas batem com a diferença');
+    assert(ant.addrIndex.get('02.01.02').temControlado && ant.isControlledCode('77') && !ant.isControlledCode('11'), 'controlado fora da área também é identificado');
+  });
   await test('26. Login mobile (riosfarma / senha própria) libera só a versão mobile; conta do computador continua igual', async () => {
     const m = H.createContext({ fresh: true });
     await m.RF.migrate.ensure(); await m.RF.store.load();
@@ -557,6 +632,8 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     const users = { 'pc@teste.local': { pass: 'senhaPC1', writer: true }, 'coletor@teste.local': { pass: 'senhaCol1', writer: false } };
     const tokens = new Map();
     let row = null;
+    const feitos = new Map();
+    let comTabelaFeitos = false;
     const srv = http.createServer((req, res) => {
       let body = '';
       req.on('data', (c) => (body += c));
@@ -585,6 +662,12 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
           if (!users[email].writer) return send(403, { message: 'new row violates row-level security policy' });
           row = JSON.parse(body)[0];
           return send(201, null);
+        }
+        if (u.pathname === '/rest/v1/riosfarma_feitos') {
+          if (!comTabelaFeitos) return send(404, { message: "Could not find the table 'public.riosfarma_feitos'" });
+          if (req.method === 'POST') { for (const x of JSON.parse(body)) feitos.set(x.ref + '#' + x.chave, x); return send(201, null); }
+          const ref = u.searchParams.get('ref').replace(/^eq\./, '');
+          return send(200, [...feitos.values()].filter((x) => x.ref === ref));
         }
         send(404, {});
       });
@@ -630,6 +713,31 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
       const r3 = await col.RF.cloud.pull();
       assert(r3.atualizado, 'baixou a alteração');
       eq(col.RF.store.state.stock.length, 1, 'coletor vê a alteração do computador');
+      // movimentações feitas: sem a tabela, ficam guardadas no coletor; com ela, chegam ao computador
+      const chave = 'teste|11||01.01.01|';
+      await col.RF.store.setFeito(chave, true);
+      err = null;
+      try { await col.RF.cloud.syncFeitos(); } catch (e) { err = e; }
+      assert(err && col.RF.cloud.feitosInfo.semTabela, 'avisa que falta a tabela');
+      assert(col.RF.store.feitos()[chave].pend, 'marca continua guardada para enviar depois');
+      comTabelaFeitos = true;
+      eq((await col.RF.cloud.syncFeitos()).enviados, 1, 'envia a marca guardada');
+      assert(!col.RF.store.feitos()[chave].pend, 'marca deixa de estar pendente');
+      assert((await pc.RF.cloud.syncFeitos()).mudou, 'outro aparelho recebe a marca');
+      eq(col.RF.store.allMarks()[chave].estado, 'feita', 'coletor mostra como feita');
+      assert(!pc.RF.store.allMarks()[chave], 'computador não mostra a marca de feito');
+      assert(!(await pc.RF.cloud.syncFeitos()).mudou, 'sem novidade, nada muda');
+      // desfazer em outro aparelho volta ao coletor
+      await new Promise((r) => setTimeout(r, 15));
+      await pc.RF.store.setFeito(chave, false);
+      await pc.RF.cloud.syncFeitos();
+      await col.RF.cloud.syncFeitos();
+      assert(!col.RF.store.allMarks()[chave], 'desfazer chega ao coletor');
+      eq(col.RF.store.state.stock.length, 1, 'marcar como feito não altera o estoque');
+      // relatório novo zera as marcas
+      await col.RF.store.setFeito(chave, true);
+      await col.RF.store.replaceFromCloud({ ...row.dados, lastImport: { ...row.dados.lastImport, data: '2030-01-01T00:00:00.000Z' } });
+      eq(Object.keys(col.RF.store.allMarks()).length, 0, 'marcas valem só para o relatório em que foram feitas');
       // usuário do coletor não consegue gravar (regra do banco)
       const leitor = H.createContext({ fresh: true });
       await leitor.RF.migrate.ensure(); await leitor.RF.store.load();

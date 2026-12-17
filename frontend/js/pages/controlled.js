@@ -99,7 +99,7 @@
       RF.ui.table(el.querySelector('#c-codes'), {
         id: 'controlados-codigos', title: 'Produtos classificados como controlados', rows: codes, ruaKey: null, seqKey: null, sort: 'codigo',
         emptyText: 'Nenhum código cadastrado.',
-        columns: [{ key: 'codigo', label: 'Código', width: '7rem' }, { key: 'descricao', label: 'Produto', width: '16rem' }, { key: 'origem', label: 'Origem', width: '10rem' }, { key: 'addedAt', label: 'Incluído em', type: 'date', width: '7rem' }, { key: 'acoes', label: 'Ações', type: 'actions', width: '7rem' }],
+        columns: [{ key: 'codigo', label: 'Código', width: '7rem' }, C.descricao, { key: 'origem', label: 'Origem', width: '10rem' }, { key: 'addedAt', label: 'Incluído em', type: 'date', width: '7rem' }, { key: 'acoes', label: 'Ações', type: 'actions', width: '7rem' }],
         actions: [{ label: 'Remover', cls: 'danger', onClick: async (r) => {
           if (!(await RF.ui.confirm('Remover classificação', `Deixar de classificar ${r.codigo} como controlado?`, 'Remover', true))) return;
           const next = { ...RF.store.state.controlledCodes };

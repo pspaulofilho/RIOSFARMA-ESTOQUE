@@ -46,7 +46,7 @@
           box.querySelector('[data-x=pal]').onchange = (e) => { soPalete = e.target.checked; apply(); };
         },
         columns: [
-          C.endereco, C.codigo, { ...C.descricao, render: (r) => (an.isControlledProduct(r) ? `<span class="ctrl-name">${esc(r.descricao || '')}</span>` : esc(r.descricao || '')) }, { ...C.fornecedor, hidden: true }, C.lote, C.validade, C.sequencia, C.estoque,
+          C.endereco, C.codigo, C.descricao, { ...C.fornecedor, hidden: true }, C.lote, C.validade, C.sequencia, C.estoque,
           { key: 'situacao', label: 'Situação', width: '9rem', get: (r) => flags(r).map((f) => FLAG[f][0]).join(' · '), render: (r) => flags(r).map((f) => RF.ui.pill(FLAG[f][0], FLAG[f][1])).join(' ') },
         ],
       });
