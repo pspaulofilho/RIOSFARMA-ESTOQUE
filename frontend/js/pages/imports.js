@@ -16,6 +16,7 @@
           <button class="tab" role="tab" aria-selected="false" data-tab="fixo">★ Cadastro fixo</button>
         </div>
         <section data-pane="estoque">
+          ${wmsPanel()}
           <div class="panel small">
             <p><strong>Modelos reconhecidos:</strong> Avaliador de Sequência (aba “Base de Dados”: somente setor PULMAO compõe o pulmão; abas de resumo são ignoradas), PDF “WMS: Lote e Validade dos Produtos” (PRODUTO, DESCRIÇÃO, FORNECEDOR, ENDEREÇO, ESTOQUE, LOTE, VALIDADE — “ENDEREÇO DE LINHA” não é usado) e planilhas genéricas com cabeçalhos equivalentes.</p>
             <p><strong>PDF e imagens:</strong> PDFs com camada de texto têm os dados extraídos automaticamente para revisão. PDFs digitalizados e imagens não têm OCR embutido: o sistema abre uma grade de transcrição manual ao lado do documento. Tudo funciona offline; nenhum arquivo é enviado para serviços externos.</p>
@@ -27,6 +28,7 @@
           <div class="panel small"><p>O cadastro fixo é persistente e não precisa ser reenviado a cada relatório. Colunas: <strong>COD</strong> (código), <strong>DESCRIÇÃO</strong> (nome) e <strong>END FIXO</strong> (endereço fixo do pulmão). Cadastro atual: ${Object.keys(st.fixed).length} vínculo(s). <a href="#/fixos">Abrir Endereços fixos</a></p></div>
           <div id="imp-fixed"></div>
         </section>`;
+      bindWms(el);
       RF.importUI.openStock(el.querySelector('#imp-stock'));
       RF.importUI.openFixed(el.querySelector('#imp-fixed'), () => RF.router.go('fixos'));
       el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
@@ -35,6 +37,56 @@
       }));
     },
   });
+
+  /* Atualização automática pelo WMS (Ponte WMS instalada neste computador). */
+  function wmsPanel() {
+    const c = RF.wms.config();
+    return `<section class="panel" id="wms-panel">
+      <h2>⟳ Atualização automática do WMS</h2>
+      <p class="small">Busca os dados direto do WMS, sem enviar o relatório. Precisa da <strong>Ponte WMS</strong> instalada <strong>neste computador</strong> (pasta <code>ponte</code> do projeto, “Instalar ponte”). A ponte roda a mesma consulta somente leitura do relatório do Excel.
+      Só aplica quando os dados mudam: a primeira mudança do dia vira um relatório novo no histórico; as seguintes atualizam o relatório do dia, e as marcas de Feito e Ignorar continuam valendo. A nuvem recebe no máximo um envio por minuto.</p>
+      <div class="row-btns wms-ctl">
+        <button class="btn secondary sm" id="wms-test">🔌 Testar conexão</button>
+        <button class="btn secondary sm" id="wms-now">⟳ Atualizar agora</button>
+        <label class="wms-auto"><input type="checkbox" id="wms-on" ${c.ativo ? 'checked' : ''}> Atualizar automaticamente a cada</label>
+        <select id="wms-int" aria-label="Intervalo da atualização automática">${RF.wms.INTERVALOS.map((s) => `<option value="${s}" ${s === c.intervalo ? 'selected' : ''}>${s < 60 ? s + ' segundos' : s / 60 + ' minuto(s)'}</option>`).join('')}</select>
+      </div>
+      <div id="wms-st" class="small" aria-live="polite"></div>
+    </section>`;
+  }
+  function bindWms(el) {
+    const box = el.querySelector('#wms-st');
+    if (!box) return;
+    const paint = () => {
+      if (!document.body.contains(box)) { RF.wms.offStatus(paint); return; }
+      const w = RF.wms.status, c = RF.wms.config();
+      const linha = [
+        w.estado === 'lendo' ? '⏳ Lendo o WMS…' : w.estado === 'erro' ? `<span class="warn-text">✖ ${esc(w.msg)}</span>` : w.estado === 'ok' ? '✔ Conectado' : c.ativo ? '' : 'Atualização automática desligada.',
+        w.ultimaLeitura ? `última leitura ${esc(U.fmtDateTime(w.ultimaLeitura))}` : '',
+        w.registros ? `${U.fmtNum(w.registros)} registro(s) do pulmão${w.erros ? `, ${U.fmtNum(w.erros)} linha(s) com erro desconsiderada(s)` : ''}` : '',
+        w.ms ? `consulta em ${(w.ms / 1000).toFixed(1).replace('.', ',')} s` : '',
+        w.ultimaMudanca ? `dados mudaram pela última vez em ${esc(U.fmtDateTime(w.ultimaMudanca))}` : '',
+      ].filter(Boolean);
+      box.innerHTML = linha.join(' · ');
+    };
+    RF.wms.onStatus(paint);
+    paint();
+    el.querySelector('#wms-test').onclick = async (e) => {
+      const b = e.target; b.disabled = true;
+      try { const s = await RF.wms.testar(); RF.ui.toast(`Ponte WMS ${s.versao} encontrada.${s.ultimoErro ? ' Último erro do WMS: ' + s.ultimoErro : ''}`, s.ultimoErro ? 'warn' : undefined); }
+      catch (err) { RF.ui.toast(err.message, 'error'); } finally { b.disabled = false; }
+    };
+    el.querySelector('#wms-now').onclick = async (e) => {
+      const b = e.target; b.disabled = true;
+      try {
+        const r = await RF.wms.atualizar();
+        RF.ui.toast(r.mudou ? `Dados do WMS aplicados: ${U.fmtNum(r.registros)} registro(s)${r.novo ? ' (relatório novo do dia)' : ''}.` : 'Os dados do WMS não mudaram.');
+      } catch (err) { RF.ui.toast(err.message, 'error'); } finally { b.disabled = false; }
+    };
+    const on = el.querySelector('#wms-on'), int = el.querySelector('#wms-int');
+    on.onchange = () => { RF.wms.ativar(on.checked, int.value); RF.ui.toast(on.checked ? `Atualização automática ligada: a cada ${int.selectedOptions[0].text}.` : 'Atualização automática desligada.'); };
+    int.onchange = () => RF.wms.ativar(on.checked, int.value);
+  }
 
   /** Painel "Última importação" (antes no Dashboard). */
   function lastImportPanel() {

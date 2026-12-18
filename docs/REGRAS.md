@@ -173,3 +173,12 @@ Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PD
 - Janela do endereço (v9.8.0): produto em **sequência 1** que tem endereço fixo em outro lugar mostra o fixo dele e a quantidade do produto lá, ou se está vazio ou ocupado com outro produto. Outras sequências não mostram o aviso.
 
 - Impressão (v9.9.1): todas as letras e números saem em **preto**, em qualquer tema, para impressora em preto e branco. No mapa impresso: ocupado em cinza claro, vazio em branco, alerta com borda tracejada, controlado com borda dupla e fixo vazio com borda grossa.
+
+## Atualização automática pelo WMS (v9.10.0, somente no computador)
+- A **Ponte WMS** (pasta `ponte/`) roda no computador da empresa a mesma consulta somente leitura do relatório do Excel (`EXEC` da procedure, mesma conexão ODBC, login do Windows, sem senha). Ela é instalada por usuário, sem administrador, e abre com o Windows. A configuração fica em `%LOCALAPPDATA%\RiosfarmaPonte` e nunca vai para o repositório.
+- Ela escuta somente em `127.0.0.1:8765`, responde somente ao site informado na instalação (Origin) e recusa outro nome de servidor (Host). Só aceita leitura, repete a consulta no máximo a cada 5 s e envia apenas as linhas do setor PULMAO (ou sem setor).
+- O sistema lê a ponte no intervalo escolhido (10 s, 30 s, 1 min ou 5 min) e valida como na importação manual. As linhas com erro são desconsideradas e contadas.
+- Só aplica quando os dados mudam. A **primeira mudança do dia** cria um relatório novo no histórico, e as marcas recomeçam como no relatório diário. As **seguintes** atualizam o relatório do dia: o histórico não cresce e as marcas de Feito e Ignorar continuam valendo.
+- A nuvem recebe **no máximo um envio por minuto**; o coletor continua lendo a cada 2 min.
+- A tela aberta se redesenha sozinha mantendo a posição e os filtros, exceto quando há digitação, janela aberta, impressão ou a página de importação aberta. Nesses casos, espera.
+- Sem a ponte, o topo mostra **⟳ WMS sem conexão**, os dados ficam como estão e o sistema tenta de novo a cada 30 s. A importação manual continua disponível, mas, com a automática ligada, a próxima leitura do WMS a substitui se os dados forem diferentes.

@@ -1,4 +1,4 @@
-# RIOSFARMA — Gestão de Estoque e Pulmão (v9.9.1)
+# RIOSFARMA — Gestão de Estoque e Pulmão (v9.10.0)
 
 Sistema local para consultar e organizar o estoque do pulmão: importa relatórios, substitui o estoque pelo mais recente e calcula ocupação, vazios, irregularidades de sequência e altura, endereços fixos, controlados, validades e lotes em vários endereços.
 
@@ -54,3 +54,6 @@ npm run build
 - [docs/licenses/](docs/licenses/): licenças das bibliotecas incluídas (SheetJS e PDF.js, Apache-2.0)
 
 **Não inclua no repositório** relatórios da empresa, backups (`*.json` de backup) nem credenciais. O `.gitignore` já bloqueia os casos comuns.
+
+## Ponte WMS (opcional)
+A pasta `ponte/` tem a Ponte WMS: um script PowerShell que roda no computador da empresa a mesma consulta somente leitura do relatório do Excel e entrega os dados ao sistema aberto naquele computador, para a atualização automática. Veja `ponte/LEIA-ME.txt` e `docs/REGRAS.md`.

@@ -37,9 +37,11 @@
       const SIT = RF.suggestions.SITUACOES;
       const K = RF.suggestions.keyOf;
       const markOf = (r) => RF.store.allMarks()[K(r)];
-      const tipos = new Set(params.palete === '1' ? ['palete'] : []);
+      const mem = (RF.__memSug = RF.__memSug || {});
+      const tipos = new Set(RF.router.auto && mem.tipos ? mem.tipos : params.palete === '1' ? ['palete'] : []);
       const tipoOk = (r) => (tipos.size ? r.situacoes.some((k) => tipos.has(k)) : !r.info); // palete sem irregularidade: só com o filtro
-      let sit = params.sit || 'pendentes';
+      let sit = (RF.router.auto && mem.sit) || params.sit || 'pendentes';
+      const lembrar = () => { mem.sit = sit; mem.tipos = [...tipos]; };
       const sitOk = (r) => { const m = markOf(r); return sit === 'todas' || (sit === 'pendentes' ? !m : !!m && m.estado === (sit === 'feitas' ? 'feita' : 'ignorada')); };
       const counts = () => { const m = RF.store.allMarks(); const l = rows.filter(tipoOk); const n = (e) => l.filter((s) => m[K(s)] && m[K(s)].estado === e).length; const f = n('feita'), i = n('ignorada'); return { pendentes: l.length - f - i, feitas: f, ignoradas: i, todas: l.length }; };
       const panel = el.querySelector('#sug');
@@ -52,8 +54,8 @@
         extraDescribe: () => [sit !== 'todas' ? `situação: ${sit}` : '', tipos.size ? SIT.filter((x) => tipos.has(x[0])).map((x) => x[1]).join(' ou ') : ''].filter(Boolean).join(' · '),
         extraFilters: (box, apply) => {
           const paint = () => { const c = counts(); box.innerHTML = `<div class="seg" role="group" aria-label="Situação">${[['pendentes', 'Pendentes'], ['feitas', '✔ Feitas'], ['ignoradas', '⊘ Ignoradas'], ['todas', 'Todas']].map(([k, l]) => `<button class="btn sm ${sit === k ? 'primary' : 'secondary'}" data-sit="${k}" aria-pressed="${sit === k}">${l} (${U.fmtNum(c[k])})</button>`).join('')}</div> ${SIT.map(([k, l]) => `<label class="check"><input type="checkbox" data-tipo="${k}" ${tipos.has(k) ? 'checked' : ''}> ${l} (${U.fmtNum(rows.filter((r) => r.situacoes.includes(k) && sitOk(r)).length)})</label>`).join(' ')}`;
-            box.querySelectorAll('[data-tipo]').forEach((b) => (b.onchange = () => { if (b.checked) tipos.add(b.dataset.tipo); else tipos.delete(b.dataset.tipo); paint(); apply(); }));
-            box.querySelectorAll('[data-sit]').forEach((b) => (b.onclick = () => { sit = b.dataset.sit; paint(); apply(); })); };
+            box.querySelectorAll('[data-tipo]').forEach((b) => (b.onchange = () => { if (b.checked) tipos.add(b.dataset.tipo); else tipos.delete(b.dataset.tipo); lembrar(); paint(); apply(); }));
+            box.querySelectorAll('[data-sit]').forEach((b) => (b.onclick = () => { sit = b.dataset.sit; lembrar(); paint(); apply(); })); };
           box.__paint = paint;
           paint();
         },

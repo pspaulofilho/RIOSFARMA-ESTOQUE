@@ -85,3 +85,10 @@ O coletor tem usuário e senha próprios e mostra só as telas de consulta. Os d
 - **Sugestões**: endereços que precisam de atenção, por rua; endereço fixo mostra de onde pegar e para onde levar, com filtros (Endereço fixo, Altura irregular, Palete fechado e Controlado) e o botão **✔ Feito**. Marcar como feito não altera o estoque nem o mapa, que só mudam com o próximo relatório.
 
 A página **Nuvem** guarda os dados de conexão do computador e do coletor.
+
+## Atualização automática pelo WMS (computador)
+1. No computador da empresa (o mesmo em que o Excel atualiza), abra a pasta `ponte` e dê dois cliques em **Instalar ponte.cmd**.
+2. Escolha o arquivo do relatório do pulmão e informe o endereço do sistema (https://…).
+3. No sistema: **Importar relatórios → Atualização automática do WMS → 🔌 Testar conexão**. Se o navegador pedir acesso à rede local, permita.
+4. Marque **Atualizar automaticamente** e escolha o intervalo. O topo mostra **⟳ WMS** com o horário da última leitura.
+Deixe o sistema aberto numa aba. Minimizado, o navegador pode espaçar as leituras para cerca de uma por minuto. Para remover: **Desinstalar ponte.cmd**.

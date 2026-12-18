@@ -124,3 +124,9 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 
 ## v9.9.1
 - Coletor a 360×640, endereço com muitos produtos: a janela fica do tamanho da tela, o conteúdo rola até o último produto e o rodapé continua visível. Estilos de impressão conferidos: nenhum texto fora do preto, nos dois temas.
+
+## v9.10.0
+- Teste 32 (ponte simulada): validação igual à manual, só aplica quando muda, um relatório por dia, marcas mantidas, histórico sem crescer, resposta sem colunas obrigatórias recusada.
+- Ponte real com ODBC (driver do Excel e planilha fictícia; o WMS não existe nesta máquina): 210 linhas lidas, 160 do pulmão. Também conferidos: recusa de site estranho (403), de Host trocado (403) e de escrita, preflight de rede local (204), leituras repetidas em menos de 5 s respondidas sem nova consulta e porta inacessível fora do 127.0.0.1.
+- No navegador: testar conexão, ligar a automática, mudança na base aparecendo na tela em 2 s com o filtro mantido, ponte parada mostrando "sem conexão" sem perder dados.
+- Instalador: conexão e consulta lidas do relatório real (sem senha gravada). Instalação completa não executada nesta máquina.

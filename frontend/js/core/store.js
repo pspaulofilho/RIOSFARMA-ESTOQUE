@@ -53,13 +53,13 @@
   }
 
   /** Substitui integralmente o estoque (atômico). */
-  async function applyImport({ records, arquivo, usuario, modelo, descartadas, ignorados, observacoes }) {
+  async function applyImport({ records, arquivo, usuario, modelo, descartadas, ignorados, observacoes, origem }) {
     if (!Array.isArray(records) || !records.length) throw new Error('Nenhum registro válido para aplicar.');
     const positions = mergePositions(state.positions, records);
     const lastImport = {
       data: U.stamp(), arquivo, usuario, quantidade: records.length, modelo: modelo || '',
       errosDesconsiderados: (descartadas || []).length, unidades: records.reduce((s, r) => s + (Number(r.estoque) > 0 ? Number(r.estoque) : 0), 0),
-      ignorados: ignorados || null, observacoes: observacoes || [],
+      ignorados: ignorados || null, observacoes: observacoes || [], ...(origem ? { origem } : {}),
     };
     const entry = { ...lastImport, linhasDesconsideradas: descartadas || [], modo: 'substituição completa', snapshot: records };
     const id = await RF.db.tx(['kv', 'stock', 'imports'], async (t) => {
@@ -75,6 +75,38 @@
     changed();
     pruneSnapshots().catch(() => {});
     return id;
+  }
+
+  /** Atualização automática pelo WMS. A primeira mudança do dia cria um relatório novo (histórico, marcas zeradas,
+   *  como ao importar o arquivo do dia); as seguintes atualizam o relatório do dia no lugar: o histórico não cresce
+   *  e as marcas de Feito e Ignorar continuam valendo. Devolve true quando criou relatório novo. */
+  async function applyWms({ records, descartadas, ignorados, usuario }) {
+    if (!Array.isArray(records) || !records.length) throw new Error('Nenhum registro válido para aplicar.');
+    const li = state.lastImport;
+    const mesmoDia = li && li.origem === 'wms' && li.id != null && U.today(new Date(li.data)) === U.today();
+    if (!mesmoDia) {
+      const id = await applyImport({ records, arquivo: 'WMS (atualização automática)', usuario, modelo: 'WMS — atualização automática', descartadas, ignorados, origem: 'wms' });
+      await RF.db.putKv('lastImport', { ...state.lastImport, id });
+      return true;
+    }
+    const positions = mergePositions(state.positions, records);
+    const upd = {
+      ...li, atualizadoEm: U.stamp(), quantidade: records.length, atualizacoes: (li.atualizacoes || 0) + 1,
+      unidades: records.reduce((s, r) => s + (Number(r.estoque) > 0 ? Number(r.estoque) : 0), 0),
+      errosDesconsiderados: (descartadas || []).length, ignorados: ignorados || null,
+    };
+    const entry = await RF.db.get('imports', li.id);
+    await RF.db.tx(['kv', 'stock', 'imports'], (t) => {
+      t.put('stock', records, 'current');
+      t.put('kv', positions, 'positions');
+      t.put('kv', upd, 'lastImport');
+      if (entry) t.put('imports', { ...entry, quantidade: upd.quantidade, unidades: upd.unidades, errosDesconsiderados: upd.errosDesconsiderados, atualizadoEm: upd.atualizadoEm, atualizacoes: upd.atualizacoes, linhasDesconsideradas: descartadas || [], snapshot: entry.snapshot ? records : entry.snapshot });
+    });
+    state.stock = records;
+    state.positions = positions;
+    state.lastImport = upd;
+    changed();
+    return false;
   }
 
   async function listImports() {
@@ -263,7 +295,7 @@
   }
 
   RF.store = {
-    state, load, analysis, applyImport, listImports, restoreImport, saveFixed, saveControlled, saveUsers, saveSettings,
+    state, load, analysis, applyImport, applyWms, listImports, restoreImport, saveFixed, saveControlled, saveUsers, saveSettings,
     buildBackup, inspectBackup, restoreBackup, sugMarks, setSugMark, feitos, setFeito, mergeFeitos, feitosEnviados, allMarks, pendingSuggestions, recentAnalyses, resumoImport, replaceFromCloud, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

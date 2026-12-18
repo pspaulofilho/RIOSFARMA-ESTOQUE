@@ -165,8 +165,9 @@
   }
 
   /* Envio automático no computador: alguns segundos depois de cada alteração dos dados sincronizados. */
-  let timer = null, lastSig = null;
-  const sig = () => { const st = RF.store.state; return [st.lastImport && st.lastImport.data, JSON.stringify(st.fixed).length, JSON.stringify(st.controlledCodes).length, JSON.stringify(st.sugMarks || {}).length, (st.positions || []).length, st.stock.length].join('|'); };
+  let timer = null, lastSig = null, ultimoEnvio = 0;
+  const MIN_ENTRE_ENVIOS = 60000; // atualização automática do WMS: no máximo um envio por minuto
+  const sig = () => { const st = RF.store.state; return [st.lastImport && st.lastImport.data, st.lastImport && st.lastImport.atualizadoEm, JSON.stringify(st.fixed).length, JSON.stringify(st.controlledCodes).length, JSON.stringify(st.sugMarks || {}).length, (st.positions || []).length, st.stock.length].join('|'); };
   function watch() {
     lastSig = sig();
     RF.store.onChange(() => {
@@ -175,7 +176,8 @@
       if (s === lastSig) return;
       lastSig = s;
       clearTimeout(timer);
-      timer = setTimeout(() => push().catch(() => {}), 2500);
+      const espera = Math.max(2500, ultimoEnvio + MIN_ENTRE_ENVIOS - Date.now());
+      timer = setTimeout(() => { ultimoEnvio = Date.now(); push().catch(() => {}); }, espera);
     });
   }
 

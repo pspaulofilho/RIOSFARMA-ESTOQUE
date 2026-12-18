@@ -1,0 +1,20 @@
+﻿RIOSFARMA - Ponte WMS
+=====================
+
+O que faz
+  Roda, no computador da empresa, a mesma consulta (somente leitura) que o relatório
+  do pulmão usa no Excel, pela mesma conexão e com o login do Windows, e entrega o
+  resultado ao sistema de estoque aberto no navegador deste computador.
+  Não grava nada no WMS e não guarda senha.
+
+Como instalar (uma vez)
+  1. Copie esta pasta para o computador em que o Excel atualiza o relatório.
+  2. Dê dois cliques em "Instalar ponte.cmd".
+  3. Escolha o arquivo do relatório do pulmão (o que atualiza em Dados > Atualizar tudo).
+  4. Informe o endereço do sistema, como aparece no navegador (https://...).
+  5. Aguarde a mensagem "Ponte instalada e funcionando".
+  6. No sistema: Importar relatórios > Atualização automática do WMS > Testar conexão.
+     Se o Chrome perguntar se o site pode acessar a rede local, clique em Permitir.
+
+A ponte abre sozinha quando o Windows liga. Para tirar: "Desinstalar ponte.cmd".
+Registro de funcionamento: %LOCALAPPDATA%\RiosfarmaPonte\ponte.log

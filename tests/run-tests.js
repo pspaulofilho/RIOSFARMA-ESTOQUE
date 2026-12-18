@@ -606,6 +606,61 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     eq(c.novos.length - c.resolvidos.length, t.dif, 'listas batem com a diferença');
     assert(ant.addrIndex.get('02.01.02').temControlado && ant.isControlledCode('77') && !ant.isControlledCode('11'), 'controlado fora da área também é identificado');
   });
+  await test('32. Atualização pelo WMS (ponte simulada): valida, aplica só quando muda, um relatório por dia', async () => {
+    const c = H.createContext({ fresh: true });
+    const R = c.RF;
+    await R.migrate.ensure(); await R.store.load();
+    c.sessionStorage.setItem('rf_session', 'RiosFarma');
+    const colunas = ['CodigoProduto', 'DescricaoProduto', 'Fornecedor', 'ValidadeLote', 'Vencimento_Detalhe', 'Classificacao', 'Lote', 'Sequencia', 'Estoque', 'Estoque_SN', 'Endereco', 'Esteira'];
+    const linha = (cod, end, q, seq) => [cod, 'PROD ' + cod, 'FORN', '2028-06-01', 'x', 'PULMAO', 'L' + cod, seq, q, 'S', end, ''];
+    let linhas = [linha(1001, '01.01.01', 10, 1), linha(1002, '01.02.01', 20, 2), linha(1003, 'XX', 5, 1)];
+    let pedidos = 0;
+    c.fetch = async (url) => {
+      pedidos++;
+      assert(String(url).startsWith('http://127.0.0.1:8765/'), 'só fala com a ponte deste computador');
+      const corpo = String(url).endsWith('/status') ? { app: 'RIOSFARMA-PONTE', versao: '1.0.0' } : { colunas, linhas, total: 9, enviadas: linhas.length, ms: 1200 };
+      return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(corpo)) };
+    };
+    eq((await R.wms.testar()).app, 'RIOSFARMA-PONTE', 'teste de conexão');
+    const r1 = await R.wms.atualizar();
+    assert(r1.mudou && r1.novo, 'primeira leitura cria o relatório do dia');
+    eq(R.store.state.stock.length, 2, 'linha com endereço inválido fica fora');
+    eq(R.wms.status.erros, 1, 'erro contado');
+    eq(R.store.state.stock[0].validade, '2028-06-01', 'validade lida');
+    eq(R.store.state.lastImport.origem, 'wms', 'origem registrada');
+    const ref = R.store.state.lastImport.data;
+    await R.store.setSugMark('chave-x', 'ignorada');
+    const r2 = await R.wms.atualizar();
+    assert(!r2.mudou, 'sem mudança, nada é aplicado');
+    linhas = [...linhas.slice(0, 2), linha(1004, '01.03.01', 7, 1)];
+    const r3 = await R.wms.atualizar();
+    assert(r3.mudou && !r3.novo, 'mudança no mesmo dia atualiza o relatório do dia');
+    eq(R.store.state.lastImport.data, ref, 'mesmo relatório');
+    eq(R.store.state.stock.length, 3, 'estoque atualizado');
+    assert(R.store.sugMarks()['chave-x'], 'marcas continuam valendo');
+    eq((await R.store.listImports()).length, 1, 'histórico não cresce');
+    eq((await R.store.listImports())[0].quantidade, 3, 'histórico do dia com a última leitura');
+    // recarregar o aparelho mantém o relatório do dia
+    await R.store.load();
+    linhas = linhas.slice(0, 2);
+    assert(!(await R.wms.atualizar()).novo, 'após recarregar, continua no relatório do dia');
+    // outro dia: relatório novo
+    await R.db.putKv('lastImport', { ...R.store.state.lastImport, data: '2020-01-01T08:00:00.000Z' });
+    await R.store.load();
+    linhas = [...linhas, linha(1005, '01.04.01', 3, 1)];
+    assert((await R.wms.atualizar()).novo, 'primeira mudança de outro dia cria relatório novo');
+    eq((await R.store.listImports()).length, 2, 'histórico com um relatório por dia');
+    // resposta sem colunas obrigatórias não altera nada
+    const antes = R.store.state.stock.length;
+    linhas = [['a', 'b']];
+    const col0 = colunas.splice(0, colunas.length, 'X', 'Y');
+    let erro = null;
+    try { await R.wms.atualizar(); } catch (e) { erro = e; }
+    assert(erro && /não traz/.test(erro.message), 'falta de colunas avisada');
+    eq(R.store.state.stock.length, antes, 'estoque preservado');
+    colunas.splice(0, 2, ...col0);
+    assert(pedidos >= 7, 'pedidos feitos à ponte');
+  });
   await test('26. Login mobile (riosfarma / senha própria) libera só a versão mobile; conta do computador continua igual', async () => {
     const m = H.createContext({ fresh: true });
     await m.RF.migrate.ensure(); await m.RF.store.load();

@@ -150,11 +150,11 @@
     };
     themeBtn.onclick = () => { RF.theme.apply(RF.theme.get() === 'escuro' ? 'vivo' : 'escuro'); paintTheme(); const s = document.getElementById('set-theme'); if (s) s.value = RF.theme.get(); };
     paintTheme();
-    document.getElementById('btn-logout').onclick = () => { clearInterval(g.__rfPoll); RF.auth.logout(); location.hash = ''; showLogin(); };
+    document.getElementById('btn-logout').onclick = () => { clearInterval(g.__rfPoll); RF.wms.stop(); RF.auth.logout(); location.hash = ''; showLogin(); };
     if (!mob) quickSearch();
     clearInterval(g.__rfPoll);
     if (mob) { syncNow(false); g.__rfPoll = setInterval(() => { if (!document.hidden) syncNow(false); }, 120000); }
-    else { receberFeitos(true); g.__rfPoll = setInterval(() => { if (!document.hidden) receberFeitos(false); }, 10000); }
+    else { receberFeitos(true); g.__rfPoll = setInterval(() => { if (!document.hidden) receberFeitos(false); }, 10000); RF.wms.start(); }
     if (mob) {
       const mb = document.getElementById('btn-menu');
       const setOpen = (o) => { document.body.classList.toggle('menu-open', o); mb.setAttribute('aria-expanded', String(o)); };
@@ -265,6 +265,26 @@
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) receberFeitos(false); });
 
+  /** Dados novos do WMS: redesenha a tela aberta mantendo a posição, mas só quando você não está digitando,
+   *  com uma janela aberta, imprimindo ou na página de importação. Senão, espera e tenta de novo. */
+  let redesenhoPendente = false;
+  function redesenharSeLivre() {
+    if (isMobile() || !RF.auth.current()) return;
+    const content = document.getElementById('content');
+    const ae = document.activeElement;
+    const ocupado = !content || document.querySelector('.modal-back') || document.body.classList.contains('printing')
+      || (ae && content.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))
+      || (current && current.key === 'importar') || String(window.getSelection ? window.getSelection() : '').length > 0;
+    if (ocupado) { redesenhoPendente = true; return; }
+    redesenhoPendente = false;
+    const topo = content.scrollTop;
+    RF.router.auto = true;
+    try { renderRoute(); } finally { RF.router.auto = false; }
+    content.scrollTop = topo;
+  }
+  document.addEventListener('rf-dados', redesenharSeLivre);
+  setInterval(() => { if (redesenhoPendente) redesenharSeLivre(); }, 3000);
+
   /** Chama `fn` quando chegam marcas do coletor, enquanto `node` estiver na tela. */
   function aoReceberFeitos(node, fn) {
     const h = () => { if (document.body.contains(node)) fn(); else document.removeEventListener('rf-feitos', h); };
@@ -284,6 +304,11 @@
     if (!isMobile() && RF.cloud && RF.cloud.configured()) {
       const ci = RF.cloud.info();
       el.insertAdjacentHTML('beforeend', ` <a class="cloud-chip ${ci.estado === 'erro' ? 'err' : ''}" href="#/nuvem" title="${esc(ci.estado === 'erro' ? 'Falha ao enviar para a nuvem: ' + ci.msg : 'Dados enviados para a nuvem (coletor)')}">☁ ${ci.estado === 'enviando' ? 'enviando…' : ci.estado === 'erro' ? 'falha no envio' : ci.ultimoEnvio ? 'enviado ' + esc(RF.util.fmtDateTime(ci.ultimoEnvio).split(/[ ,]+/).pop()) : 'conectado'}</a>`);
+    }
+    if (!isMobile() && RF.wms && RF.wms.config().ativo) {
+      const w = RF.wms.status;
+      const hora = (x) => (x ? RF.util.fmtDateTime(x).split(/[ ,]+/).pop() : '');
+      el.insertAdjacentHTML('beforeend', ` <a class="cloud-chip ${w.estado === 'erro' ? 'err' : ''}" href="#/importar" title="${esc(w.estado === 'erro' ? 'Atualização do WMS: ' + w.msg : 'Atualização automática do WMS' + (w.ultimaMudanca ? '. Última mudança nos dados: ' + RF.util.fmtDateTime(w.ultimaMudanca) : ''))}">⟳ WMS ${w.estado === 'erro' ? 'sem conexão' : w.ultimaLeitura ? hora(w.ultimaLeitura) : 'conectando…'}</a>`);
     }
     const an = RF.store.analysis();
     const nPend = an.hasImport ? RF.store.pendingSuggestions(an).length : 0;
