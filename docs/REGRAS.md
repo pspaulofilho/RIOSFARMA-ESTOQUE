@@ -183,6 +183,14 @@ Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PD
 - A tela aberta se redesenha sozinha mantendo a posição e os filtros, exceto quando há digitação, janela aberta, impressão ou a página de importação aberta. Nesses casos, espera.
 - Sem a ponte, o topo mostra **⟳ WMS sem conexão**, os dados ficam como estão e o sistema tenta de novo a cada 30 s. A importação manual continua disponível, mas, com a automática ligada, a próxima leitura do WMS a substitui se os dados forem diferentes.
 
+### Arquivo do Excel (v9.12.0, modo padrão)
+- O usuário escolhe uma vez o relatório que atualiza no Excel. O sistema verifica o arquivo no intervalo escolhido e só o lê de novo quando ele foi **salvo**. Só leitura: o arquivo nunca é alterado.
+- Os dados são tão recentes quanto o último **Atualizar tudo + salvar** no Excel; o painel e o topo mostram a hora em que o arquivo foi salvo.
+- A validação, o relatório por dia e as marcas seguem as mesmas regras acima.
+- A permissão fica só neste navegador, fora do backup e da nuvem. Se o navegador pedir de novo, o topo mostra **⟳ WMS clique para permitir**.
+- Arquivo em uso, movido ou com colunas faltando: aviso na tela e estoque preservado.
+- Requer Chrome ou Edge no computador. A Ponte continua como segunda opção.
+
 ## Mapa 3D das longarinas (v9.11.0, `frontend/js/ui/map3d.js`)
 - Todos os mapas (Mapa do pulmão, Vazios, Endereços fixos e Controlados), no computador e no coletor, abrem em **3D**. O botão **Plano** volta ao mapa anterior; a escolha fica lembrada no aparelho. Sem WebGL 2, aparece só o plano.
 - **Nenhuma regra muda**: situação, cores, textos, filtros e destaque vêm da mesma análise do mapa plano.

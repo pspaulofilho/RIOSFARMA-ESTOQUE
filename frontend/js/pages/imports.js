@@ -38,52 +38,73 @@
     },
   });
 
-  /* Atualização automática pelo WMS (Ponte WMS instalada neste computador). */
+  /* Atualização automática com os dados do WMS: pelo arquivo do Excel ou pela Ponte WMS. */
   function wmsPanel() {
     const c = RF.wms.config();
+    const fonte = (k, t, d) => `<label class="wms-fonte"><input type="radio" name="wms-fonte" value="${k}" ${c.fonte === k ? 'checked' : ''}><span><strong>${t}</strong><small>${d}</small></span></label>`;
     return `<section class="panel" id="wms-panel">
-      <h2>⟳ Atualização automática do WMS</h2>
-      <p class="small">Busca os dados direto do WMS, sem enviar o relatório. Precisa da <strong>Ponte WMS</strong> instalada <strong>neste computador</strong> (pasta <code>ponte</code> do projeto, “Instalar ponte”). A ponte roda a mesma consulta somente leitura do relatório do Excel.
-      Só aplica quando os dados mudam: a primeira mudança do dia vira um relatório novo no histórico; as seguintes atualizam o relatório do dia, e as marcas de Feito e Ignorar continuam valendo. A nuvem recebe no máximo um envio por minuto.</p>
+      <h2>⟳ Atualização automática com os dados do WMS</h2>
+      <div class="wms-fontes" role="radiogroup" aria-label="De onde vêm os dados">
+        ${fonte('arquivo', '📗 Arquivo do Excel', 'Não instala nada. O sistema acompanha o relatório que você já atualiza no Excel.')}
+        ${fonte('ponte', '🔌 Ponte WMS', 'Lê o WMS sem abrir o Excel, mas precisa instalar o programa da pasta “ponte” neste computador.')}
+      </div>
+      <div data-fonte="arquivo">
+        <ol class="small wms-passos">
+          <li>Clique em <strong>Escolher arquivo do Excel</strong> e selecione o relatório do pulmão. Se o navegador perguntar, permita a leitura.</li>
+          <li>No Excel, faça como sempre: <strong>Dados → Atualizar tudo</strong>. Quando terminar, <strong>salve (Ctrl+S)</strong>.</li>
+          <li>Pronto: os dados entram aqui sozinhos. O sistema só lê o arquivo, nunca altera.</li>
+        </ol>
+        <div class="row-btns"><button class="btn primary sm" id="wms-arq">📂 Escolher arquivo do Excel</button><span id="wms-nome" class="small"></span></div>
+      </div>
+      <div data-fonte="ponte"><p class="small">A Ponte roda a mesma consulta somente leitura do relatório do Excel. Instale com <strong>Instalar ponte</strong>, na pasta <code>ponte</code> do projeto, e depois teste aqui.</p>
+        <div class="row-btns"><button class="btn secondary sm" id="wms-test">🔌 Testar conexão com a Ponte</button></div></div>
       <div class="row-btns wms-ctl">
-        <button class="btn secondary sm" id="wms-test">🔌 Testar conexão</button>
         <button class="btn secondary sm" id="wms-now">⟳ Atualizar agora</button>
-        <label class="wms-auto"><input type="checkbox" id="wms-on" ${c.ativo ? 'checked' : ''}> Atualizar automaticamente a cada</label>
+        <label class="wms-auto"><input type="checkbox" id="wms-on" ${c.ativo ? 'checked' : ''}> Verificar automaticamente a cada</label>
         <select id="wms-int" aria-label="Intervalo da atualização automática">${RF.wms.INTERVALOS.map((s) => `<option value="${s}" ${s === c.intervalo ? 'selected' : ''}>${s < 60 ? s + ' segundos' : s / 60 + ' minuto(s)'}</option>`).join('')}</select>
       </div>
       <div id="wms-st" class="small" aria-live="polite"></div>
+      <p class="small muted">Só aplica quando os dados mudam. A primeira mudança do dia vira um relatório novo no histórico; as seguintes atualizam o relatório do dia, e as marcas de Feito e Ignorar continuam valendo.</p>
     </section>`;
   }
   function bindWms(el) {
     const box = el.querySelector('#wms-st');
     if (!box) return;
+    const $ = (s) => el.querySelector(s);
     const paint = () => {
       if (!document.body.contains(box)) { RF.wms.offStatus(paint); return; }
-      const w = RF.wms.status, c = RF.wms.config();
+      const w = RF.wms.status, c = RF.wms.config(), arq = c.fonte !== 'ponte';
       const linha = [
-        w.estado === 'lendo' ? '⏳ Lendo o WMS…' : w.estado === 'erro' ? `<span class="warn-text">✖ ${esc(w.msg)}</span>` : w.estado === 'ok' ? '✔ Conectado' : c.ativo ? '' : 'Atualização automática desligada.',
-        w.ultimaLeitura ? `última leitura ${esc(U.fmtDateTime(w.ultimaLeitura))}` : '',
+        w.estado === 'lendo' ? (arq ? '⏳ Lendo o arquivo…' : '⏳ Lendo o WMS…') : w.estado === 'erro' || w.estado === 'permissao' ? `<span class="warn-text">✖ ${esc(w.msg)}</span>` : w.estado === 'ok' ? (arq ? '✔ Acompanhando o arquivo' : '✔ Conectado') : c.ativo ? '' : 'Atualização automática desligada.',
+        arq && w.salvoEm ? `<strong>arquivo salvo no Excel em ${esc(U.fmtDateTime(w.salvoEm))}</strong>` : '',
+        w.ultimaLeitura ? `última verificação ${esc(U.fmtDateTime(w.ultimaLeitura))}` : '',
         w.registros ? `${U.fmtNum(w.registros)} registro(s) do pulmão${w.erros ? `, ${U.fmtNum(w.erros)} linha(s) com erro desconsiderada(s)` : ''}` : '',
-        w.ms ? `consulta em ${(w.ms / 1000).toFixed(1).replace('.', ',')} s` : '',
+        w.ms ? `leitura em ${(w.ms / 1000).toFixed(1).replace('.', ',')} s` : '',
         w.ultimaMudanca ? `dados mudaram pela última vez em ${esc(U.fmtDateTime(w.ultimaMudanca))}` : '',
       ].filter(Boolean);
       box.innerHTML = linha.join(' · ');
+      el.querySelectorAll('[data-fonte]').forEach((d) => (d.hidden = d.dataset.fonte !== c.fonte));
     };
+    const nome = async () => { const h = await RF.wms.arquivo(); $('#wms-nome').innerHTML = h ? `Arquivo escolhido: <strong>${esc(h.name)}</strong>` : 'Nenhum arquivo escolhido.'; $('#wms-arq').textContent = h ? '📂 Trocar arquivo' : '📂 Escolher arquivo do Excel'; };
     RF.wms.onStatus(paint);
     paint();
-    el.querySelector('#wms-test').onclick = async (e) => {
-      const b = e.target; b.disabled = true;
-      try { const s = await RF.wms.testar(); RF.ui.toast(`Ponte WMS ${s.versao} encontrada.${s.ultimoErro ? ' Último erro do WMS: ' + s.ultimoErro : ''}`, s.ultimoErro ? 'warn' : undefined); }
-      catch (err) { RF.ui.toast(err.message, 'error'); } finally { b.disabled = false; }
+    nome();
+    const agora = async () => {
+      const r = await RF.wms.atualizar({ gesto: true });
+      RF.ui.toast(r.mudou ? `Dados aplicados: ${U.fmtNum(r.registros)} registro(s)${r.novo ? ' (relatório novo do dia)' : ''}.` : 'Os dados não mudaram.');
     };
-    el.querySelector('#wms-now').onclick = async (e) => {
-      const b = e.target; b.disabled = true;
-      try {
-        const r = await RF.wms.atualizar();
-        RF.ui.toast(r.mudou ? `Dados do WMS aplicados: ${U.fmtNum(r.registros)} registro(s)${r.novo ? ' (relatório novo do dia)' : ''}.` : 'Os dados do WMS não mudaram.');
-      } catch (err) { RF.ui.toast(err.message, 'error'); } finally { b.disabled = false; }
-    };
-    const on = el.querySelector('#wms-on'), int = el.querySelector('#wms-int');
+    const botao = (id, fn) => { $(id).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { await fn(); } catch (err) { RF.ui.toast(err.message, 'error'); } finally { b.disabled = false; } }; };
+    const on = $('#wms-on'), int = $('#wms-int');
+    botao('#wms-arq', async () => {
+      if (!(await RF.wms.escolherArquivo())) return;
+      await nome();
+      await agora();
+      on.checked = true; // arquivo lido com sucesso: passa a acompanhar
+      RF.wms.ativar(true, int.value);
+    });
+    botao('#wms-test', async () => { const s = await RF.wms.testar(); RF.ui.toast(`Ponte WMS ${s.versao} encontrada.${s.ultimoErro ? ' Último erro do WMS: ' + s.ultimoErro : ''}`, s.ultimoErro ? 'warn' : undefined); });
+    botao('#wms-now', agora);
+    el.querySelectorAll('[name="wms-fonte"]').forEach((r) => (r.onchange = () => { RF.wms.usarFonte(r.value); paint(); }));
     on.onchange = () => { RF.wms.ativar(on.checked, int.value); RF.ui.toast(on.checked ? `Atualização automática ligada: a cada ${int.selectedOptions[0].text}.` : 'Atualização automática desligada.'); };
     int.onchange = () => RF.wms.ativar(on.checked, int.value);
   }

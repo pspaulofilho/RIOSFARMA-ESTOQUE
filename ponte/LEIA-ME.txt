@@ -13,7 +13,7 @@ Como instalar (uma vez)
   3. Escolha o arquivo do relatório do pulmão (o que atualiza em Dados > Atualizar tudo).
   4. Informe o endereço do sistema, como aparece no navegador (https://...).
   5. Aguarde a mensagem "Ponte instalada e funcionando".
-  6. No sistema: Importar relatórios > Atualização automática do WMS > Testar conexão.
+  6. No sistema: Importar relatórios > Ponte WMS > Testar conexão com a Ponte.
      Se o Chrome perguntar se o site pode acessar a rede local, clique em Permitir.
 
 A ponte abre sozinha quando o Windows liga. Para tirar: "Desinstalar ponte.cmd".

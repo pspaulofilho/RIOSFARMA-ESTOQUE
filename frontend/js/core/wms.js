@@ -1,6 +1,9 @@
-/* RIOSFARMA — Atualização automática pelo WMS (somente no computador).
- * Pede os dados à Ponte WMS instalada neste computador (http://127.0.0.1:8765), que roda a mesma consulta
- * somente leitura do relatório do Excel. Os dados passam pela mesma validação da importação manual.
+/* RIOSFARMA — Atualização automática com os dados do WMS (somente no computador). Duas fontes:
+ *  - "arquivo" (padrão): acompanha o arquivo do Excel que já atualiza com o WMS. Não instala nada: o navegador
+ *    pede permissão de leitura uma vez, e cada vez que o Excel salva o arquivo os dados entram no sistema.
+ *  - "ponte": pede os dados à Ponte WMS instalada neste computador (http://127.0.0.1:8765), que roda a mesma
+ *    consulta somente leitura do relatório do Excel.
+ * Os dados passam pela mesma validação da importação manual.
  * Só aplica quando algo mudou: a primeira mudança do dia vira relatório novo no histórico; as seguintes
  * atualizam o relatório do dia (as marcas de Feito e Ignorar continuam valendo). */
 (function (g) {
@@ -8,7 +11,7 @@
   const RF = (g.RF = g.RF || {});
   const U = RF.util;
   const KEY = 'rf_wms';
-  const PADRAO = { ativo: false, intervalo: 10, porta: 8765 };
+  const PADRAO = { ativo: false, intervalo: 10, porta: 8765, fonte: 'arquivo', arquivoSig: '' };
   const INTERVALOS = [10, 30, 60, 300];
 
   function config() {
@@ -16,7 +19,7 @@
   }
   function salvar(c) { try { g.localStorage.setItem(KEY, JSON.stringify({ ...config(), ...c })); } catch (_) {} }
 
-  const status = { estado: 'desligado', msg: '', ultimaLeitura: null, ultimaMudanca: null, registros: 0, erros: 0, ms: 0, total: 0 };
+  const status = { estado: 'desligado', msg: '', ultimaLeitura: null, ultimaMudanca: null, registros: 0, erros: 0, ms: 0, total: 0, arquivo: '', salvoEm: null };
   const listeners = new Set();
   function set(p) {
     Object.assign(status, p);
@@ -34,52 +37,134 @@
       return b;
     } catch (e) {
       if (e && e.name === 'AbortError') throw new Error('A ponte demorou demais para responder.');
-      if (e instanceof TypeError) throw new Error('Ponte WMS não encontrada neste computador. Confira se ela está instalada e se o navegador tem permissão para acessar a rede local.');
+      if (e instanceof TypeError) throw new Error('O programa “Ponte WMS” não respondeu. Isso não quer dizer que falta o WMS: a Ponte é um programa à parte, que precisa ser instalado neste computador. Para não instalar nada, escolha “Arquivo do Excel”.');
       throw e;
     } finally {
       clearTimeout(t);
     }
   }
 
-  /** Converte a resposta da ponte (colunas + linhas) em registros, com a mesma validação da importação manual. */
+  /** Converte a resposta da ponte (colunas + linhas) em registros. */
   function paraRegistros(d) {
     if (!d || !Array.isArray(d.colunas) || !Array.isArray(d.linhas)) throw new Error('Resposta da ponte em formato inesperado.');
     const raw = [d.colunas, ...d.linhas];
-    const sheet = { name: 'WMS', raw, text: raw.map((r) => r.map((v) => U.cellText(v))) };
-    const det = RF.mapping.detect([sheet], RF.mapping.STOCK_FIELDS);
+    return validar([{ name: 'WMS', raw, text: raw.map((r) => r.map((v) => U.cellText(v))) }], 'A consulta do WMS');
+  }
+
+  /** Reconhece as colunas e valida as linhas, como na importação manual. */
+  function validar(sheets, quem) {
+    const det = RF.mapping.detect(sheets, RF.mapping.STOCK_FIELDS);
     const falta = det ? RF.mapping.missingRequired(det.map, RF.mapping.STOCK_FIELDS) : RF.mapping.STOCK_FIELDS.filter((f) => f.required);
-    if (falta.length) throw new Error('A consulta do WMS não traz: ' + falta.map((f) => f.label).join(', ') + '.');
-    const v = RF.validate.validateStock(sheet, det.headerRow, det.map);
-    if (!v.records.length) throw new Error('A consulta do WMS não trouxe nenhum registro do pulmão. Nada foi alterado.');
+    if (falta.length) throw new Error(quem + ' não traz: ' + falta.map((f) => f.label).join(', ') + '.');
+    const v = RF.validate.validateStock(sheets[det.sheet], det.headerRow, det.map);
+    if (!v.records.length) throw new Error(quem + ' não trouxe nenhum registro do pulmão. Nada foi alterado.');
     return v;
   }
 
   /** Assinatura dos dados: muda quando qualquer informação do estoque muda. */
   const assinatura = (recs) => JSON.stringify((recs || []).map((r) => [r.endereco, r.codigo, r.lote, r.validade, r.sequencia, r.estoque, r.descricao, r.fornecedor, r.classificacao, r.grupo]));
 
-  let rodando = null;
-  /** Lê da ponte e aplica se houver mudança. */
-  function atualizar() {
-    if (rodando) return rodando;
-    rodando = (async () => {
-      set({ estado: 'lendo' });
+  /* ---------------- Arquivo do Excel ---------------- */
+  const ARQ_KEY = 'wmsArquivo'; // guardado no banco deste navegador; não vai para backup nem para a nuvem
+  let arq = null;
+  let recusado = null; // { sig, msg }: versão do arquivo que não serviu; não é relida até o arquivo mudar
+  const podeArquivo = () => typeof g.showOpenFilePicker === 'function';
+
+  async function arquivo() {
+    if (!arq) {
+      const h = await RF.db.get('kv', ARQ_KEY).catch(() => null);
+      if (h && typeof h.getFile === 'function') arq = h;
+    }
+    return arq;
+  }
+  /** Passa a acompanhar este arquivo. */
+  async function usarArquivo(h) {
+    arq = h;
+    recusado = null;
+    salvar({ arquivoSig: '' });
+    set({ arquivo: h.name, salvoEm: null, estado: 'desligado', msg: '' });
+    try { await RF.db.putKv(ARQ_KEY, h); } catch (_) { /* fica valendo só até fechar a página */ }
+  }
+  /** Abre a janela de escolha. Devolve false se a pessoa cancelar. */
+  async function escolherArquivo() {
+    if (!podeArquivo()) throw new Error('Este navegador não permite acompanhar um arquivo. Abra o sistema no Chrome ou no Edge do computador.');
+    let h;
+    try {
+      [h] = await g.showOpenFilePicker({ id: 'riosfarma-wms', types: [{ description: 'Relatório do pulmão (Excel)', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx', '.xlsm'], 'application/vnd.ms-excel': ['.xls', '.xlsb'], 'text/csv': ['.csv'] } }] });
+    } catch (e) {
+      if (e && e.name === 'AbortError') return false;
+      throw e;
+    }
+    await usarArquivo(h);
+    return true;
+  }
+
+  /** Lê o arquivo se ele foi salvo desde a última vez. `gesto`: veio de um clique (pode pedir permissão e reler). */
+  async function lerArquivo(gesto) {
+    const h = await arquivo();
+    if (!h) throw new Error('Escolha o arquivo do Excel que atualiza com o WMS.');
+    if (h.queryPermission && (await h.queryPermission({ mode: 'read' })) !== 'granted') {
+      if (!gesto || (await h.requestPermission({ mode: 'read' })) !== 'granted') {
+        throw Object.assign(new Error('O navegador precisa da sua permissão para continuar lendo o arquivo. Clique em “Atualizar agora” e permita.'), { permissao: true });
+      }
+    }
+    const ini = Date.now();
+    let f;
+    try {
+      f = await h.getFile();
+      const sig = [f.name, f.lastModified, f.size].join('|');
+      const info = { arquivo: f.name, salvoEm: new Date(f.lastModified).toISOString() };
+      if (!gesto && sig === config().arquivoSig) return { igual: true, info };
+      if (!gesto && recusado && recusado.sig === sig) throw new Error(recusado.msg);
+      const buf = await f.arrayBuffer(); // se o Excel estiver salvando, falha aqui e tenta de novo depois
+      let v;
       try {
-        const d = await pedir('/dados', 150000);
-        const v = paraRegistros(d);
+        const lido = await RF.readers.readFile({ name: f.name, arrayBuffer: async () => buf });
+        v = validar(lido.sheets, 'O arquivo');
+      } catch (e) { recusado = { sig, msg: e.message }; throw e; }
+      return { v, info, sig, ms: Date.now() - ini, total: 0, nome: f.name };
+    } catch (e) {
+      if (e && e.name === 'NotFoundError') throw new Error('O arquivo não foi encontrado. Se ele mudou de pasta ou de nome, escolha de novo.');
+      if (e && e.name === 'NotReadableError') throw new Error('O arquivo está sendo salvo ou está bloqueado. O sistema tenta de novo em seguida.');
+      throw e;
+    }
+  }
+
+  async function lerPonte() {
+    const d = await pedir('/dados', 150000);
+    return { v: paraRegistros(d), info: { arquivo: '', salvoEm: null }, ms: Number(d.ms) || 0, total: Number(d.total) || 0 };
+  }
+
+  let rodando = null;
+  /** Lê da fonte escolhida e aplica se houver mudança. */
+  function atualizar(opts) {
+    if (rodando) return rodando;
+    const gesto = !!(opts && opts.gesto);
+    rodando = (async () => {
+      if (config().fonte === 'ponte' || gesto) set({ estado: 'lendo' });
+      try {
+        const lido = config().fonte === 'ponte' ? await lerPonte() : await lerArquivo(gesto);
+        if (lido.igual) {
+          set({ estado: 'ok', msg: '', ultimaLeitura: new Date().toISOString(), ...lido.info });
+          return { mudou: false, novo: false, registros: RF.store.state.stock.length, erros: 0 };
+        }
+        const v = lido.v;
         const mudou = assinatura(v.records) !== assinatura(RF.store.state.stock);
         let novo = false;
         if (mudou) {
           novo = await RF.store.applyWms({
             records: v.records, descartadas: v.errors, usuario: (RF.auth && RF.auth.current && RF.auth.current()) || '',
+            ...(lido.nome ? { arquivo: lido.nome, modelo: 'Arquivo do Excel — atualização automática' } : {}),
             ignorados: { ...v.ignored, rua07: v.rua07, alturaInexistente: v.alturaInexistente.length, semSequencia: v.hasSeq ? 0 : v.semSequencia },
           });
         }
+        if (lido.sig) salvar({ arquivoSig: lido.sig });
         const agora = new Date().toISOString();
-        set({ estado: 'ok', msg: '', ultimaLeitura: agora, ...(mudou ? { ultimaMudanca: agora } : {}), registros: v.records.length, erros: v.errors.length, ms: Number(d.ms) || 0, total: Number(d.total) || 0 });
+        set({ estado: 'ok', msg: '', ultimaLeitura: agora, ...(mudou ? { ultimaMudanca: agora } : {}), registros: v.records.length, erros: v.errors.length, ms: lido.ms, total: lido.total, ...lido.info });
         if (mudou && g.document) g.document.dispatchEvent(new CustomEvent('rf-dados', { detail: { origem: 'wms', novo } }));
         return { mudou, novo, registros: v.records.length, erros: v.errors.length };
       } catch (e) {
-        set({ estado: 'erro', msg: e.message });
+        set({ estado: e.permissao ? 'permissao' : 'erro', msg: e.message });
         throw e;
       } finally {
         rodando = null;
@@ -99,7 +184,7 @@
   function agendar() {
     clearTimeout(timer);
     if (!ligado()) return;
-    const seg = status.estado === 'erro' ? Math.max(30, config().intervalo) : Math.max(5, config().intervalo);
+    const seg = status.estado === 'erro' && config().fonte === 'ponte' ? Math.max(30, config().intervalo) : Math.max(5, config().intervalo);
     timer = setTimeout(async () => { try { await atualizar(); } catch (_) {} agendar(); }, seg * 1000);
   }
   function start() {
@@ -113,5 +198,12 @@
     if (on) start(); else stop();
   }
 
-  RF.wms = { config, ativar, start, stop, atualizar, testar, paraRegistros, status, INTERVALOS, onStatus: (fn) => listeners.add(fn), offStatus: (fn) => listeners.delete(fn) };
+  /** Troca a fonte dos dados: 'arquivo' ou 'ponte'. */
+  function usarFonte(f) {
+    salvar({ fonte: f === 'ponte' ? 'ponte' : 'arquivo' });
+    set({ msg: '', ultimaLeitura: null, registros: 0, erros: 0, ms: 0, salvoEm: null });
+    start();
+  }
+
+  RF.wms = { usarFonte, arquivo, usarArquivo, escolherArquivo, podeArquivo, config, ativar, start, stop, atualizar, testar, paraRegistros, status, INTERVALOS, onStatus: (fn) => listeners.add(fn), offStatus: (fn) => listeners.delete(fn) };
 })(typeof window !== 'undefined' ? window : globalThis);

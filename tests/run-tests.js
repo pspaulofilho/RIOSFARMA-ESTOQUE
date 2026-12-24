@@ -611,6 +611,7 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     const R = c.RF;
     await R.migrate.ensure(); await R.store.load();
     c.sessionStorage.setItem('rf_session', 'RiosFarma');
+    c.localStorage.setItem('rf_wms', JSON.stringify({ fonte: 'ponte' }));
     const colunas = ['CodigoProduto', 'DescricaoProduto', 'Fornecedor', 'ValidadeLote', 'Vencimento_Detalhe', 'Classificacao', 'Lote', 'Sequencia', 'Estoque', 'Estoque_SN', 'Endereco', 'Esteira'];
     const linha = (cod, end, q, seq) => [cod, 'PROD ' + cod, 'FORN', '2028-06-01', 'x', 'PULMAO', 'L' + cod, seq, q, 'S', end, ''];
     let linhas = [linha(1001, '01.01.01', 10, 1), linha(1002, '01.02.01', 20, 2), linha(1003, 'XX', 5, 1)];
@@ -660,6 +661,53 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     eq(R.store.state.stock.length, antes, 'estoque preservado');
     colunas.splice(0, 2, ...col0);
     assert(pedidos >= 7, 'pedidos feitos à ponte');
+  });
+  await test('34. Arquivo do Excel acompanhado: lê só quando é salvo, atualiza o dia, pede permissão e preserva o estoque em falha', async () => {
+    const c = H.createContext({ fresh: true });
+    const R = c.RF;
+    await R.migrate.ensure(); await R.store.load();
+    c.sessionStorage.setItem('rf_session', 'RiosFarma');
+    c.fetch = async () => { throw new Error('não deve usar a rede'); };
+    const cab = 'CodigoProduto;DescricaoProduto;Fornecedor;ValidadeLote;Classificacao;Lote;Sequencia;Estoque;Endereco';
+    let linhas = ['1001;PROD A;FORN;01/06/2028;PULMAO;L1;1;10;01.01.01', '1002;PROD B;FORN;01/06/2028;PULMAO;L2;2;20;01.02.01', '1003;PROD C;FORN;01/06/2028;FLOWRACK;L3;1;5;01.03.01'];
+    let salvo = 1000, leituras = 0, perm = 'granted', falha = null, corpo = null;
+    const h = {
+      name: 'pulmao.csv', queryPermission: async () => perm, requestPermission: async () => (perm = 'granted'),
+      getFile: async () => { if (falha) throw Object.assign(new Error('x'), { name: falha }); const b = Buffer.from(corpo || [cab, ...linhas].join('\r\n')); return { name: 'pulmao.csv', lastModified: salvo, size: b.length, arrayBuffer: async () => { leituras++; return new Uint8Array(b).buffer; } }; },
+    };
+    const erroDe = async (o) => { try { await R.wms.atualizar(o); return null; } catch (e) { return e.message; } };
+    assert(/Escolha o arquivo/.test(await erroDe()), 'sem arquivo, orienta a escolher');
+    await R.wms.usarArquivo(h);
+    const r1 = await R.wms.atualizar();
+    assert(r1.mudou && r1.novo, 'primeira leitura cria o relatório');
+    eq(R.store.state.stock.length, 2, 'só o setor PULMAO');
+    eq(R.store.state.lastImport.arquivo, 'pulmao.csv', 'nome do arquivo no relatório');
+    eq(R.wms.status.salvoEm, new Date(1000).toISOString(), 'mostra quando o Excel salvou');
+    for (let i = 0; i < 3; i++) assert(!(await R.wms.atualizar()).mudou, 'arquivo igual: nada muda');
+    eq(leituras, 1, 'arquivo não salvo de novo não é relido');
+    linhas = linhas.slice(0, 1); salvo = 2000;
+    const r2 = await R.wms.atualizar();
+    assert(r2.mudou && !r2.novo, 'salvou de novo: atualiza o relatório do dia');
+    eq(R.store.state.stock.length, 1, 'estoque atualizado');
+    // o navegador perdeu a permissão
+    perm = 'prompt'; salvo = 3000; linhas.push('1004;PROD D;FORN;01/06/2028;PULMAO;L4;1;7;01.04.01');
+    assert(/permissão/.test(await erroDe()), 'avisa que precisa de permissão');
+    eq(R.wms.status.estado, 'permissao', 'estado próprio');
+    assert((await R.wms.atualizar({ gesto: true })).mudou, 'com o clique, volta a ler');
+    // arquivo sendo salvo, sumido ou errado: estoque preservado
+    falha = 'NotReadableError'; assert(/sendo salvo/.test(await erroDe()), 'arquivo em uso');
+    falha = 'NotFoundError'; assert(/não foi encontrado/.test(await erroDe()), 'arquivo sumiu');
+    falha = null; corpo = 'a;b\r\n1;2'; salvo = 4000;
+    const antes = leituras;
+    assert(/não traz/.test(await erroDe()), 'arquivo errado avisado');
+    assert(/não traz/.test(await erroDe()), 'continua avisando');
+    eq(leituras, antes + 1, 'arquivo errado não é relido sem parar');
+    eq(R.store.state.stock.length, 2, 'estoque preservado');
+    // volta para a ponte: mensagem não confunde com o WMS
+    R.wms.usarFonte('ponte'); c.fetch = async () => { throw new c.TypeErrorReal('x'); };
+    c.TypeErrorReal = require('vm').runInContext('TypeError', c);
+    assert(/não quer dizer que falta o WMS/.test(await erroDe()), 'mensagem explica que é a Ponte');
+    R.wms.stop();
   });
   await test('33. Mapa 3D: passagens formam vãos completos de duas posições; mapa ligado à página', () => {
     const { RF } = H.createContext({ fresh: true });

@@ -80,12 +80,12 @@
   /** Atualização automática pelo WMS. A primeira mudança do dia cria um relatório novo (histórico, marcas zeradas,
    *  como ao importar o arquivo do dia); as seguintes atualizam o relatório do dia no lugar: o histórico não cresce
    *  e as marcas de Feito e Ignorar continuam valendo. Devolve true quando criou relatório novo. */
-  async function applyWms({ records, descartadas, ignorados, usuario }) {
+  async function applyWms({ records, descartadas, ignorados, usuario, arquivo, modelo }) {
     if (!Array.isArray(records) || !records.length) throw new Error('Nenhum registro válido para aplicar.');
     const li = state.lastImport;
     const mesmoDia = li && li.origem === 'wms' && li.id != null && U.today(new Date(li.data)) === U.today();
     if (!mesmoDia) {
-      const id = await applyImport({ records, arquivo: 'WMS (atualização automática)', usuario, modelo: 'WMS — atualização automática', descartadas, ignorados, origem: 'wms' });
+      const id = await applyImport({ records, arquivo: arquivo || 'WMS (atualização automática)', usuario, modelo: modelo || 'WMS — atualização automática', descartadas, ignorados, origem: 'wms' });
       await RF.db.putKv('lastImport', { ...state.lastImport, id });
       return true;
     }
@@ -242,6 +242,7 @@
   /* ---------------- Backup e restauração ---------------- */
   async function buildBackup() {
     const kv = await RF.db.getAllKv();
+    delete kv.wmsArquivo; // permissão de leitura do arquivo do Excel: só vale neste navegador
     const stock = (await RF.db.get('stock', 'current')) || [];
     const imports = await RF.db.getAll('imports');
     return { app: 'RIOSFARMA', tipo: 'backup-completo', formato: 2, criadoEm: U.stamp(), banco: RF.db.name, kv, stock, imports };

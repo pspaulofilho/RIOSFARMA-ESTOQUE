@@ -81,7 +81,7 @@ try {
   $ok = $false
   try { $s = Invoke-RestMethod -Uri 'http://127.0.0.1:8765/status' -Headers @{ Origin = $site0 } -TimeoutSec 5; $ok = $s.app -eq 'RIOSFARMA-PONTE' } catch {}
   if (-not $ok) { throw 'A ponte foi instalada, mas não respondeu. Reinicie o computador e tente "Testar conexão" no sistema.' }
-  Show-Msg ("Ponte instalada e funcionando.`n`n{0}`n`nSite autorizado: {1}`n`nAgora, no sistema: Importar relatórios > Atualização automática do WMS > Testar conexão." -f $teste.Trim(), $site0)
+  Show-Msg ("Ponte instalada e funcionando.`n`n{0}`n`nSite autorizado: {1}`n`nAgora, no sistema: Importar relatórios > Ponte WMS > Testar conexão com a Ponte." -f $teste.Trim(), $site0)
   exit 0
 } catch {
   Show-Msg ("Não foi possível instalar a ponte.`n`n" + $_.Exception.Message) 'Error'

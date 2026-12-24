@@ -308,7 +308,10 @@
     if (!isMobile() && RF.wms && RF.wms.config().ativo) {
       const w = RF.wms.status;
       const hora = (x) => (x ? RF.util.fmtDateTime(x).split(/[ ,]+/).pop() : '');
-      el.insertAdjacentHTML('beforeend', ` <a class="cloud-chip ${w.estado === 'erro' ? 'err' : ''}" href="#/importar" title="${esc(w.estado === 'erro' ? 'Atualização do WMS: ' + w.msg : 'Atualização automática do WMS' + (w.ultimaMudanca ? '. Última mudança nos dados: ' + RF.util.fmtDateTime(w.ultimaMudanca) : ''))}">⟳ WMS ${w.estado === 'erro' ? 'sem conexão' : w.ultimaLeitura ? hora(w.ultimaLeitura) : 'conectando…'}</a>`);
+      const falha = w.estado === 'erro' || w.estado === 'permissao', arq = RF.wms.config().fonte !== 'ponte';
+      el.insertAdjacentHTML('beforeend', ` <a class="cloud-chip ${falha ? 'err' : ''}" href="#/importar" ${w.estado === 'permissao' ? 'data-wms-permitir' : ''} title="${esc(falha ? 'Atualização do WMS: ' + w.msg : 'Atualização automática do WMS' + (w.ultimaMudanca ? '. Última mudança nos dados: ' + RF.util.fmtDateTime(w.ultimaMudanca) : ''))}">⟳ WMS ${w.estado === 'permissao' ? 'clique para permitir' : w.estado === 'erro' ? (arq ? 'verificar arquivo' : 'sem conexão') : arq && w.salvoEm ? 'arquivo de ' + hora(w.salvoEm) : w.ultimaLeitura ? hora(w.ultimaLeitura) : 'conectando…'}</a>`);
+      const perm = el.querySelector('[data-wms-permitir]');
+      if (perm) perm.onclick = (e) => { e.preventDefault(); RF.wms.atualizar({ gesto: true }).catch((err) => RF.ui.toast(err.message, 'error')); };
     }
     const an = RF.store.analysis();
     const nPend = an.hasImport ? RF.store.pendingSuggestions(an).length : 0;

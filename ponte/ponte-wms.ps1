@@ -13,7 +13,7 @@
 param([string]$Config = (Join-Path $env:LOCALAPPDATA 'RiosfarmaPonte\config.json'), [switch]$Teste)
 
 $ErrorActionPreference = 'Stop'
-$VERSAO = '1.0.0'
+$VERSAO = '1.0.1'
 Add-Type -AssemblyName System.Web
 Add-Type -AssemblyName System.Data
 
@@ -155,7 +155,7 @@ while ($true) {
     if (-not ($hostsOk -contains ([string]$cab['host']).ToLowerInvariant())) { Send-Resposta $st 403 'Forbidden' '{"erro":"Endereco nao permitido."}' ''; continue }
     if ($origem -and -not $okOrigem) {
       Write-Log "Recusado pedido do site $origem (nao cadastrado na instalacao)."
-      Send-Resposta $st 403 'Forbidden' '{"erro":"Site nao autorizado. Rode o instalador de novo e informe o endereco do sistema."}' ''
+      Send-Resposta $st 403 'Forbidden' '{"erro":"Site nao autorizado. Rode o instalador de novo e informe o endereco do sistema."}' $origem
       continue
     }
     $o = if ($okOrigem) { $origem } else { '' }

@@ -86,11 +86,17 @@ O coletor tem usuário e senha próprios e mostra só as telas de consulta. Os d
 
 A página **Nuvem** guarda os dados de conexão do computador e do coletor.
 
-## Atualização automática pelo WMS (computador)
+## Atualização automática com o arquivo do Excel (computador, sem instalar nada)
+1. Use o computador em que o Excel atualiza com o WMS e abra o sistema no Chrome ou no Edge.
+2. Em **Importar relatórios**, deixe marcado **Arquivo do Excel** e clique em **Escolher arquivo do Excel**. Selecione o relatório do pulmão e permita a leitura.
+3. No Excel: **Dados → Atualizar tudo**, espere terminar e **salve (Ctrl+S)**. O sistema atualiza sozinho na verificação seguinte.
+4. Se o topo mostrar **⟳ WMS clique para permitir**, clique ali e permita.
+
+## Atualização automática pela Ponte WMS (computador, opcional)
 1. No computador da empresa (o mesmo em que o Excel atualiza), abra a pasta `ponte` e dê dois cliques em **Instalar ponte.cmd**.
 2. Escolha o arquivo do relatório do pulmão e informe o endereço do sistema (https://…).
-3. No sistema: **Importar relatórios → Atualização automática do WMS → 🔌 Testar conexão**. Se o navegador pedir acesso à rede local, permita.
-4. Marque **Atualizar automaticamente** e escolha o intervalo. O topo mostra **⟳ WMS** com o horário da última leitura.
+3. No sistema: **Importar relatórios → Ponte WMS → 🔌 Testar conexão com a Ponte**. Se o navegador pedir acesso à rede local, permita.
+4. Marque **Verificar automaticamente** e escolha o intervalo. O topo mostra **⟳ WMS** com o horário da última leitura.
 Deixe o sistema aberto numa aba. Minimizado, o navegador pode espaçar as leituras para cerca de uma por minuto. Para remover: **Desinstalar ponte.cmd**.
 
 ## Mapa em 3D

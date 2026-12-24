@@ -134,3 +134,8 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 ## v9.11.0
 - Teste 33: as passagens (posições só da altura 04 para cima) formam vãos completos de duas posições, como o 3D desenha, e o mapa 3D está ligado à página.
 - Navegador, com dados fictícios: 72 cliques em endereços das seis ruas, nos dois lados, abriram o endereço certo; arrastar não abre; pinça e toque no coletor; filtros; tema escuro; tela cheia; câmera mantida na atualização automática; impressão com o mapa plano.
+
+## v9.12.0
+- Teste 34 (arquivo acompanhado): lê só quando o arquivo é salvo, um relatório por dia, permissão perdida e devolvida, arquivo em uso, movido ou errado sem alterar o estoque.
+- Navegador, com o relatório real: 4.566 registros do pulmão lidos em 1,7 s; arquivo regravado aplicado sozinho; continua após recarregar a página; permissão pelo topo; backup sem a permissão do arquivo.
+- Não testado: a janela de escolha do Chrome (simulada) e o salvamento pelo Excel ligado ao WMS.
