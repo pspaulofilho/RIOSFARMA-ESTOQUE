@@ -99,3 +99,35 @@ button.cell:hover { outline: 3px solid var(--text); outline-offset: 1px; z-index
 /* Nome de produto controlado: branco em negrito sobre vermelho (Produtos, janela do endereço, coletor) */
 .ctrl-name { display: inline; background: var(--m-ctrl); color: #fff; font-weight: 800; padding: .05rem .35rem; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 @media print { .cell, .legend .lg, .ctrl-name { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* ================================================================
+ * MAPA 3D (js/ui/map3d.js)
+ * ================================================================ */
+.mapa-modo { margin: 0 0 .5rem; }
+.m3 { position: relative; height: clamp(440px, 74vh, 860px); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #dfe7f3; box-shadow: var(--shadow); }
+[data-theme="escuro"] .m3 { background: #131c2e; }
+.m3.cheia { position: fixed; inset: 0; z-index: 45; height: auto; border: 0; border-radius: 0; }
+.m3-area { position: absolute; inset: 0; }
+.m3-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+.m3-canvas:active { cursor: grabbing; }
+.m3-canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--focus); }
+.m3-bar { position: absolute; z-index: 1; top: .6rem; left: .6rem; right: .6rem; display: flex; flex-wrap: wrap; gap: .4rem; pointer-events: none; }
+.m3-seg, .m3-ctl { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; pointer-events: auto; box-shadow: 0 2px 8px rgba(5, 15, 40, .18); }
+.m3 button { font: inherit; font-weight: 700; font-size: .85rem; border: 0; background: var(--surface); color: var(--text); padding: .42rem .7rem; cursor: pointer; white-space: nowrap; }
+.m3-seg button + button { border-left: 1px solid var(--border); }
+.m3 button:hover { background: var(--surface-2); }
+.m3 button.on { background: var(--brand-orange); color: #1b0d00; }
+.m3 button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.m3-ctl { position: absolute; z-index: 1; right: .6rem; bottom: .6rem; flex-direction: column; }
+.m3-ctl button { width: 2.5rem; height: 2.5rem; padding: 0; font-size: 1.15rem; }
+.m3-ctl button + button { border-top: 1px solid var(--border); }
+.m3 .m3-seta { position: absolute; z-index: 1; top: 50%; transform: translateY(-50%); width: 2.5rem; height: 3.4rem; padding: 0; font-size: 1.7rem; line-height: 1; border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 2px 8px rgba(5, 15, 40, .18); }
+.m3-seta.esq { left: .6rem; }
+.m3-seta.dir { right: .6rem; }
+.m3-tip { position: absolute; z-index: 2; max-width: 300px; pointer-events: none; background: #0f1d3a; color: #fff; font-size: .82rem; font-weight: 600; padding: .35rem .55rem; border-radius: 7px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.m3-dica { margin: .4rem 0 0; }
+body.is-mobile .m3 { height: clamp(360px, 66vh, 640px); border-radius: 8px; }
+body.is-mobile .m3.cheia { height: auto; border-radius: 0; }
+body.is-mobile .m3-bar { top: .35rem; left: .35rem; right: .35rem; }
+body.is-mobile .m3-seg { flex: 1 1 100%; }
+body.is-mobile .m3-seg button { flex: 1; padding: .55rem .15rem; font-size: .74rem; }

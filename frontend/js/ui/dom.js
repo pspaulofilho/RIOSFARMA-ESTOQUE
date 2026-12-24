@@ -115,6 +115,8 @@
       box.innerHTML = o && o.__printTable ? o.__printTable(true) : '';
       c.replaceWith(box);
     });
+    const mapas = [...el.querySelectorAll('.mapa-host')];
+    [...clone.querySelectorAll('.mapa-host')].forEach((c, i) => { c.innerHTML = mapas[i].__plano ? mapas[i].__plano() : ''; });
     clone.querySelectorAll('details').forEach((d) => { if (!d.open) d.remove(); });
     clone.querySelectorAll('.page-actions, .filters-bar, .seg, form, .maint-actions, .row-actions, .dt-search, input, select, textarea, [data-noprint], .print-hide').forEach((x) => x.remove());
     clone.querySelectorAll('.page-head h1').forEach((x) => x.remove());

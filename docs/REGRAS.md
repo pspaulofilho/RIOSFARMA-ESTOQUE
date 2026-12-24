@@ -182,3 +182,11 @@ Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PD
 - A nuvem recebe **no máximo um envio por minuto**; o coletor continua lendo a cada 2 min.
 - A tela aberta se redesenha sozinha mantendo a posição e os filtros, exceto quando há digitação, janela aberta, impressão ou a página de importação aberta. Nesses casos, espera.
 - Sem a ponte, o topo mostra **⟳ WMS sem conexão**, os dados ficam como estão e o sistema tenta de novo a cada 30 s. A importação manual continua disponível, mas, com a automática ligada, a próxima leitura do WMS a substitui se os dados forem diferentes.
+
+## Mapa 3D das longarinas (v9.11.0, `frontend/js/ui/map3d.js`)
+- Todos os mapas (Mapa do pulmão, Vazios, Endereços fixos e Controlados), no computador e no coletor, abrem em **3D**. O botão **Plano** volta ao mapa anterior; a escolha fica lembrada no aparelho. Sem WebGL 2, aparece só o plano.
+- **Nenhuma regra muda**: situação, cores, textos, filtros e destaque vêm da mesma análise do mapa plano.
+- Colunas a cada duas posições. As posições que só existem da altura 04 para cima aparecem como passagem livre embaixo. As ruas 01, 05 e 06 começam na altura 01, desenhada junto ao piso.
+- Palete fechado: um volume único. Dois ou mais produtos: caixas empilhadas. Vazio: vão livre com moldura verde (grossa no fixo vazio). ★ endereço fixo e ⚠ alerta. O tamanho da carga é ilustrativo e não representa a quantidade.
+- As medidas e a distância entre as ruas são ilustrativas.
+- Quando os dados se atualizam sozinhos, a vista e a posição da câmera são mantidas. A **impressão** usa sempre o mapa plano.

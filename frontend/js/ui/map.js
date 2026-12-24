@@ -11,11 +11,18 @@
 
   const STATUS_LABEL = { ocupado: 'Ocupado', vazio: 'Vazio', 'sem-info': 'Aguardando relatório' };
 
-  function defaultContent(a) {
-    if (RF.layout.isMobile()) return { main: a.status === 'ocupado' ? (a.paleteFechado ? 'Fech.' : `${a.produtos.length} pr.`) : a.status === 'vazio' ? (a.fixo ? 'Fixo' : 'vazio') : '', qty: a.status === 'ocupado' ? U.fmtNum(a.total) : '' };
+  function defaultContent(a, full) {
+    if (!full && RF.layout.isMobile()) return { main: a.status === 'ocupado' ? (a.paleteFechado ? 'Fech.' : `${a.produtos.length} pr.`) : a.status === 'vazio' ? (a.fixo ? 'Fixo' : 'vazio') : '', qty: a.status === 'ocupado' ? U.fmtNum(a.total) : '' };
     if (a.status === 'ocupado') return { main: a.paleteFechado ? 'Palete fech.' : `${a.produtos.length} prod.`, qty: `${U.fmtNum(a.total)} un.` };
     if (a.status === 'vazio') return { main: a.fixo ? 'Fixo vazio' : 'vazio', qty: '' };
     return { main: '', qty: '' };
+  }
+
+  /** Textos de um endereço (mapa plano e 3D). `full`: sem abreviar no coletor. */
+  function cellInfo(a, opts, full) {
+    const { main, qty, tip: extraTip } = (opts.cellContent || defaultContent)(a, full);
+    const tip = `${a.endereco} — ${STATUS_LABEL[a.status]}${a.fixo ? ' · Endereço fixo' : ''}${a.areaControlados ? ' · Área de controlados' : ''}${a.irregular ? ' · Irregularidade' : ''}${a.status === 'ocupado' ? (a.paleteFechado ? ` · Palete fechado (1 produto), ${U.fmtNum(a.total)} un.` : ` · ${a.produtos.length} produto(s), ${U.fmtNum(a.total)} un.`) : ''}${extraTip ? ' · ' + extraTip : ''}`;
+    return { main, qty, tip };
   }
 
   function cellHtml(a, opts) {
@@ -27,8 +34,7 @@
     if (opts.match && !opts.match(a)) cls.push('dim');
     if (opts.cellClass) cls.push(opts.cellClass(a) || '');
     const icons = (a.status === 'ocupado' && a.paleteFechado ? '▣' : '') + (a.fixo ? '★' : '') + (a.irregular ? '<b class="al">⚠</b>' : '');
-    const { main, qty, tip: extraTip } = (opts.cellContent || defaultContent)(a);
-    const tip = `${a.endereco} — ${STATUS_LABEL[a.status]}${a.fixo ? ' · Endereço fixo' : ''}${a.areaControlados ? ' · Área de controlados' : ''}${a.irregular ? ' · Irregularidade' : ''}${a.status === 'ocupado' ? (a.paleteFechado ? ` · Palete fechado (1 produto), ${U.fmtNum(a.total)} un.` : ` · ${a.produtos.length} produto(s), ${U.fmtNum(a.total)} un.`) : ''}${extraTip ? ' · ' + extraTip : ''}`;
+    const { main, qty, tip } = cellInfo(a, opts);
     return `<button type="button" class="${cls.join(' ')}" data-addr="${a.endereco}" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="h">${a.endereco.slice(6)}${icons ? `<i aria-hidden="true">${icons}</i>` : ''}</span><span class="c">${esc(main)}</span>${qty ? `<span class="q">${esc(qty)}</span>` : ''}</button>`;
   }
 
@@ -64,7 +70,7 @@
    * opts: { streets, heights, match(a)→bool (destaca estes, esmaece os demais e omite ruas sem nenhum), onlyAddrs:Set (exibe só estes),
    *         hideEmptyPositions (omite posições sem endereço exibido), cellClass(a), cellContent(a)→{main,qty,tip} }
    */
-  function render(host, an, opts) {
+  function renderPlano(host, an, opts) {
     opts = opts || {};
     const baseHeights = opts.heights || [0, 1, 2, 3, 4, 5, 6];
     const streets = opts.streets || an.streets;
@@ -135,6 +141,34 @@
       if (b) showAddress(b.dataset.addr);
     };
     return { matched, shown };
+  }
+
+  /* ---------------- 3D ou plano: preferência deste aparelho ---------------- */
+  const MODO_KEY = 'rf_mapa_modo';
+  const modo = () => { try { return g.localStorage.getItem(MODO_KEY) === 'plano' ? 'plano' : '3d'; } catch (_) { return '3d'; } };
+
+  /** Mapa em 3D (padrão) ou plano, com o botão de troca. Sem WebGL, ou com opts.plano (impressão), só o plano. */
+  function render(host, an, opts) {
+    opts = opts || {};
+    if (opts.plano || !RF.ui.map3d || !RF.ui.map3d.ok()) return renderPlano(host, an, opts);
+    host.onclick = null;
+    host.classList.add('mapa-host');
+    host.innerHTML = `<div class="mapa-modo seg" role="group" aria-label="Tipo de mapa" data-noprint>${[['3d', '🧊 3D'], ['plano', '▦ Plano']].map(([k, l]) => `<button type="button" class="btn sm" data-modo="${k}">${l}</button>`).join('')}</div><div class="mapa-corpo"></div>`;
+    const corpo = host.querySelector('.mapa-corpo');
+    const desenhar = () => {
+      const m = modo();
+      for (const b of host.querySelectorAll('[data-modo]')) {
+        const on = b.dataset.modo === m;
+        b.classList.toggle('primary', on); b.classList.toggle('secondary', !on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+      corpo.onclick = null;
+      return m === '3d' ? RF.ui.map3d.render(corpo, an, opts, host.id || 'mapa') : renderPlano(corpo, an, opts);
+    };
+    for (const b of host.querySelectorAll('[data-modo]')) b.onclick = () => { try { g.localStorage.setItem(MODO_KEY, b.dataset.modo); } catch (_) {} desenhar(); };
+    // a impressão da página sai sempre com o mapa plano
+    host.__plano = () => { const t = document.createElement('div'); renderPlano(t, an, opts); return t.innerHTML; };
+    return desenhar();
   }
 
   /** Legenda padrão — as mesmas cores em todos os mapas. */
@@ -247,5 +281,5 @@
   }
 
   RF.ui = RF.ui || {};
-  RF.ui.map = { render, legend, showAddress, STATUS_LABEL };
+  RF.ui.map = { render, cellInfo, legend, showAddress, STATUS_LABEL };
 })(window);

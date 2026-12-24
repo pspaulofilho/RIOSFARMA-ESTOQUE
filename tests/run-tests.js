@@ -661,6 +661,23 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     colunas.splice(0, 2, ...col0);
     assert(pedidos >= 7, 'pedidos feitos à ponte');
   });
+  await test('33. Mapa 3D: passagens formam vãos completos de duas posições; mapa ligado à página', () => {
+    const { RF } = H.createContext({ fresh: true });
+    const P = RF.physical;
+    for (const rua of [1, 2, 3, 4, 5, 6]) {
+      const st = P.STREETS[rua];
+      for (const odd of [1, 0]) {
+        const ps = []; for (let p = odd ? 1 : 2; p <= (odd ? st.impar : st.par); p += 2) ps.push(p);
+        const alta = (p) => p != null && !P.heightExists(`0${rua}.${String(p).padStart(2, '0')}.03`);
+        for (let i = 0; i < ps.length; i += 2) if (ps[i + 1] != null) eq(alta(ps[i]), alta(ps[i + 1]), `vão ${rua}.${ps[i]}/${ps[i + 1]}`);
+      }
+    }
+    const fs2 = require('fs'), p2 = require('path'), F = p2.join(__dirname, '..', 'frontend');
+    const idx = fs2.readFileSync(p2.join(F, 'index.html'), 'utf8');
+    assert(idx.indexOf('js/ui/map3d.js') > idx.indexOf('js/ui/map.js'), 'map3d carregado depois do mapa');
+    assert(!/https?:\/\//.test(fs2.readFileSync(p2.join(F, 'js/ui/map3d.js'), 'utf8')), 'mapa 3D não depende da internet');
+  });
+
   await test('26. Login mobile (riosfarma / senha própria) libera só a versão mobile; conta do computador continua igual', async () => {
     const m = H.createContext({ fresh: true });
     await m.RF.migrate.ensure(); await m.RF.store.load();

@@ -92,3 +92,10 @@ A página **Nuvem** guarda os dados de conexão do computador e do coletor.
 3. No sistema: **Importar relatórios → Atualização automática do WMS → 🔌 Testar conexão**. Se o navegador pedir acesso à rede local, permita.
 4. Marque **Atualizar automaticamente** e escolha o intervalo. O topo mostra **⟳ WMS** com o horário da última leitura.
 Deixe o sistema aberto numa aba. Minimizado, o navegador pode espaçar as leituras para cerca de uma por minuto. Para remover: **Desinstalar ponte.cmd**.
+
+## Mapa em 3D
+- **Visão geral**, **Dentro da rua**, **Lado ímpar** e **Lado par** mudam a vista. Com várias ruas, os botões **Rua 01 a 06** levam até cada uma.
+- **Computador**: clique no endereço para abrir. Arraste para girar (nos lados ímpar e par, para andar); o botão direito faz o contrário. A roda do mouse aproxima depois de clicar no mapa. Teclado: setas, `+`, `−` e Home.
+- **Coletor**: toque para abrir, arraste para andar, dois dedos para aproximar. Tocar na placa com o número da posição abre a posição inteira.
+- **‹ ›** andam pela longarina, **⟲** volta ao início e **⛶** abre em tela cheia (Esc sai).
+- **Plano** mostra o mapa anterior, em quadrados.

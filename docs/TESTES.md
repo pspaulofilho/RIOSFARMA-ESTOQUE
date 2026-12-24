@@ -130,3 +130,7 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 - Ponte real com ODBC (driver do Excel e planilha fictícia; o WMS não existe nesta máquina): 210 linhas lidas, 160 do pulmão. Também conferidos: recusa de site estranho (403), de Host trocado (403) e de escrita, preflight de rede local (204), leituras repetidas em menos de 5 s respondidas sem nova consulta e porta inacessível fora do 127.0.0.1.
 - No navegador: testar conexão, ligar a automática, mudança na base aparecendo na tela em 2 s com o filtro mantido, ponte parada mostrando "sem conexão" sem perder dados.
 - Instalador: conexão e consulta lidas do relatório real (sem senha gravada). Instalação completa não executada nesta máquina.
+
+## v9.11.0
+- Teste 33: as passagens (posições só da altura 04 para cima) formam vãos completos de duas posições, como o 3D desenha, e o mapa 3D está ligado à página.
+- Navegador, com dados fictícios: 72 cliques em endereços das seis ruas, nos dois lados, abriram o endereço certo; arrastar não abre; pinça e toque no coletor; filtros; tema escuro; tela cheia; câmera mantida na atualização automática; impressão com o mapa plano.

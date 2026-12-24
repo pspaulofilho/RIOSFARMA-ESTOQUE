@@ -75,7 +75,7 @@
         const pages = [];
         for (const rua of streets) {
           const tmp = document.createElement('div');
-          const res = RF.ui.map.render(tmp, an, { streets: [rua], match: curMatch });
+          const res = RF.ui.map.render(tmp, an, { streets: [rua], match: curMatch, plano: true });
           if (!tmp.querySelector('.map-street')) continue;
           pages.push(`<section class="map-print-page${pages.length ? ' pb' : ''}"><h2 class="print-sub">Rua ${esc(rua)} · ${esc(filtroTxt)}${curMatch ? ` · ${U.fmtNum(res.matched)} destacado(s)` : ''}</h2>${RF.ui.map.legend()}${tmp.innerHTML}</section>`);
         }
