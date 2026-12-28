@@ -15,6 +15,14 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8').
 
 function read(p) { return fs.readFileSync(path.join(FRONT, p), 'utf8'); }
 
+/** Embute a pasta ponte/ no sistema (botão "Baixar pasta" em Importar relatórios). Não edite o arquivo gerado. */
+function gerarPonte() {
+  const dir = path.join(ROOT, 'ponte');
+  const arqs = {};
+  for (const n of fs.readdirSync(dir).sort()) arqs[n] = fs.readFileSync(path.join(dir, n), 'utf8').replace(/\r?\n/g, '\r\n');
+  fs.writeFileSync(path.join(FRONT, 'js/core/ponte-arquivos.js'), `/* Gerado por scripts/build.js a partir de ponte/. Não edite: edite ponte/ e gere novamente. */\n(typeof window !== 'undefined' ? window : globalThis).RF.PONTE_ARQUIVOS = ${JSON.stringify(arqs, null, 1).replace(/\ufeff/g, '\\ufeff')};\n`);
+}
+
 function buildStandalone() {
   let html = read('index.html');
   const css = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => `/* ${m[1]} */\n` + read(m[1])).join('\n');
@@ -81,6 +89,7 @@ function collect(dir, base, out) {
   return out;
 }
 
+gerarPonte();
 const html = buildStandalone();
 console.log('HTML independente:', path.relative(ROOT, html), (fs.statSync(html).size / 1024 / 1024).toFixed(2) + ' MB');
 const files = collect(ROOT, ROOT, []);

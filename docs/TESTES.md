@@ -139,3 +139,8 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 - Teste 34 (arquivo acompanhado): lê só quando o arquivo é salvo, um relatório por dia, permissão perdida e devolvida, arquivo em uso, movido ou errado sem alterar o estoque.
 - Navegador, com o relatório real: 4.566 registros do pulmão lidos em 1,7 s; arquivo regravado aplicado sozinho; continua após recarregar a página; permissão pelo topo; backup sem a permissão do arquivo.
 - Não testado: a janela de escolha do Chrome (simulada) e o salvamento pelo Excel ligado ao WMS.
+
+## v9.13.0
+- Teste 35: ZIP da Ponte íntegro (CRC), igual à pasta `ponte/`, com o endereço do site; recusado no arquivo local.
+- Ciclo completo em pasta isolada, com conexão ODBC fictícia: ZIP extraído pelo Windows, instalador com o relatório aberto por outro programa, Ponte iniciada e página vinculada sozinha (160 registros). Com o relatório real, sem WMS nesta máquina, o instalador explica a falha e não instala.
+- Não testado: a conexão real com o WMS, a conexão de 32 bits e a janela "Salvar" do Chrome (simulada).

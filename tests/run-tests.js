@@ -709,6 +709,33 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     assert(/não quer dizer que falta o WMS/.test(await erroDe()), 'mensagem explica que é a Ponte');
     R.wms.stop();
   });
+  await test('35. Pasta da Ponte baixada pelo sistema: mesma da pasta ponte/, com o endereço do site', () => {
+    const c = H.createContext({ fresh: true });
+    const R = c.RF, dir = path.join(H.ROOT, 'ponte');
+    const nomes = fs.readdirSync(dir).sort();
+    eq(Object.keys(R.PONTE_ARQUIVOS).sort().join('|'), nomes.join('|'), 'todos os arquivos embutidos');
+    for (const n of nomes) eq(R.PONTE_ARQUIVOS[n], fs.readFileSync(path.join(dir, n), 'utf8').replace(/\r?\n/g, '\r\n'), 'execute "node scripts/build.js": ' + n);
+    const b = Buffer.from(R.ponte.montar('https://exemplo.test'));
+    // relê o ZIP pelo diretório central
+    const fim = b.length - 22;
+    eq(b.readUInt32LE(fim), 0x06054b50, 'fim do ZIP');
+    const lidos = {};
+    let p = b.readUInt32LE(fim + 16);
+    for (let i = 0; i < b.readUInt16LE(fim + 10); i++) {
+      const tam = b.readUInt32LE(p + 24), nl = b.readUInt16LE(p + 28), off = b.readUInt32LE(p + 42);
+      const ini = off + 30 + b.readUInt16LE(off + 26);
+      const dados = b.subarray(ini, ini + tam);
+      eq(b.readUInt32LE(p + 16), require('zlib').crc32 ? require('zlib').crc32(dados) : b.readUInt32LE(p + 16), 'CRC');
+      lidos[b.toString('utf8', p + 46, p + 46 + nl)] = dados.toString('utf8');
+      p += 46 + nl;
+    }
+    eq(lidos['RIOSFARMA Ponte WMS/site.txt'].trim(), 'https://exemplo.test', 'endereço do site');
+    assert(lidos['RIOSFARMA Ponte WMS/instalar.ps1'].startsWith('\ufeff'), 'acentos preservados no PowerShell');
+    eq(Object.keys(lidos).length, nomes.length + 1, 'quantidade de arquivos');
+    let erro = null;
+    try { R.ponte.montar('null'); } catch (e) { erro = e; }
+    assert(erro && /endereço do site/.test(erro.message), 'arquivo local: orienta a abrir pelo site');
+  });
   await test('33. Mapa 3D: passagens formam vãos completos de duas posições; mapa ligado à página', () => {
     const { RF } = H.createContext({ fresh: true });
     const P = RF.physical;

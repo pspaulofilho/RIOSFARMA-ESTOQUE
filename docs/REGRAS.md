@@ -183,6 +183,9 @@ Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PD
 - A tela aberta se redesenha sozinha mantendo a posição e os filtros, exceto quando há digitação, janela aberta, impressão ou a página de importação aberta. Nesses casos, espera.
 - Sem a ponte, o topo mostra **⟳ WMS sem conexão**, os dados ficam como estão e o sistema tenta de novo a cada 30 s. A importação manual continua disponível, mas, com a automática ligada, a próxima leitura do WMS a substitui se os dados forem diferentes.
 
+- **Pasta da Ponte pelo sistema (v9.13.0)**: o botão monta no navegador um ZIP com os arquivos de `ponte/` e um `site.txt` com o endereço do site. Só funciona pelo site (https), não pelo HTML aberto do computador. O navegador não instala nem extrai: isso é feito pelo usuário. Depois do download, a página procura a Ponte a cada 5 s, por até 30 min, e se vincula. O instalador aceita o relatório aberto no Excel e usa a conexão de 64 ou de 32 bits, a que funcionar.
+- `frontend/js/core/ponte-arquivos.js` é gerado por `node scripts/build.js`; edite sempre `ponte/`.
+
 ### Arquivo do Excel (v9.12.0, modo padrão)
 - O usuário escolhe uma vez o relatório que atualiza no Excel. O sistema verifica o arquivo no intervalo escolhido e só o lê de novo quando ele foi **salvo**. Só leitura: o arquivo nunca é alterado.
 - Os dados são tão recentes quanto o último **Atualizar tudo + salvar** no Excel; o painel e o topo mostram a hora em que o arquivo foi salvo.

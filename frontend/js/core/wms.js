@@ -37,7 +37,7 @@
       return b;
     } catch (e) {
       if (e && e.name === 'AbortError') throw new Error('A ponte demorou demais para responder.');
-      if (e instanceof TypeError) throw new Error('O programa “Ponte WMS” não respondeu. Isso não quer dizer que falta o WMS: a Ponte é um programa à parte, que precisa ser instalado neste computador. Para não instalar nada, escolha “Arquivo do Excel”.');
+      if (e instanceof TypeError) throw new Error('O programa “Ponte WMS” não respondeu. Isso não quer dizer que falta o WMS: a Ponte é um programa à parte, que precisa ser instalado neste computador (botão “Baixar pasta”). Para não instalar nada, escolha “Arquivo do Excel”.');
       throw e;
     } finally {
       clearTimeout(t);
@@ -192,10 +192,32 @@
     if (!ligado()) { set({ estado: 'desligado', msg: '' }); return; }
     atualizar().catch(() => {}).finally(agendar);
   }
-  function stop() { clearTimeout(timer); timer = null; set({ estado: 'desligado', msg: '' }); }
+  function stop() { pararEspera(); clearTimeout(timer); timer = null; set({ estado: 'desligado', msg: '' }); }
   function ativar(on, intervalo) {
     salvar({ ativo: !!on, ...(intervalo ? { intervalo: Number(intervalo) } : {}) });
     if (on) start(); else stop();
+  }
+
+  /** Vincula à Ponte: confere se responde, passa a usá-la e liga a atualização automática. */
+  async function vincular() {
+    const s = await testar();
+    pararEspera();
+    salvar({ fonte: 'ponte', ativo: true });
+    start();
+    return s;
+  }
+  let espera = null;
+  function pararEspera() { clearTimeout(espera); espera = null; }
+  /** Depois de baixar a pasta: espera a instalação terminar (até 30 min) e vincula sozinho. */
+  function esperarPonte(aoVincular) {
+    pararEspera();
+    const fim = Date.now() + 30 * 60000;
+    const tentar = async () => {
+      if (config().fonte !== 'ponte' || !(RF.auth.current && RF.auth.current())) { pararEspera(); return; }
+      try { const s = await vincular(); if (aoVincular) aoVincular(s); return; } catch (_) {}
+      if (Date.now() < fim) espera = setTimeout(tentar, 5000);
+    };
+    espera = setTimeout(tentar, 5000);
   }
 
   /** Troca a fonte dos dados: 'arquivo' ou 'ponte'. */
@@ -205,5 +227,5 @@
     start();
   }
 
-  RF.wms = { usarFonte, arquivo, usarArquivo, escolherArquivo, podeArquivo, config, ativar, start, stop, atualizar, testar, paraRegistros, status, INTERVALOS, onStatus: (fn) => listeners.add(fn), offStatus: (fn) => listeners.delete(fn) };
+  RF.wms = { vincular, esperarPonte, usarFonte, arquivo, usarArquivo, escolherArquivo, podeArquivo, config, ativar, start, stop, atualizar, testar, paraRegistros, status, INTERVALOS, onStatus: (fn) => listeners.add(fn), offStatus: (fn) => listeners.delete(fn) };
 })(typeof window !== 'undefined' ? window : globalThis);

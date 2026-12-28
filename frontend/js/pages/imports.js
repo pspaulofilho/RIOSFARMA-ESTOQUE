@@ -46,7 +46,7 @@
       <h2>⟳ Atualização automática com os dados do WMS</h2>
       <div class="wms-fontes" role="radiogroup" aria-label="De onde vêm os dados">
         ${fonte('arquivo', '📗 Arquivo do Excel', 'Não instala nada. O sistema acompanha o relatório que você já atualiza no Excel.')}
-        ${fonte('ponte', '🔌 Ponte WMS', 'Lê o WMS sem abrir o Excel, mas precisa instalar o programa da pasta “ponte” neste computador.')}
+        ${fonte('ponte', '🔌 Ponte WMS', 'Lê o WMS sem abrir o Excel, mas precisa baixar uma pasta e instalar neste computador.')}
       </div>
       <div data-fonte="arquivo">
         <ol class="small wms-passos">
@@ -56,8 +56,15 @@
         </ol>
         <div class="row-btns"><button class="btn primary sm" id="wms-arq">📂 Escolher arquivo do Excel</button><span id="wms-nome" class="small"></span></div>
       </div>
-      <div data-fonte="ponte"><p class="small">A Ponte roda a mesma consulta somente leitura do relatório do Excel. Instale com <strong>Instalar ponte</strong>, na pasta <code>ponte</code> do projeto, e depois teste aqui.</p>
-        <div class="row-btns"><button class="btn secondary sm" id="wms-test">🔌 Testar conexão com a Ponte</button></div></div>
+      <div data-fonte="ponte">
+        <ol class="small wms-passos">
+          <li>No computador em que o Excel atualiza com o WMS, clique em <strong>Baixar pasta</strong> e salve na <strong>Área de Trabalho</strong>.</li>
+          <li>Na Área de Trabalho, clique com o botão direito no arquivo <strong>${esc(RF.ponte.ARQUIVO)}</strong> e escolha <strong>Extrair tudo</strong>.</li>
+          <li>Abra a pasta extraída, dê dois cliques em <strong>Instalar ponte</strong> e escolha o relatório do pulmão.</li>
+          <li>Volte aqui e deixe esta página aberta: o sistema se vincula sozinho. Se o navegador pedir acesso à rede local, permita.</li>
+        </ol>
+        <div class="row-btns"><button class="btn primary sm" id="wms-baixar">📁 Baixar pasta para a Área de Trabalho</button><button class="btn secondary sm" id="wms-test">🔗 Vincular ao sistema</button><span id="wms-espera" class="small"></span></div>
+      </div>
       <div class="row-btns wms-ctl">
         <button class="btn secondary sm" id="wms-now">⟳ Atualizar agora</button>
         <label class="wms-auto"><input type="checkbox" id="wms-on" ${c.ativo ? 'checked' : ''}> Verificar automaticamente a cada</label>
@@ -102,7 +109,19 @@
       on.checked = true; // arquivo lido com sucesso: passa a acompanhar
       RF.wms.ativar(true, int.value);
     });
-    botao('#wms-test', async () => { const s = await RF.wms.testar(); RF.ui.toast(`Ponte WMS ${s.versao} encontrada.${s.ultimoErro ? ' Último erro do WMS: ' + s.ultimoErro : ''}`, s.ultimoErro ? 'warn' : undefined); });
+    const vinculado = (s) => {
+      on.checked = true;
+      $('#wms-espera').textContent = '';
+      RF.ui.toast(`WMS vinculado ao sistema (Ponte ${s.versao}). A atualização automática está ligada.${s.ultimoErro ? ' Último erro do WMS: ' + s.ultimoErro : ''}`, s.ultimoErro ? 'warn' : undefined);
+    };
+    botao('#wms-baixar', async () => {
+      const r = await RF.ponte.baixar();
+      if (!r) return;
+      RF.ui.toast(r === 'escolhido' ? 'Pasta salva. Agora extraia e abra “Instalar ponte”.' : 'A pasta foi para Downloads. Arraste para a Área de Trabalho, extraia e abra “Instalar ponte”.');
+      $('#wms-espera').textContent = '⏳ Aguardando a instalação…';
+      RF.wms.esperarPonte(vinculado);
+    });
+    botao('#wms-test', async () => vinculado(await RF.wms.vincular()));
     botao('#wms-now', agora);
     el.querySelectorAll('[name="wms-fonte"]').forEach((r) => (r.onchange = () => { RF.wms.usarFonte(r.value); paint(); }));
     on.onchange = () => { RF.wms.ativar(on.checked, int.value); RF.ui.toast(on.checked ? `Atualização automática ligada: a cada ${int.selectedOptions[0].text}.` : 'Atualização automática desligada.'); };

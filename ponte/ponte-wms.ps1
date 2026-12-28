@@ -104,7 +104,8 @@ function Invoke-Consulta {
 }
 
 if ($Teste) {
-  $r = Invoke-Consulta
+  try { $r = Invoke-Consulta }
+  catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; "Falha: $($e.Message)"; exit 1 }
   "Consulta OK: $($r.total) linha(s) lidas, $($r.enviadas) do pulmao, em $($r.ms) ms."
   return
 }
