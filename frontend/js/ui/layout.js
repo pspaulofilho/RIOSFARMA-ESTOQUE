@@ -11,29 +11,30 @@
     { key: 'alertas', label: 'Alertas e sugestões', icon: '🔔' },
     { key: 'produtos', label: 'Produtos', icon: '📦' },
     { key: 'mapa', label: 'Mapa do pulmão', icon: '🗺' },
+    { key: 'doca', label: 'Doca', icon: '📥' },
     { key: 'vazios', label: 'Endereços vazios', icon: '⬜' },
     { key: 'fora', label: 'Fora do endereço', icon: '↪' },
     { key: 'sequencia', label: 'Sequência irregular', icon: '⚠' },
     { key: 'lotes', label: 'Lotes em vários endereços', icon: '🧩' },
     { key: 'fixos', label: 'Endereços fixos', icon: '★' },
     { key: 'controlados', label: 'Controlados', icon: '🔒' },
-    { key: 'movimentar', label: 'Sugestões', icon: '🔔', so: 'mobile' },
-    { key: 'comparacao', label: 'Comparação de relatórios', icon: '📈' },
-    { key: 'relatorios', label: 'Relatórios', icon: '🖨' },
-    { key: 'validades', label: 'Validades', icon: '⏳' },
-    { key: 'importar', label: 'Importar relatórios', icon: '⬆' },
-    { key: 'historico', label: 'Histórico de importações', icon: '🕘' },
-    { key: 'configuracoes', label: 'Configurações', icon: '⚙' },
     { key: 'nuvem', label: 'Nuvem (coletor)', icon: '☁' },
     { key: 'conta', label: 'Minha conta', icon: '👤' },
+    // Ordem fixa daqui até o fim (pedido do usuário): páginas novas entram acima destas. O Dashboard é sempre o primeiro.
+    { key: 'relatorios', label: 'Relatórios', icon: '🖨' },
+    { key: 'validades', label: 'Validades', icon: '⏳' },
+    { key: 'comparacao', label: 'Comparação de relatórios', icon: '📈' },
+    { key: 'importar', label: 'Importar relatórios', icon: '⬆' },
+    { key: 'historico', label: 'Histórico de importações', icon: '🕘' },
+    { key: 'configuracoes', label: 'Backup, dados e configurações', icon: '⚙' },
   ];
 
   /* Versão mobile (coletor): somente estas telas, só leitura. */
-  const MOBILE_KEYS = ['produtos', 'mapa', 'vazios', 'fora', 'sequencia', 'lotes', 'fixos', 'controlados', 'movimentar', 'nuvem'];
+  const MOBILE_KEYS = ['produtos', 'mapa', 'doca', 'vazios', 'fora', 'sequencia', 'lotes', 'fixos', 'controlados', 'nuvem'];
   /* Barra de baixo, ao alcance do polegar. */
-  const MOBILE_TABS = [['mapa', '🗺', 'Mapa'], ['produtos', '📦', 'Produtos'], ['vazios', '⬜', 'Vazios'], ['movimentar', '🔔', 'Sugestões']];
+  const MOBILE_TABS = [['mapa', '🗺', 'Mapa'], ['vazios', '⬜', 'Vazios'], ['fixos', '★', 'Fixos']];
   const isMobile = () => !!(RF.auth.isMobile && RF.auth.isMobile());
-  const menuItems = () => (isMobile() ? MENU.filter((m) => MOBILE_KEYS.includes(m.key)).map((m) => (m.key === 'nuvem' ? { ...m, label: 'Nuvem' } : m)) : MENU.filter((m) => m.so !== 'mobile'));
+  const menuItems = () => (isMobile() ? MENU.filter((m) => MOBILE_KEYS.includes(m.key)).map((m) => (m.key === 'nuvem' ? { ...m, label: 'Nuvem' } : m)) : MENU);
 
   const pages = {};
   let current = null;
@@ -308,7 +309,7 @@
     if (!isMobile() && RF.wms && RF.wms.config().ativo) {
       const w = RF.wms.status;
       const hora = (x) => (x ? RF.util.fmtDateTime(x).split(/[ ,]+/).pop() : '');
-      const falha = w.estado === 'erro' || w.estado === 'permissao', arq = RF.wms.config().fonte !== 'ponte';
+      const falha = w.estado === 'erro' || w.estado === 'permissao', arq = RF.wms.config().fonte === 'arquivo';
       el.insertAdjacentHTML('beforeend', ` <a class="cloud-chip ${falha ? 'err' : ''}" href="#/importar" ${w.estado === 'permissao' ? 'data-wms-permitir' : ''} title="${esc(falha ? 'Atualização do WMS: ' + w.msg : 'Atualização automática do WMS' + (w.ultimaMudanca ? '. Última mudança nos dados: ' + RF.util.fmtDateTime(w.ultimaMudanca) : ''))}">⟳ WMS ${w.estado === 'permissao' ? 'clique para permitir' : w.estado === 'erro' ? (arq ? 'verificar arquivo' : 'sem conexão') : arq && w.salvoEm ? 'arquivo de ' + hora(w.salvoEm) : w.ultimaLeitura ? hora(w.ultimaLeitura) : 'conectando…'}</a>`);
       const perm = el.querySelector('[data-wms-permitir]');
       if (perm) perm.onclick = (e) => { e.preventDefault(); RF.wms.atualizar({ gesto: true }).catch((err) => RF.ui.toast(err.message, 'error')); };
@@ -316,8 +317,8 @@
     const an = RF.store.analysis();
     const nPend = an.hasImport ? RF.store.pendingSuggestions(an).length : 0;
     const badges = {
-      movimentar: nPend,
-      alertas: nPend, fora: an.outOfPlace.length, sequencia: an.seqIrregular.length,
+      doca: new Set(((RF.store.state.doca || {}).stock || []).map((r) => r.endereco)).size,
+      alertas: nPend + an.flowTrocados.length, fora: an.outOfPlace.length + an.flowTrocados.length, sequencia: an.seqIrregular.length,
       lotes: an.multiLots.length, validades: an.validity.length, controlados: an.controlledOutside.length,
       fixos: an.fixedWrong.length + an.fixedEmpty.length,
     };
@@ -335,7 +336,7 @@
     const params = {};
     if (qs) for (const part of qs.split('&')) { const [k, v] = part.split('='); if (k) params[decodeURIComponent(k)] = decodeURIComponent(v || ''); }
     if (isMobile()) return { key: pages[path] && MOBILE_KEYS.includes(path) ? path : 'mapa', params };
-    return { key: pages[path] && path !== 'movimentar' ? path : 'dashboard', params };
+    return { key: pages[path] ? path : 'dashboard', params };
   }
 
   function go(key, params) {

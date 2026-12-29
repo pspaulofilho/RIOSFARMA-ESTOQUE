@@ -11,6 +11,7 @@
     render(el, params) {
       const an = RF.store.analysis();
       const items = [
+        ['Outro produto em endereço do flowrack (prioridade máxima)', an.flowTrocados.length, 'fora', '🚨'],
         ['Palete fechado em altura irregular', an.closedIrregular.length, 'mapa?filtro=palete-irregular', '▣'],
         ['Sequência 1 em altura irregular (05/06)', an.seq1High.length, 'sequencia', '⬇'],
         ['Produtos fora do endereço correto', an.outOfPlace.length, 'fora', '↪'],
@@ -23,7 +24,7 @@
       ];
       el.innerHTML = `
         ${RF.layout.heading('Alertas e sugestões', 'Resumo das irregularidades e sugestões de organização. Prioridade máxima: palete fechado (endereço com um único produto) em altura irregular. Depois, sequência 1 nas alturas 05/06.')}
-        ${RF.layout.noImportNotice()}
+        ${RF.layout.noImportNotice()}${RF.flowrackUI.aviso(an)}
         <section class="alert-list">${items.map(([l, n, r, i]) => `<a class="alert-item ${n ? 'has' : 'ok'}" href="#/${r}"><span class="ai-ico" aria-hidden="true">${n ? i : '✔'}</span><span>${esc(l)}</span><strong>${an.hasImport ? U.fmtNum(n) : '—'}</strong><span class="sr">${n ? 'com ocorrências' : 'sem ocorrências'}</span></a>`).join('')}</section>
         <section class="panel">
           <h2>Sugestões de organização</h2>

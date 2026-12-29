@@ -6,6 +6,13 @@
   const { esc } = U;
   const { C, addrLink, bindAddrLinks, locList } = RF.pagesCommon;
 
+  /** Produto que está no fixo de outro e tem fixo próprio: mostra o endereço correto. */
+  function fixoErrado(o, endereco) {
+    const an = RF.store.analysis();
+    if (!an.fixoCerto({ codigo: o.codigo, endereco }).length) return '';
+    return `<div class="fx-hint errado"><b>⚠ Endereço fixo errado. O fixo correto dele é:</b> ${RF.suggestions.fixosDoProduto(an, o.codigo).map((x) => `${addrLink(x.endereco)} <span>${esc(x.texto)}</span>`).join(' · ')}</div>`;
+  }
+
   /** Detalhe de "Produto incorreto no fixo" (usado também na página de fixos). */
   function fixedWrongDetail(list) {
     if (!list.length) return '<p class="muted">Nenhum endereço fixo com produto incorreto.</p>';
@@ -15,7 +22,7 @@
         <dl class="facts">
           <dt>Produto esperado</dt><dd><strong>${esc(f.codigo)}</strong> — ${RF.ui.prodName(f, 'sem nome no cadastro')}</dd>
           <dt>Situação do esperado</dt><dd>${f.esperadoPresente ? `<span class="pill orange">também presente</span> ${U.fmtNum(f.quantidadeEsperado)} un. neste endereço` : '<span class="pill red">ausente deste endereço</span>'}</dd>
-          <dt>Encontrado(s)</dt><dd>${f.outros.map((o) => `<div><strong>${esc(o.codigo)}</strong> — ${RF.ui.prodName(o)} · ${U.fmtNum(o.quantidade)} un.${o.registros > 1 ? ` <span class="muted">(${o.registros} registros somados)</span>` : ''}</div>`).join('')}</dd>
+          <dt>Encontrado(s)</dt><dd>${f.outros.map((o) => `<div><strong>${esc(o.codigo)}</strong> — ${RF.ui.prodName(o)} · ${U.fmtNum(o.quantidade)} un.${fixoErrado(o, f.endereco)}${o.registros > 1 ? ` <span class="muted">(${o.registros} registros somados)</span>` : ''}</div>`).join('')}</dd>
           <dt>Esperado em sequência 1</dt><dd>${f.localizacoesSeq1.length ? locList(f.localizacoesSeq1) : '<span class="muted">Não encontrado em sequência 1 no último relatório.</span>'}</dd>
         </dl>
       </article>`).join('')}</div>`;
@@ -28,15 +35,17 @@
       el.innerHTML = `
         ${RF.layout.heading('Produtos fora do endereço correto', 'Produto incorreto em endereço fixo e produto controlado fora da área permitida. Cada irregularidade é listada separadamente.')}
         ${RF.layout.noImportNotice()}
+        <div id="flow"></div>
         <div id="t"></div>
         <section class="panel"><h2>★ Produto incorreto no fixo — detalhe</h2>${fixedWrongDetail(an.fixedWrong)}</section>`;
       bindAddrLinks(el);
+      RF.flowrackUI.painel(el.querySelector('#flow'), an);
       RF.ui.table(el.querySelector('#t'), {
         id: 'fora', title: 'Fora do endereço correto', rows: an.outOfPlace, sort: 'endereco',
         emptyText: an.hasImport ? 'Nenhum produto fora do endereço correto.' : 'Disponível após a primeira importação.',
         columns: [
           { key: 'tipo', label: 'Irregularidade', width: '11rem', render: (r) => RF.ui.pill(r.tipo, r.tipo.startsWith('Controlado') ? 'purple' : r.tipo.startsWith('Endereço') ? 'gray' : 'red') },
-          C.endereco, C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque, { key: 'detalhe', label: 'Detalhe', width: '13rem' },
+          C.endereco, C.codigo, C.descricao, C.lote, C.validade, C.sequencia, C.estoque, { key: 'detalhe', label: 'Detalhe', width: '15rem', render: (r) => `<div>${(r.fixosCorretos || []).length ? `<strong class="warn-text">⚠ Endereço fixo errado.</strong> O fixo correto dele é ${r.fixosCorretos.map(addrLink).join(', ')}.<br>` : ''}${esc(r.detalhe.replace(/^Endereço fixo errado:.*?\. (?=Esperado)/, ''))}</div>` },
         ],
       });
     },

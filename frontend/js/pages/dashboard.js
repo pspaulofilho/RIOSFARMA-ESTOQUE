@@ -125,7 +125,7 @@
       const venc = an.validity.filter((x) => x.situacao === 'Vencido').length;
       el.innerHTML = `
         ${RF.layout.heading('Dashboard', 'Visão geral do pulmão calculada sobre o último relatório aplicado e o mapa do pulmão (Rua 07 não participa).')}
-        ${RF.layout.noImportNotice()}
+        ${RF.layout.noImportNotice()}${RF.flowrackUI.aviso(an)}
         <section class="kpis" aria-label="Indicadores">
           ${card('Unidades no pulmão', v(an.units), 'produtos', null, 'blue', '📦')}
           ${card('Endereços ocupados', v(an.occupied), 'mapa', { filtro: 'ocupados' }, 'blue', '■', h ? `de ${U.fmtNum(an.addresses.length)} endereços físicos` : '')}
@@ -154,11 +154,11 @@
             ${h ? addrChart(an) : '<p class="muted">Disponível após a primeira importação.</p>'}
           </div>
           <div class="panel">
-            <h2>Ocupação por rua</h2>
-            ${h ? `<div class="bars">${an.byStreet.map((s) => {
+            <h2>Ocupação por galpão e rua</h2>
+            ${h ? RF.physical.GALPOES.map((x) => { const ts = an.byTrecho.filter((t) => t.galpao === x.galpao), soma = (k) => ts.reduce((s, t) => s + t[k], 0); return `<h3 class="gal-h">🏭 ${x.nome} <span class="small muted">${Math.round((soma('ocupados') / (soma('total') || 1)) * 100)}% ocupado · ${U.fmtNum(soma('vazios'))} vazio(s)</span></h3><div class="bars">${ts.map((s) => {
               const pct = s.total ? Math.round((s.ocupados / s.total) * 100) : 0;
-              return `<a class="bar-row" href="#/mapa?rua=${s.rua}"><span class="bar-label">Rua ${s.rua}</span><span class="bar-track" role="img" aria-label="Rua ${s.rua}: ${pct}% ocupada"><span class="bar-fill" style="width:${pct}%"></span></span><span class="bar-val">${pct}% · ${U.fmtNum(s.vazios)} vazio(s)</span></a>`;
-            }).join('')}</div>` : '<p class="muted">Disponível após a primeira importação.</p>'}
+              return `<a class="bar-row" href="#/mapa?rua=${s.rua}${s.lado ? '&galpao=' + s.galpao : ''}"><span class="bar-label">${s.rotulo}</span><span class="bar-track" role="img" aria-label="${s.rotulo}: ${pct}% ocupada"><span class="bar-fill" style="width:${pct}%"></span></span><span class="bar-val">${pct}% · ${U.fmtNum(s.vazios)} vazio(s)</span></a>`;
+            }).join('')}</div>`; }).join('') : '<p class="muted">Disponível após a primeira importação.</p>'}
           </div>
         </section>
         <section class="panel" id="d-evo"><h2>Evolução nas últimas importações</h2><p class="muted">Calculando…</p></section>`;

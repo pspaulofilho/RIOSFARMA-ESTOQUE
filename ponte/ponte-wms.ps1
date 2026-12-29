@@ -13,7 +13,7 @@
 param([string]$Config = (Join-Path $env:LOCALAPPDATA 'RiosfarmaPonte\config.json'), [switch]$Teste)
 
 $ErrorActionPreference = 'Stop'
-$VERSAO = '1.0.1'
+$VERSAO = '1.1.0'
 Add-Type -AssemblyName System.Web
 Add-Type -AssemblyName System.Data
 
@@ -55,7 +55,7 @@ function Get-Normalizado([string]$s) {
   return ($sb.ToString() -replace '[^A-Za-z0-9]', '').ToUpperInvariant()
 }
 
-# Executa a consulta e devolve o JSON pronto. Mantém só as linhas do setor PULMAO (ou sem setor),
+# Executa a consulta e devolve o JSON pronto. Mantém o pulmão (ou sem setor), o flowrack e a doca (DC...),
 # como o sistema faz ao importar o relatório: menos dados a enviar ao navegador.
 function Invoke-Consulta {
   $ini = Get-Date
@@ -68,6 +68,8 @@ function Invoke-Consulta {
     $rd = $cmd.ExecuteReader()
     $n = $rd.FieldCount
     $nomes = @(for ($i = 0; $i -lt $n; $i++) { $rd.GetName($i) })
+    $iEnd = -1
+    for ($i = 0; $i -lt $n; $i++) { if ((Get-Normalizado $nomes[$i]) -eq 'ENDERECO') { $iEnd = $i; break } }
     $iSetor = -1
     for ($i = 0; $i -lt $n; $i++) { if ((Get-Normalizado $nomes[$i]) -in @('CLASSIFICACAO', 'SETOR')) { $iSetor = $i; break } }
     $sb = New-Object Text.StringBuilder (2MB)
@@ -81,7 +83,8 @@ function Invoke-Consulta {
         $s = $vals[$iSetor]
         if ($null -ne $s -and -not ($s -is [System.DBNull])) {
           $s = Get-Normalizado ([string]$s)
-          if ($s -ne '' -and $s -ne 'PULMAO') { continue }
+          $doca = $iEnd -ge 0 -and $s -in @('DOCA', 'STAGING') -and ([string]$vals[$iEnd]).Trim() -like 'DC*'
+          if ($s -ne '' -and $s -notin @('PULMAO', 'FLOWRACK') -and -not $doca) { continue }
         }
       }
       if ($enviadas -gt 0) { [void]$sb.Append(',') }
@@ -106,7 +109,7 @@ function Invoke-Consulta {
 if ($Teste) {
   try { $r = Invoke-Consulta }
   catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; "Falha: $($e.Message)"; exit 1 }
-  "Consulta OK: $($r.total) linha(s) lidas, $($r.enviadas) do pulmao, em $($r.ms) ms."
+  "Consulta OK: $($r.total) linha(s) lidas, $($r.enviadas) do pulmao, flowrack e doca, em $($r.ms) ms."
   return
 }
 
@@ -172,7 +175,7 @@ while ($true) {
           if (-not $ultima -or ((Get-Date) - $ultimaEm).TotalSeconds -ge $minimo) {
             $r = Invoke-Consulta
             $ultima = $r.json; $ultimaEm = Get-Date; $ultimoErro = ''; $consultas++
-            if ($consultas -eq 1 -or $consultas % 360 -eq 0) { Write-Log "Consulta $consultas OK: $($r.total) linhas, $($r.enviadas) do pulmao, $($r.ms) ms." }
+            if ($consultas -eq 1 -or $consultas % 360 -eq 0) { Write-Log "Consulta $consultas OK: $($r.total) linhas, $($r.enviadas) enviadas, $($r.ms) ms." }
           }
           Send-Resposta $st 200 'OK' $ultima $o
         } catch {

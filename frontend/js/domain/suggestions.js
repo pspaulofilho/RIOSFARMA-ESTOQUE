@@ -93,7 +93,7 @@
     for (const r of an.seqIrregular) if (!isOwnFixed(r)) add(r, 'altura', closed(r) ? 1 : 5, `Altura irregular: sequência ${r.sequencia} na altura ${r.endereco.slice(6)}`);
     for (const f of an.fixedWrong) {
       for (const r of an.addrIndex.get(f.endereco).registros) {
-        if (Number(r.estoque) > 0 && String(r.codigo) !== f.codigo) add(r, 'fixo', 4, 'Outro produto no endereço fixo', `Fixo do produto ${f.codigo}${f.descricao ? ' — ' + f.descricao : ''}`);
+        if (Number(r.estoque) > 0 && String(r.codigo) !== f.codigo) add(r, 'fixo', 4, 'Outro produto no endereço fixo', `${an.fixoCerto(r).length ? `Endereço fixo errado: o fixo correto dele é ${an.fixoCerto(r).join(', ')}. ` : ''}Fixo do produto ${f.codigo}${f.descricao ? ' — ' + f.descricao : ''}`);
       }
     }
     for (const f of an.fixedEmpty) {

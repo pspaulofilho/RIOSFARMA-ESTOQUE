@@ -78,9 +78,9 @@
   function create(host, opt) {
     const id = opt.id;
     const st = (saved[id] = Object.assign(
-      { q: '', rua: '', seq: '', fcol: '', fval: '', sort: opt.sort || null, dir: opt.dir || 'asc', page: 1, size: opt.pageSize || 50, hidden: null },
+      { q: '', galpao: '', rua: '', seq: '', fcol: '', fval: '', sort: opt.sort || null, dir: opt.dir || 'asc', page: 1, size: opt.pageSize || 50, hidden: null },
       saved[id] || {},
-      opt.reset ? { q: '', rua: '', seq: '', fcol: '', fval: '', page: 1 } : {},
+      opt.reset ? { q: '', galpao: '', rua: '', seq: '', fcol: '', fval: '', page: 1 } : {},
       opt.preset || {},
     ));
     if (!st.hidden) st.hidden = opt.columns.filter((c) => c.hidden).map((c) => c.key);
@@ -98,7 +98,7 @@
     root.innerHTML = `
       <div class="dt-toolbar" role="search">
         <label class="dt-search"><span class="sr">Pesquisar</span><input type="search" placeholder="${esc(opt.searchPlaceholder || 'Pesquisar produto, código, lote ou endereço…')}" data-k="q"></label>
-        ${ruaKey ? `<label class="dt-field"><span>Rua</span><select data-k="rua"><option value="">Todas</option></select></label>` : ''}
+        ${ruaKey ? `<label class="dt-field"><span>Galpão</span><select data-k="galpao"><option value="">Todos</option>${RF.physical.GALPOES.map((x) => `<option value="${x.galpao}">${x.nome}</option>`).join('')}</select></label><label class="dt-field"><span>Rua</span><select data-k="rua"><option value="">Todas</option></select></label>` : ''}
         ${seqKey ? `<label class="dt-field"><span>Sequência</span><select data-k="seq"><option value="">Todas</option></select></label>` : ''}
         <label class="dt-field"><span>Coluna</span><select data-k="fcol"><option value="">Filtrar por coluna…</option>${cols.filter((c) => c.type !== 'actions').map((c) => `<option value="${esc(c.key)}">${esc(c.label)}</option>`).join('')}</select></label>
         <label class="dt-field dt-fval"><span>Contém</span><input type="text" data-k="fval" placeholder="texto ou >10, <5, =0"></label>
@@ -126,6 +126,8 @@
         ruaSel.value = ruas.includes(st.rua) ? st.rua : '';
         if (!ruas.includes(st.rua)) st.rua = '';
       }
+      const galSel = root.querySelector('[data-k=galpao]');
+      if (galSel) galSel.value = st.galpao;
       const seqSel = root.querySelector('[data-k=seq]');
       if (seqSel) {
         const vals = [...new Set(rows.map((r) => r[seqKey]).filter((x) => Number.isInteger(x)))].sort((a, b) => a - b);
@@ -158,6 +160,7 @@
       const fcol = cols.find((c) => c.key === st.fcol);
       const fval = st.fval.trim();
       let out = rows.filter((r) => {
+        if (st.galpao && ruaKey && RF.physical.galpaoOf(r[ruaKey]) !== st.galpao) return false;
         if (st.rua && String(r[ruaKey] || '').slice(0, 2) !== st.rua) return false;
         if (st.seq) {
           const s = r[seqKey];
@@ -193,6 +196,7 @@
     function filtersText() {
       const parts = [];
       if (st.q) parts.push(`pesquisa “${st.q}”`);
+      if (st.galpao && ruaKey) parts.push(RF.physical.galpaoNome(st.galpao));
       if (st.rua) parts.push(`rua ${st.rua}`);
       if (st.seq) parts.push(`sequência ${st.seq === 'sem' ? 'sem sequência' : st.seq === '4+' ? '4 ou maior' : st.seq}`);
       const fcol = cols.find((c) => c.key === st.fcol);
@@ -263,7 +267,7 @@
     });
     root.addEventListener('change', (e) => {
       const t = e.target;
-      if (t.dataset.k === 'rua' || t.dataset.k === 'seq' || t.dataset.k === 'fcol') { st[t.dataset.k] = t.value; st.page = 1; renderBody(); }
+      if (t.dataset.k === 'galpao' || t.dataset.k === 'rua' || t.dataset.k === 'seq' || t.dataset.k === 'fcol') { st[t.dataset.k] = t.value; st.page = 1; renderBody(); }
       else if (t.dataset.k === 'size') { st.size = Number(t.value); st.page = 1; renderBody(); }
       else if (t.dataset.col) {
         const k = t.dataset.col;
@@ -304,7 +308,7 @@
         const vis = cols.filter((c) => !st.hidden.includes(c.key) && c.type !== 'actions');
         const title = opt.exportName || opt.title || 'Consulta';
         if (d.dataset.do === 'all') {
-          Object.assign(st, { q: '', rua: '', seq: '', fcol: '', fval: '', page: 1 });
+          Object.assign(st, { q: '', galpao: '', rua: '', seq: '', fcol: '', fval: '', page: 1 });
           opt.onShowAll && opt.onShowAll();
           fillOptions();
           renderBody();

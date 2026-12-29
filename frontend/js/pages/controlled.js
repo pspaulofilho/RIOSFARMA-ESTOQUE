@@ -16,7 +16,7 @@
       const an = RF.store.analysis();
       const st = RF.store.state;
       let ver = params.ver || 'area'; // area | todos | fora
-      const codes = Object.entries(st.controlledCodes).map(([codigo, v]) => ({ codigo, descricao: v.descricao || '', origem: v.origem || 'cadastro manual', addedAt: v.addedAt || null }));
+      const codes = Object.entries(st.controlledCodes).map(([codigo, v]) => ({ codigo, descricao: v.descricao || '', origem: v.flowrack ? `Endereço ${v.flowrack} do flowrack` : v.origem || 'cadastro manual', flowrack: v.flowrack || '', addedAt: v.addedAt || null }));
       const areaAddrs = an.addresses.filter((a) => a.areaControlados);
       const ctrlRecs = an.recordsPositive.filter((r) => an.isControlledProduct(r));
       const ctrlByAddr = new Map();
@@ -43,6 +43,7 @@
         </section>
         <details class="panel collapsible" data-nomobile ${params.cad ? 'open' : ''}>
           <summary><h2>Produtos classificados como controlados</h2><span class="muted small">${codes.length} código(s)</span></summary>
+          <p class="small muted">Os produtos dos endereços do flowrack que começam com 05 entram nesta lista sozinhos.</p>
           <form id="c-add" class="inline-form">
             <label>Códigos (um por linha, ou separados por vírgula/espaço)<textarea name="codes" rows="3" placeholder="Ex.: 12345&#10;67890"></textarea></label>
             <button class="btn primary" type="submit">＋ Classificar como controlados</button>
@@ -100,7 +101,7 @@
         id: 'controlados-codigos', title: 'Produtos classificados como controlados', rows: codes, ruaKey: null, seqKey: null, sort: 'codigo',
         emptyText: 'Nenhum código cadastrado.',
         columns: [{ key: 'codigo', label: 'Código', width: '7rem' }, C.descricao, { key: 'origem', label: 'Origem', width: '10rem' }, { key: 'addedAt', label: 'Incluído em', type: 'date', width: '7rem' }, { key: 'acoes', label: 'Ações', type: 'actions', width: '7rem' }],
-        actions: [{ label: 'Remover', cls: 'danger', onClick: async (r) => {
+        actions: [{ label: 'Remover', cls: 'danger', show: (r) => !r.flowrack, onClick: async (r) => {
           if (!(await RF.ui.confirm('Remover classificação', `Deixar de classificar ${r.codigo} como controlado?`, 'Remover', true))) return;
           const next = { ...RF.store.state.controlledCodes };
           delete next[r.codigo];

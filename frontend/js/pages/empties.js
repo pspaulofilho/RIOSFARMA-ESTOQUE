@@ -5,6 +5,7 @@
   const U = RF.util;
   const { esc } = U;
   const { C, bindAddrLinks } = RF.pagesCommon;
+  const P = RF.physical;
 
   RF.router.register('vazios', {
     title: 'Endereços vazios',
@@ -27,54 +28,57 @@
         ${an.hasImport ? `<p class="small ${sum === c.total ? 'ok-text' : 'warn-text'}">${sum === c.total ? '✔' : '⚠'} Conferência: ${U.fmtNum(c.controlados)} + ${U.fmtNum(c.outros)} + ${U.fmtNum(c.fixos)} = ${U.fmtNum(sum)} (total ${U.fmtNum(c.total)}). Um endereço fixo dentro da área de controlados é contado como controlados.</p>` : ''}
         <div class="alert info">ℹ A contagem representa o último relatório aplicado${li ? ` (${esc(U.fmtDateTime(li.data))})` : ''} sobre o mapa do pulmão.</div>
         ${li && li.errosDesconsiderados ? `<div class="alert warn">⚠ A última importação desconsiderou ${U.fmtNum(li.errosDesconsiderados)} linha(s) com erro. Isso pode afetar a identificação de vazios. Veja o <a href="#/historico">histórico</a>.</div>` : ''}
+        <div class="filters-bar">${RF.ui.map.localHtml}</div>
         <section class="panel" id="v-sum"></section>
         <section class="panel">
-          <div class="panel-head-row"><h2>Mapa dos endereços vazios</h2>
-            <label class="dt-field"><span>Rua</span><select id="v-rua"><option value="">Todas</option>${an.streets.map((s) => `<option value="${s}">Rua ${s}</option>`).join('')}</select></label></div>
+          <h2>Mapa dos endereços vazios</h2>
           <p class="small muted">Mapa geral com destaque nos endereços vazios (conforme a categoria escolhida acima); os demais ficam esmaecidos e só aparecem as ruas com vazios. Clique para ver o endereço.</p>
           ${RF.ui.map.legend()}
           <div id="vmap"></div>
         </section>
         <div id="t"></div>`;
       bindAddrLinks(el);
-      let rua = params.rua || '';
-      el.querySelector('#v-rua').value = rua;
+      const loc = { galpao: params.galpao || '', rua: params.rua || '' };
       const drawMap = () => RF.ui.map.render(el.querySelector('#vmap'), an, {
-        streets: rua ? [rua] : an.streets,
+        streets: loc.rua ? [loc.rua] : an.streets, galpao: loc.galpao,
         match: ((set) => (a) => set.has(a.endereco))(new Set(an.empties.filter((x) => !cat || x.categoria === cat).map((x) => x.endereco))),
         emptyText: an.hasImport ? 'Nenhum endereço vazio com este filtro.' : 'Disponível após a primeira importação.',
       });
-      /** Quantidade de vazios por rua e por altura (respeita a categoria e a rua escolhidas). */
+      /** Quantidade de vazios por rua e por altura (respeita a categoria, o galpão e a rua escolhidos). */
       const heights = [...new Set(an.addresses.map((a) => String(a.endereco || a).slice(6)))].filter(Boolean).sort();
-      const exists = new Set(an.addresses.map((a) => a.endereco.slice(0, 2) + '|' + a.endereco.slice(6)));
+      const TRECHOS = P.trechos();
+      const chave = (e) => TRECHOS.find((t) => P.noTrecho(t, e)).id + '|' + e.slice(6);
+      const exists = new Set(an.addresses.map((a) => chave(a.endereco)));
       const drawSum = () => {
         const host = el.querySelector('#v-sum');
         if (!an.hasImport) { host.innerHTML = '<h2>Vazios por rua e por altura</h2><p class="muted">Disponível após a primeira importação.</p>'; return; }
         const list = an.empties.filter((x) => !cat || x.categoria === cat);
         const cnt = new Map();
-        for (const x of list) { const k = x.endereco.slice(0, 2) + '|' + x.endereco.slice(6); cnt.set(k, (cnt.get(k) || 0) + 1); }
-        const n = (r, h) => cnt.get(r + '|' + h) || 0;
+        for (const x of list) { const k = chave(x.endereco); cnt.set(k, (cnt.get(k) || 0) + 1); }
+        const rua = loc.rua;
+        const n = (t, h) => cnt.get(t.id + '|' + h) || 0;
         // altura existe na rua? (endereço físico cadastrado no mapa)
-        const has = (r, h) => exists.has(r + '|' + h);
+        const has = (t, h) => exists.has(t.id + '|' + h);
         const X = '<span class="vs-x" title="Esta altura não existe nesta rua">X</span>';
-        const streets = rua ? [rua] : an.streets;
+        const streets = P.trechos(rua ? [rua] : null, loc.galpao);
         const byH = heights.map((h) => streets.reduce((s, r) => s + n(r, h), 0));
         const hHas = heights.map((h) => streets.some((r) => has(r, h)));
         const tot = byH.reduce((s, v) => s + v, 0);
         const catTxt = cat ? ` · categoria: ${esc(RF.analysis.CATEGORY_LABEL[cat])}` : '';
-        host.innerHTML = `<div class="panel-head-row"><h2>${rua ? `Vazios por altura — Rua ${esc(rua)}` : 'Vazios por rua e por altura'}</h2>
-            <label class="dt-field"><span>Rua</span><select id="v-rua2"><option value="">Todas</option>${an.streets.map((s) => `<option value="${s}" ${s === rua ? 'selected' : ''}>Rua ${s}</option>`).join('')}</select></label></div>
+        const galpoes = P.GALPOES.filter((x) => streets.some((t) => t.galpao === x.galpao));
+        const linha = (t) => { const row = heights.map((h) => n(t, h)), tr = row.reduce((s, v) => s + v, 0); return `<tr><td>${rua ? esc(t.rotulo) : `<button class="link" data-vrua="${t.id}" title="Ver vazios por altura da ${esc(t.rotulo)}">${esc(t.rotulo)}</button>`}</td>${row.map((v, i) => (has(t, heights[i]) ? `<td class="t-num${v ? '' : ' muted'}">${U.fmtNum(v)}</td>` : `<td class="t-num">${X}</td>`)).join('')}<td class="t-num"><strong>${U.fmtNum(tr)}</strong></td></tr>`; };
+        const total = (rot, ts) => { const v = heights.map((h) => ts.reduce((s, t) => s + n(t, h), 0)); return `<tr class="vs-total"><td><strong>${rot}</strong></td>${v.map((x, i) => `<td class="t-num">${ts.some((t) => has(t, heights[i])) ? `<strong>${U.fmtNum(x)}</strong>` : X}</td>`).join('')}<td class="t-num"><strong>${U.fmtNum(v.reduce((s, x) => s + x, 0))}</strong></td></tr>`; };
+        host.innerHTML = `<h2>${rua ? `Vazios por altura — Rua ${esc(rua)}` : 'Vazios por rua e por altura'}</h2>
           <div class="vs-heights">${heights.map((h, i) => (hHas[i] ? `<div class="vs-h"><span class="vs-l">Altura ${esc(h)}</span><strong class="vs-n">${U.fmtNum(byH[i])}</strong></div>` : '')).join('')}<div class="vs-h vs-tot"><span class="vs-l">Total${rua ? ` Rua ${esc(rua)}` : ''}</span><strong class="vs-n">${U.fmtNum(tot)}</strong></div></div>
           <div class="dt-wrap"><table class="mini vs-table"><thead><tr><th>Rua</th>${heights.map((h) => `<th class="t-num">Alt. ${esc(h)}</th>`).join('')}<th class="t-num">Total</th></tr></thead><tbody>
-            ${streets.map((r) => { const row = heights.map((h) => n(r, h)); const t = row.reduce((s, v) => s + v, 0); return `<tr><td>${rua ? `Rua ${esc(r)}` : `<button class="link" data-vrua="${esc(r)}" title="Ver vazios por altura da Rua ${esc(r)}">Rua ${esc(r)}</button>`}</td>${row.map((v, i) => (has(r, heights[i]) ? `<td class="t-num${v ? '' : ' muted'}">${U.fmtNum(v)}</td>` : `<td class="t-num">${X}</td>`)).join('')}<td class="t-num"><strong>${U.fmtNum(t)}</strong></td></tr>`; }).join('')}
-            ${streets.length > 1 ? `<tr class="vs-total"><td><strong>Total</strong></td>${byH.map((v, i) => `<td class="t-num">${hHas[i] ? `<strong>${U.fmtNum(v)}</strong>` : X}</td>`).join('')}<td class="t-num"><strong>${U.fmtNum(tot)}</strong></td></tr>` : ''}
+            ${galpoes.map((x) => { const ts = streets.filter((s) => s.galpao === x.galpao); return ts.map(linha).join('') + total(x.nome, ts); }).join('')}
+            ${galpoes.length > 1 ? total('Total', streets) : ''}
           </tbody></table></div>
           <p class="small muted">Endereços distintos sem saldo${catTxt}. X = altura que não existe na rua. ${rua ? 'Escolha “Todas” para ver todas as ruas.' : 'Clique em uma rua para ver os vazios por altura dela.'}</p>`;
-        host.querySelector('#v-rua2').onchange = (e) => setRua(e.target.value);
-        host.querySelectorAll('[data-vrua]').forEach((b) => (b.onclick = () => setRua(b.dataset.vrua)));
+        host.querySelectorAll('[data-vrua]').forEach((b) => (b.onclick = () => { const x = TRECHOS.find((s) => s.id === b.dataset.vrua); loc.rua = x.rua; loc.galpao = x.lado ? x.galpao : loc.galpao; pintarLocal(); mudou(); }));
       };
-      const setRua = (v) => { rua = v; el.querySelector('#v-rua').value = v; drawSum(); drawMap(); };
-      el.querySelector('#v-rua').onchange = (e) => setRua(e.target.value);
+      const mudou = () => { drawSum(); drawMap(); };
+      const pintarLocal = RF.ui.map.ligarLocal(el, loc, mudou);
       drawSum();
       drawMap();
       const t = RF.ui.table(el.querySelector('#t'), {

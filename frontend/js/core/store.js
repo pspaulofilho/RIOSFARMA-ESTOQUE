@@ -8,15 +8,33 @@
   const P = RF.physical;
 
   const SNAPSHOT_RETENTION = 40; // importações mais recentes que mantêm cópia restaurável do estoque
+  const HORARIOS = 24; // das cópias mais recentes, quantas podem ser horários intermediários do mesmo dia (comparação por horário)
+  const INTERVALO_HORARIO = 30 * 60000; // na atualização automática, guarda no máximo um horário a cada 30 minutos
 
   const state = {
     loaded: false, version: 0,
     users: [], fixed: {}, positions: [], blocked: {}, controlledCodes: {}, lastImport: null, stock: [], settings: {},
+    flowrack: null, flowrackDono: {}, doca: null,
   };
+  let manuais = {}; // controlados do cadastro; state.controlledCodes soma a eles os do Flowrack 05
   let cache = { version: -1, day: null, value: null };
   const listeners = new Set();
 
+  /** Dono de cada endereço do flowrack (aprendido na primeira leitura) e controlados que vêm dele. */
+  let aprendido = {};
+  function conferirFlowrack() {
+    if (aprendido.stock !== state.flowrack || aprendido.donos !== state.flowrackDono) {
+      const r = RF.flowrack.aprender(state.flowrack && state.flowrack.stock, state.flowrackDono, state.fixed);
+      state.flowrackDono = r.donos;
+      aprendido = { stock: state.flowrack, donos: r.donos };
+      // o coletor só lê: quem grava o cadastro é o computador
+      if (r.novos && !(RF.auth && RF.auth.isMobile && RF.auth.isMobile())) RF.db.putKv('flowrackDono', r.donos).catch((e) => console.error(e));
+    }
+    state.controlledCodes = { ...RF.flowrack.controlados(state.flowrackDono), ...manuais };
+  }
+
   function changed() {
+    conferirFlowrack();
     state.version++;
     for (const fn of listeners) try { fn(); } catch (e) { console.error(e); }
   }
@@ -27,7 +45,10 @@
     state.fixed = kv.fixed || {};
     state.positions = kv.positions || [];
     state.blocked = kv.blocked || {};
-    state.controlledCodes = kv.controlledCodes || {};
+    manuais = kv.controlledCodes || {};
+    state.flowrack = kv.flowrack || null;
+    state.flowrackDono = kv.flowrackDono || {};
+    state.doca = kv.doca || null;
     state.lastImport = kv.lastImport || null;
     state.settings = kv.settings || {};
     state.migration = kv.migration || null;
@@ -53,7 +74,7 @@
   }
 
   /** Substitui integralmente o estoque (atômico). */
-  async function applyImport({ records, arquivo, usuario, modelo, descartadas, ignorados, observacoes, origem }) {
+  async function applyImport({ records, arquivo, usuario, modelo, descartadas, ignorados, observacoes, origem, flowrack, doca }) {
     if (!Array.isArray(records) || !records.length) throw new Error('Nenhum registro válido para aplicar.');
     const positions = mergePositions(state.positions, records);
     const lastImport = {
@@ -62,13 +83,19 @@
       ignorados: ignorados || null, observacoes: observacoes || [], ...(origem ? { origem } : {}),
     };
     const entry = { ...lastImport, linhasDesconsideradas: descartadas || [], modo: 'substituição completa', snapshot: records };
+    const flow = flowrack && flowrack.length ? { data: lastImport.data, stock: flowrack } : null;
+    const dc = doca ? { data: lastImport.data, stock: doca } : null; // sem a informação, fica a última doca lida
     const id = await RF.db.tx(['kv', 'stock', 'imports'], async (t) => {
+      if (dc) t.put('kv', dc, 'doca');
+      if (flow) t.put('kv', flow, 'flowrack');
       t.put('stock', records, 'current');
       t.put('kv', positions, 'positions');
       t.put('kv', lastImport, 'lastImport');
       const r = t.add('imports', entry);
       r.onsuccess = () => t.setResult(r.result);
     });
+    if (flow) state.flowrack = flow;
+    if (dc) state.doca = dc;
     state.stock = records;
     state.positions = positions;
     state.lastImport = { ...lastImport, id };
@@ -80,12 +107,12 @@
   /** Atualização automática pelo WMS. A primeira mudança do dia cria um relatório novo (histórico, marcas zeradas,
    *  como ao importar o arquivo do dia); as seguintes atualizam o relatório do dia no lugar: o histórico não cresce
    *  e as marcas de Feito e Ignorar continuam valendo. Devolve true quando criou relatório novo. */
-  async function applyWms({ records, descartadas, ignorados, usuario, arquivo, modelo }) {
+  async function applyWms({ records, descartadas, ignorados, usuario, arquivo, modelo, flowrack, doca }) {
     if (!Array.isArray(records) || !records.length) throw new Error('Nenhum registro válido para aplicar.');
     const li = state.lastImport;
     const mesmoDia = li && li.origem === 'wms' && li.id != null && U.today(new Date(li.data)) === U.today();
     if (!mesmoDia) {
-      const id = await applyImport({ records, arquivo: arquivo || 'WMS (atualização automática)', usuario, modelo: modelo || 'WMS — atualização automática', descartadas, ignorados, origem: 'wms' });
+      const id = await applyImport({ records, arquivo: arquivo || 'WMS (atualização automática)', usuario, modelo: modelo || 'WMS — atualização automática', descartadas, ignorados, origem: 'wms', flowrack, doca });
       await RF.db.putKv('lastImport', { ...state.lastImport, id });
       return true;
     }
@@ -96,29 +123,46 @@
       errosDesconsiderados: (descartadas || []).length, ignorados: ignorados || null,
     };
     const entry = await RF.db.get('imports', li.id);
+    const flow = flowrack && flowrack.length ? { data: upd.atualizadoEm, stock: flowrack } : null;
+    const dc = doca ? { data: upd.atualizadoEm, stock: doca } : null;
+    // guarda como estava antes desta mudança, para comparar por horário
+    const ultimo = Math.max(0, ...(await listImports()).filter((x) => x.parcial).map(quando));
+    let horario = null;
+    if (entry && entry.snapshot && quando(entry) - ultimo >= INTERVALO_HORARIO) { horario = { ...entry, data: entry.atualizadoEm || entry.data, parcial: true }; delete horario.id; delete horario.atualizadoEm; }
     await RF.db.tx(['kv', 'stock', 'imports'], (t) => {
+      if (horario) t.add('imports', horario);
+      if (dc) t.put('kv', dc, 'doca');
+      if (flow) t.put('kv', flow, 'flowrack');
       t.put('stock', records, 'current');
       t.put('kv', positions, 'positions');
       t.put('kv', upd, 'lastImport');
       if (entry) t.put('imports', { ...entry, quantidade: upd.quantidade, unidades: upd.unidades, errosDesconsiderados: upd.errosDesconsiderados, atualizadoEm: upd.atualizadoEm, atualizacoes: upd.atualizacoes, linhasDesconsideradas: descartadas || [], snapshot: entry.snapshot ? records : entry.snapshot });
     });
+    if (flow) state.flowrack = flow;
+    if (dc) state.doca = dc;
     state.stock = records;
     state.positions = positions;
     state.lastImport = upd;
     changed();
+    if (horario) pruneSnapshots().catch(() => {});
     return false;
   }
 
+  /** Momento dos dados de uma importação. */
+  const quando = (x) => Date.parse(x.atualizadoEm || x.data) || 0;
   async function listImports() {
     const all = await RF.db.getAll('imports');
-    return all.sort((a, b) => b.id - a.id);
+    return all.sort((a, b) => quando(b) - quando(a) || b.id - a.id);
   }
 
   async function pruneSnapshots() {
     const all = await listImports();
-    const old = all.filter((x) => x.snapshot).slice(SNAPSHOT_RETENTION);
-    if (!old.length) return;
+    const com = all.filter((x) => x.snapshot);
+    const velhos = com.slice(HORARIOS).filter((x) => x.parcial); // horários intermediários antigos: fica só o último do dia
+    const old = com.filter((x) => !x.parcial).slice(SNAPSHOT_RETENTION);
+    if (!old.length && !velhos.length) return;
     await RF.db.tx(['imports'], (t) => {
+      for (const x of velhos) t.del('imports', x.id);
       for (const x of old) t.put('imports', { ...x, snapshot: null, snapshotRemovido: true });
     });
   }
@@ -210,13 +254,14 @@
 
   /** Substitui os dados pelos recebidos da nuvem (coletor). Contas, senhas e histórico deste aparelho não mudam. */
   async function replaceFromCloud(d) {
-    const kvKeys = ['fixed', 'positions', 'blocked', 'controlledCodes', 'lastImport', 'sugMarks'];
-    const def = { fixed: {}, positions: [], blocked: {}, controlledCodes: {}, lastImport: null, sugMarks: null };
+    const kvKeys = ['fixed', 'positions', 'blocked', 'controlledCodes', 'lastImport', 'sugMarks', 'flowrack', 'flowrackDono', 'doca'];
+    const def = { fixed: {}, positions: [], blocked: {}, controlledCodes: {}, lastImport: null, sugMarks: null, flowrack: null, flowrackDono: {}, doca: null };
     await RF.db.tx(['kv', 'stock'], (t) => {
       for (const k of kvKeys) t.put('kv', d[k] == null ? def[k] : d[k], k);
       t.put('stock', Array.isArray(d.stock) ? d.stock : [], 'current');
     });
     for (const k of kvKeys) state[k] = d[k] == null ? def[k] : d[k];
+    manuais = state.controlledCodes;
     state.stock = Array.isArray(d.stock) ? d.stock : [];
     changed();
   }
@@ -225,17 +270,26 @@
   const histCache = new Map();
   function analyzeImport(x) {
     const day = U.today();
-    const k = `${x.id}|${day}|${JSON.stringify(state.fixed).length}|${Object.keys(state.controlledCodes).length}`;
+    const k = `${x.id}|${quando(x)}|${day}|${JSON.stringify(state.fixed).length}|${Object.keys(state.controlledCodes).length}`;
+    if (histCache.size > 60) histCache.clear();
     if (!histCache.has(k)) histCache.set(k, RF.analysis.analyze({ ...state, stock: x.snapshot }, { today: day }));
     return histCache.get(k);
   }
-  const withSnapshot = async (n) => (await listImports()).filter((x) => Array.isArray(x.snapshot)).slice(0, n);
+  const withSnapshot = async (n) => (await listImports()).filter((x) => Array.isArray(x.snapshot) && !x.parcial).slice(0, n);
   async function recentAnalyses(n) {
     return (await withSnapshot(n)).map((x) => ({ id: x.id, data: x.data, arquivo: x.arquivo, an: analyzeImport(x) }));
   }
   const resumoImport = (x) => RF.compare.resumo(analyzeImport(x), x);
 
-  const saveControlled = (codes) => saveKv('controlledCodes', codes);
+  /** Grava só os do cadastro; os do Flowrack 05 são somados a cada leitura. */
+  async function saveControlled(codes) {
+    const cad = Object.fromEntries(Object.entries(codes).filter(([, v]) => !v || v.origem !== RF.flowrack.ORIGEM));
+    await RF.db.putKv('controlledCodes', cad);
+    manuais = cad;
+    changed();
+  }
+  /** Aceita outro produto como o correto de um endereço do flowrack (troca feita de propósito). */
+  const trocarDono = (endereco, codigo, descricao) => saveKv('flowrackDono', { ...state.flowrackDono, [endereco]: { codigo: String(codigo), descricao: descricao || '' } });
   const saveUsers = (users) => saveKv('users', users);
   const saveSettings = (s) => saveKv('settings', { ...state.settings, ...s });
 
@@ -296,7 +350,7 @@
   }
 
   RF.store = {
-    state, load, analysis, applyImport, applyWms, listImports, restoreImport, saveFixed, saveControlled, saveUsers, saveSettings,
-    buildBackup, inspectBackup, restoreBackup, sugMarks, setSugMark, feitos, setFeito, mergeFeitos, feitosEnviados, allMarks, pendingSuggestions, recentAnalyses, resumoImport, replaceFromCloud, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
+    state, load, analysis, applyImport, applyWms, listImports, restoreImport, saveFixed, saveControlled, trocarDono, quando, saveUsers, saveSettings,
+    buildBackup, inspectBackup, restoreBackup, sugMarks, setSugMark, feitos, setFeito, mergeFeitos, feitosEnviados, allMarks, pendingSuggestions, pruneSnapshots, recentAnalyses, resumoImport, replaceFromCloud, onChange: (fn) => listeners.add(fn), SNAPSHOT_RETENTION,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

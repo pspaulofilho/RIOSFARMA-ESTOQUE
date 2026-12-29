@@ -47,7 +47,7 @@
         },
         columns: [
           C.endereco, C.codigo, C.descricao, { ...C.fornecedor, hidden: true }, C.lote, C.validade, C.sequencia, C.estoque,
-          { key: 'situacao', label: 'Situação', width: '9rem', get: (r) => flags(r).map((f) => FLAG[f][0]).join(' · '), render: (r) => flags(r).map((f) => RF.ui.pill(FLAG[f][0], FLAG[f][1])).join(' ') },
+          { key: 'situacao', label: 'Situação', width: '9rem', get: (r) => flags(r).map((f) => FLAG[f][0]).join(' · '), render: (r) => flags(r).map((f) => RF.ui.pill(FLAG[f][0], FLAG[f][1])).join(' ') + (an.fixoCerto(r).length ? `<br><span class="small">Fixo correto: <strong>${an.fixoCerto(r).join(', ')}</strong></span>` : '') },
         ],
       });
     },

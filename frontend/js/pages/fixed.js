@@ -11,7 +11,9 @@
   const STATUS = { correto: ['✔ Correto', 'green'], vazio: ['□ Vazio', 'orange'], incorreto: ['⚠ Produto incorreto', 'red'], 'sem-info': ['Aguardando relatório', 'gray'] };
   const MAPA_KEY = 'rf_fixos_mapa'; // preferência deste aparelho: mapa oculto ou à mostra
   const lerMapa = () => { try { return g.localStorage.getItem(MAPA_KEY) !== 'oculto'; } catch (_) { return true; } };
-  const mem = { rua: '', st: '' }; // st: '' (todos) | alerta | vazio | incorreto | correto
+  const mem = { galpao: '', rua: '', st: '' }; // st: '' (todos) | alerta | vazio | palete | incorreto | correto
+  /** Fixo vazio em que o produto a pegar está num palete fechado. */
+  const pegarPalete = (f, an) => f.status === 'vazio' && !!f.origemSugerida && an.isClosedAddr(f.origemSugerida.endereco);
 
   /** Outros locais agrupados por lote: o lote aparece uma vez, com os endereços separados. */
   function lotGroups(list) {
@@ -31,11 +33,12 @@
   function drawFixedMap(host, an) {
     const byAddr = new Map(an.fixedStatus.map((f) => [f.endereco, f]));
     return RF.ui.map.render(host, an, {
-      streets: mem.rua ? [mem.rua] : an.streets,
+      streets: mem.rua ? [mem.rua] : an.streets, galpao: mem.galpao,
       match: (a) => {
         const f = byAddr.get(a.endereco);
         if (!f) return false;
         if (!mem.st) return true;
+        if (mem.st === 'palete') return pegarPalete(f, an);
         return mem.st === 'alerta' ? f.status === 'vazio' || f.status === 'incorreto' : f.status === mem.st;
       },
       emptyText: 'Nenhum endereço para exibir.',
@@ -61,14 +64,14 @@
         ${RF.layout.heading('Endereços fixos', 'Mapa do pulmão com todas as alturas e destaque nos endereços fixos, com a situação do produto esperado em cada um. Endereço fixo vazio mostra onde pegar o produto: o correto em sequência 1 ou, se não houver, na menor sequência disponível, sempre no endereço com a maior quantidade; sem o produto em nenhum local, sugere temporariamente outro produto em sequência 1 das alturas 05/06. O cadastro é preservado entre importações de estoque.')}
         ${RF.layout.noImportNotice()}
         <section class="kpis four fx-kpis" aria-label="Situação dos endereços fixos">
-          ${[['', 'Todos os fixos', an.fixedStatus.length, 'blue', '★'], ['incorreto', 'Outro produto no fixo', counts.incorreto, 'red', '⚠'], ['vazio', 'Fixo vazio', counts.vazio, 'green', '□'], ['correto', 'Produto correto', counts.correto, 'green', '✔']].map(([k, l, n, kind, ico]) => `<button class="kpi ${kind} ${mem.st === k ? 'selected' : ''}" data-fxst="${k}" aria-pressed="${mem.st === k}"><span class="kpi-ico" aria-hidden="true">${ico}</span><span class="kpi-label">${l}</span><strong class="kpi-value">${an.hasImport || !k ? U.fmtNum(n) : '—'}</strong></button>`).join('')}
+          ${[['', 'Todos os fixos', an.fixedStatus.length, 'blue', '★'], ['incorreto', 'Outro produto no fixo', counts.incorreto, 'red', '⚠'], ['vazio', 'Fixo vazio', counts.vazio, 'green', '□'], ['palete', 'Pegar palete fechado', an.fixedEmpty.filter((f) => pegarPalete(f, an)).length, 'blue', '▣'], ['correto', 'Produto correto', counts.correto, 'green', '✔']].map(([k, l, n, kind, ico]) => `<button class="kpi ${kind} ${mem.st === k ? 'selected' : ''}" data-fxst="${k}" aria-pressed="${mem.st === k}"><span class="kpi-ico" aria-hidden="true">${ico}</span><span class="kpi-label">${l}</span><strong class="kpi-value">${an.hasImport || !k ? U.fmtNum(n) : '—'}</strong></button>`).join('')}
         </section>
         <section class="panel">
           <div class="panel-head-row"><h2>Mapa dos endereços fixos</h2>
             <button type="button" class="btn secondary" id="fx-mapa" aria-controls="fx-mapa-area"></button></div>
           <div id="fx-mapa-area">
-            <div class="filters-bar"><label class="dt-field"><span>Mostrar</span><select id="fx-st"><option value="">Todos os fixos</option><option value="alerta">Somente com alerta (outro produto ou vazio)</option><option value="incorreto">Somente outro produto no fixo</option><option value="vazio">Somente fixo vazio</option><option value="correto">Somente produto correto</option></select></label>
-            <label class="dt-field"><span>Rua</span><select id="fx-rua"><option value="">Todas</option>${an.streets.map((r) => `<option value="${r}">Rua ${r}</option>`).join('')}</select></label></div>
+            <div class="filters-bar"><label class="dt-field"><span>Mostrar</span><select id="fx-st"><option value="">Todos os fixos</option><option value="alerta">Somente com alerta (outro produto ou vazio)</option><option value="incorreto">Somente outro produto no fixo</option><option value="vazio">Somente fixo vazio</option><option value="palete">Somente fixo para pegar palete fechado</option><option value="correto">Somente produto correto</option></select></label>
+            ${RF.ui.map.localHtml}</div>
           ${RF.ui.map.legend('<span class="lg dimkey">Esmaecidos: não são endereços fixos</span>')}
           <div id="fx-map"></div></div>
         </section>
@@ -85,10 +88,9 @@
           <div id="fx-table"></div>
         </details>`;
       bindAddrLinks(el);
-      el.querySelector('#fx-rua').value = mem.rua;
-      el.querySelector('#fx-rua').onchange = (e) => { mem.rua = e.target.value; desenhar(); };
       let aberto = lerMapa();
       const desenhar = () => { if (aberto) drawFixedMap(el.querySelector('#fx-map'), an); };
+      RF.ui.map.ligarLocal(el, mem, () => desenhar());
       const mostrarMapa = (v) => {
         aberto = v;
         try { g.localStorage.setItem(MAPA_KEY, v ? 'visivel' : 'oculto'); } catch (_) {}
@@ -107,7 +109,10 @@
         el.querySelector('#fx-st').value = v;
         el.querySelectorAll('[data-fxst]').forEach((b) => { const on = b.dataset.fxst === v; b.classList.toggle('selected', on); b.setAttribute('aria-pressed', String(on)); });
         desenhar();
+        const c = el.querySelector('[data-pal]'); if (c) c.checked = v === 'palete';
+        if (tv) { tv.state.page = 1; tv.refresh(); }
       };
+      let tv = null;
       el.querySelector('#fx-st').value = mem.st;
       el.querySelector('#fx-st').onchange = (e) => setSt(e.target.value);
       el.querySelectorAll('[data-fxst]').forEach((b) => (b.onclick = () => { setSt(b.dataset.fxst); if (!aberto) mostrarMapa(true); })); // os cartões filtram o mapa
@@ -121,15 +126,22 @@
         tv.refresh();
         RF.cloud.syncFeitos().catch(() => {}); // sem conexão, fica guardado e é enviado depois
       };
-      const tv = RF.ui.table(el.querySelector('#fx-empty'), {
+      tv = RF.ui.table(el.querySelector('#fx-empty'), {
         id: 'fixos-vazios', title: 'Endereços fixos vazios — onde pegar o produto', rows: an.fixedEmpty, sort: 'endereco', seqKey: null,
+        extraFilter: (r) => mem.st !== 'palete' || pegarPalete(r, an),
+        extraDescribe: () => (mem.st === 'palete' ? 'somente palete fechado' : ''),
+        onShowAll: () => setSt(''),
+        extraFilters: (box) => {
+          box.innerHTML = `<label class="check"><input type="checkbox" data-pal ${mem.st === 'palete' ? 'checked' : ''}> ▣ Somente para pegar palete fechado</label>`;
+          box.querySelector('[data-pal]').onchange = (e) => setSt(e.target.checked ? 'palete' : '');
+        },
         emptyText: an.hasImport ? 'Nenhum endereço fixo vazio.' : 'Disponível após a primeira importação.',
         columns: [
           { key: 'endereco', label: 'Fixo vazio', type: 'addr', width: '7rem', render: (r) => (feito(r) ? `<span>${addrLink(r.endereco)} ${RF.ui.pill('Feito', 'green', '✔')}</span>` : addrLink(r.endereco)) },
           { key: 'codigo', label: 'Código', width: '6rem' },
           C.descricao,
-          { key: 'tipo', label: 'Sugestão', width: '9rem', get: (r) => (!r.origemSugerida ? 'Sem sugestão' : r.origemSugerida.tipo === 'temporario' ? `Outro produto (temporário)${r.origemSugerida.paleteFechado ? ' — palete fechado' : ''}` : `Produto correto, seq. ${r.origemSugerida.sequencia ?? '—'}`), render: (r) => (!r.origemSugerida ? '<span class="muted">Sem sugestão</span>' : r.origemSugerida.tipo === 'temporario' ? RF.ui.pill('Outro produto (temporário)', 'orange') + (r.origemSugerida.paleteFechado ? ' ' + RF.ui.pill('▣ Palete fechado', 'blue') : '') : RF.ui.pill(`Produto correto · seq. ${r.origemSugerida.sequencia ?? '—'}`, r.origemSugerida.sequencia === 1 ? 'green' : 'blue')) },
-          { key: 'origem', label: 'Pegar em', width: '15rem', get: (r) => { const o = r.origemSugerida; return o ? `${o.endereco} · ${o.tipo === 'temporario' ? o.descricao + ' · ' : ''}seq. ${o.sequencia ?? '—'} · lote ${o.lote || '—'} · ${o.quantidade} un.` : ''; }, render: (r) => { const o = r.origemSugerida; return o ? `<div class="pick"><span class="pick-addr">${addrLink(o.endereco)}</span> <b>${U.fmtNum(o.quantidade)}</b> un.${o.tipo === 'temporario' ? `<br><span class="small"><b>Outro produto:</b> ${RF.ui.prodName(o)}</span>` : ''}<br>${RF.ui.pill(`seq. ${o.sequencia ?? '—'}`, o.sequencia === 1 ? 'green' : 'blue')} <span class="small">Lote <b>${esc(o.lote || '—')}</b></span></div>` : '—'; } },
+          { key: 'tipo', label: 'Sugestão', width: '9rem', get: (r) => (!r.origemSugerida ? 'Sem sugestão' : r.origemSugerida.tipo === 'temporario' ? `Outro produto (temporário)${r.origemSugerida.paleteFechado ? ' — palete fechado' : ''}` : `Produto correto, seq. ${r.origemSugerida.sequencia ?? '—'}`), render: (r) => (!r.origemSugerida ? '<span class="muted">Sem sugestão</span>' : r.origemSugerida.tipo === 'temporario' ? RF.ui.pill('Outro produto (temporário)', 'orange') : RF.ui.pill(`Produto correto · seq. ${r.origemSugerida.sequencia ?? '—'}`, r.origemSugerida.sequencia === 1 ? 'green' : 'blue')) },
+          { key: 'origem', label: 'Pegar em', width: '15rem', get: (r) => { const o = r.origemSugerida; return o ? `${o.endereco} · ${o.tipo === 'temporario' ? o.descricao + ' · ' : ''}seq. ${o.sequencia ?? '—'} · lote ${o.lote || '—'} · ${o.quantidade} un.` : ''; }, render: (r) => { const o = r.origemSugerida; return o ? `<div class="pick"><span class="pick-addr">${addrLink(o.endereco)}</span> <b>${U.fmtNum(o.quantidade)}</b> un.${an.isClosedAddr(o.endereco) ? ' ' + RF.ui.pill('Palete fechado', 'blue', '▣') : ''}${o.tipo === 'temporario' ? `<br><span class="small"><b>Outro produto:</b> ${RF.ui.prodName(o)}</span>` : ''}<br>${RF.ui.pill(`seq. ${o.sequencia ?? '—'}`, o.sequencia === 1 ? 'green' : 'blue')} <span class="small">Lote <b>${esc(o.lote || '—')}</b></span></div>` : '—'; } },
           { key: 'segunda', label: '2ª opção: mesmo lote, validade e sequência', width: '12rem', get: (r) => (r.segundaOpcao || []).map((l) => `${l.endereco}: ${l.quantidade}`).join(' | '), render: (r) => ((r.segundaOpcao || []).length ? `<div class="loc-chips">${r.segundaOpcao.map((l) => `<span class="loc-chip">${addrLink(l.endereco)} <b>${U.fmtNum(l.quantidade)}</b> un.</span>`).join('')}</div>` : '<span class="muted">Nenhum</span>') },
           { key: 'outros', label: 'Todos os outros locais em sequência 1 e 2', width: '15rem', get: (r) => { const gs = new Map(); for (const l of r.outrosLocais || []) { const k = `lote ${l.lote || '—'} (seq. ${l.sequencia ?? '—'})`; gs.set(k, [...(gs.get(k) || []), `${l.endereco}: ${l.quantidade}`]); } return [...gs].map(([k, v]) => `${k}: ${v.join(', ')}`).join(' | '); }, render: (r) => ((r.outrosLocais || []).length ? lotGroups(r.outrosLocais) : '<span class="muted">Nenhum</span>') },
           ...(mob ? [{ key: 'feito', label: 'Marcar', type: 'actions', width: '7rem' }] : []),

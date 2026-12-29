@@ -9,7 +9,7 @@
   const P = RF.physical;
   const { norm } = U;
 
-  const SECTORS = ['PULMAO', 'FLOWRACK', 'SEGREGADO', 'STAGING'];
+  const SECTORS = ['PULMAO', 'FLOWRACK', 'SEGREGADO', 'STAGING', 'DOCA'];
   const FOOTER_RE = /\b(total|p[aá]gina|pag\.|emitido|impresso|gerado em|relat[oó]rio|registros|usu[aá]rio:)/i;
 
   function cellOf(sheet, r, idx, preferText) {
@@ -57,6 +57,8 @@
     })();
     const hasSeq = map.sequencia != null;
     const records = [], errors = [];
+    const flowrack = []; // não entra no pulmão: serve para conferir o produto de cada endereço do flowrack
+    const doca = []; // endereços DC… (setor DOCA ou STAGING)
     const ignored = { setores: {}, catalogo: 0, cabecalhos: 0, rodapes: 0, vazias: 0, continuacoes: 0 };
     let semSequencia = 0;
     let lastRec = null;
@@ -82,6 +84,14 @@
 
       if (sectorActive) {
         const s = U.upperNoAccent(cellOf(sheet, r, map.classificacao, true));
+        const outro = s === 'FLOWRACK' ? flowrack : (s === 'DOCA' || s === 'STAGING') && /^\s*DC/i.test(enderecoTxt) ? doca : null;
+        if (outro && codigo && enderecoTxt && U.parseQty(estoqueRaw) > 0) {
+          outro.push({
+            endereco: String(enderecoTxt).trim(), codigo: String(codigo), descricao: map.descricao != null ? String(cellOf(sheet, r, map.descricao, true)) : '',
+            lote: map.lote != null ? String(cellOf(sheet, r, map.lote, true)) : '', validade: (map.validade != null && U.parseDate(cellOf(sheet, r, map.validade, false))) || null,
+            sequencia: map.sequencia != null ? Number(cellOf(sheet, r, map.sequencia, false)) || null : null, estoque: U.parseQty(estoqueRaw),
+          });
+        }
         if (s && s !== 'PULMAO') { ignored.setores[s] = (ignored.setores[s] || 0) + 1; lastRec = null; continue; }
       }
 
@@ -144,7 +154,7 @@
       if (keys.has(k)) duplicados++;
       keys.set(k, true);
     }
-    return { records, errors, ignored, sectorActive, hasSeq, semSequencia, rua07, alturaInexistente, duplicados };
+    return { records, errors, ignored, flowrack, doca: Object.keys(ignored.setores).length ? doca : null, sectorActive, hasSeq, semSequencia, rua07, alturaInexistente, duplicados };
   }
 
   /** Compara com o estoque atual: novos, anteriores ausentes, alterados. */

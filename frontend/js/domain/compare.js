@@ -1,6 +1,7 @@
 /* RIOSFARMA — Comparação entre dois relatórios: o estoque ficou mais perto ou mais longe do correto?
  * resumo(an): retrato compacto de um relatório.
- * comparar(anterior, atual): diferenças por indicador e por rua, e o que foi resolvido, surgiu ou continua. */
+ * comparar(anterior, atual): diferenças por indicador, galpão e rua, e o que foi resolvido, surgiu ou continua.
+ * movimentos(estoque anterior, estoque atual): o que mudou de endereço, entrou, saiu ou mudou de quantidade. */
 (function (g) {
   'use strict';
   const RF = (g.RF = g.RF || {});
@@ -21,7 +22,7 @@
     const ruins = new Set(itens.filter((i) => i[0] !== FIXO_VAZIO).map((i) => rk({ endereco: i[1], codigo: i[2], lote: i[4], sequencia: i[5] })));
     const registros = an.recordsPositive.length;
     return {
-      data: (info && info.data) || '', arquivo: (info && info.arquivo) || '',
+      data: (info && (info.atualizadoEm || info.data)) || '', arquivo: (info && info.arquivo) || '',
       registros, certos: an.recordsPositive.filter((r) => !ruins.has(rk(r))).length,
       unidades: an.units, ocupados: an.occupied, vazios: an.empties.length, lotes: an.multiLots.length, paletes: an.closedIrregular.length, itens,
     };
@@ -50,6 +51,9 @@
     const ra = porRua(ant), rb = porRua(atu);
     const ruas = [...new Set([...Object.keys(ra), ...Object.keys(rb)])].sort().map((k) => linha('Rua ' + k, ra[k] || 0, rb[k] || 0, true));
 
+    const porGalpao = (r, n) => r.itens.filter((i) => RF.physical.galpaoOf(i[1]) === n).length;
+    const galpoes = RF.physical.GALPOES.map((x) => linha(x.nome, porGalpao(ant, x.galpao), porGalpao(atu, x.galpao), true));
+
     // registros idênticos repetidos são numerados, para os totais baterem com a diferença
     const indexar = (r) => {
       const n = new Map(), m = new Map();
@@ -64,12 +68,46 @@
     const pa = percentual(ant), pb = percentual(atu);
     return {
       anterior: ant, atual: atu, pctAnterior: pa, pctAtual: pb, pctDif: Math.round((pb - pa) * 10) / 10,
-      situacao: pb > pa ? 'melhor' : pb < pa ? 'pior' : 'igual', indicadores, ruas,
+      situacao: pb > pa ? 'melhor' : pb < pa ? 'pior' : 'igual', indicadores, galpoes, ruas,
       resolvidos: [...ma].filter(([k]) => !mb.has(k)).map(([, v]) => v),
       novos: [...mb].filter(([k]) => !ma.has(k)).map(([, v]) => v),
       continuam: [...mb].filter(([k]) => ma.has(k)).map(([, v]) => v),
     };
   }
 
-  RF.compare = { resumo, comparar, percentual, TIPOS };
+  /** Diferenças entre dois estoques, por código e lote. Quantidade que saiu de um endereço e entrou em outro é mudança de endereço. */
+  function movimentos(antes, depois) {
+    const juntar = (recs) => {
+      const m = new Map();
+      for (const r of recs || []) {
+        if (!(Number(r.estoque) > 0) || !RF.physical.isOperational(r.endereco)) continue;
+        const k = `${r.codigo}|${r.lote || ''}`;
+        if (!m.has(k)) m.set(k, { codigo: String(r.codigo), descricao: r.descricao || '', lote: r.lote || '', locais: new Map() });
+        const l = m.get(k).locais;
+        l.set(r.endereco, (l.get(r.endereco) || 0) + Number(r.estoque));
+      }
+      return m;
+    };
+    const A = juntar(antes), B = juntar(depois), out = [];
+    for (const k of new Set([...A.keys(), ...B.keys()])) {
+      const a = A.get(k), b = B.get(k), { codigo, descricao, lote } = b || a;
+      const la = a ? a.locais : new Map(), lb = b ? b.locais : new Map();
+      const add = (tipo, de, para, qa, qb) => out.push({ tipo, codigo, descricao, lote, de, para, endereco: para || de, antes: qa, depois: qb, dif: qb - qa });
+      const sai = [...la].filter(([e]) => !lb.has(e)), entra = [...lb].filter(([e]) => !la.has(e));
+      // primeiro os pares com a mesma quantidade; depois os que sobraram
+      for (const igual of [true, false]) for (let i = 0; i < sai.length; i++) {
+        const j = entra.findIndex((x) => !igual || x[1] === sai[i][1]);
+        if (j < 0) continue;
+        add('Mudou de endereço', sai[i][0], entra[j][0], sai[i][1], entra[j][1]);
+        sai.splice(i--, 1); entra.splice(j, 1);
+      }
+      for (const [e, q] of sai) add('Saiu', e, '', q, 0);
+      for (const [e, q] of entra) add('Entrou', '', e, 0, q);
+      for (const [e, q] of la) if (lb.has(e) && lb.get(e) !== q) add('Quantidade mudou', e, e, q, lb.get(e));
+    }
+    return out.sort((x, y) => (x.endereco < y.endereco ? -1 : x.endereco > y.endereco ? 1 : 0));
+  }
+  const MOVIMENTOS = ['Mudou de endereço', 'Entrou', 'Saiu', 'Quantidade mudou'];
+
+  RF.compare = { movimentos, MOVIMENTOS, resumo, comparar, percentual, TIPOS };
 })(typeof window !== 'undefined' ? window : globalThis);

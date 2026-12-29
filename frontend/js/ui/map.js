@@ -1,4 +1,5 @@
 /* RIOSFARMA — Mapa do pulmão (componente compartilhado: mapa geral, vazios, controlados e fixos).
+ * Separado por galpão: a Rua 03 aparece nos dois, só com o lado de cada um. No coletor, só o mapa plano.
  * Rua central; posições ímpares à esquerda e pares à direita; alturas identificadas.
  * Alturas que não existem numa posição aparecem como espaço vazio (não são vagas).
  * Clique abre o conteúdo exato do endereço. */
@@ -40,8 +41,9 @@
 
   /* Coletor: um lado da rua por vez, para os quadrados caberem na tela e serem fáceis de tocar. */
   let lastSide = 'o';
-  function mobSide(odd, even, positions, opts) {
-    if (!RF.layout.isMobile()) return '';
+  function mobSide(odd, even, positions, opts, lado) {
+    if (!RF.layout.isMobile()) return lado ? 'um-' + lado : '';
+    if (lado) return 'fixo side-' + lado;
     const has = (ps) => ps.some((p) => [...positions.get(p).values()].some((a) => !opts.match || opts.match(a)));
     const [first, other, alt] = lastSide === 'o' ? [odd, even, 'e'] : [even, odd, 'o'];
     return 'side-' + (!has(first) && has(other) ? alt : lastSide);
@@ -60,14 +62,14 @@
     }
   }
   function bindSides(host) {
-    for (const sec of host.querySelectorAll('.map-street')) {
+    for (const sec of host.querySelectorAll('.map-street:not(.fixo)')) {
       paintSide(sec);
       RF.mobile.swipe(sec.querySelector('.map-grid'), () => setSide(sec, 'e'), () => setSide(sec, 'o'));
     }
   }
 
   /**
-   * opts: { streets, heights, match(a)→bool (destaca estes, esmaece os demais e omite ruas sem nenhum), onlyAddrs:Set (exibe só estes),
+   * opts: { streets, galpao, heights, match(a)→bool (destaca estes, esmaece os demais e omite ruas sem nenhum), onlyAddrs:Set (exibe só estes),
    *         hideEmptyPositions (omite posições sem endereço exibido), cellClass(a), cellContent(a)→{main,qty,tip} }
    */
   function renderPlano(host, an, opts) {
@@ -75,15 +77,16 @@
     const baseHeights = opts.heights || [0, 1, 2, 3, 4, 5, 6];
     const streets = opts.streets || an.streets;
     const parts = [];
-    let matched = 0, shown = 0;
-    for (const rua of streets) {
+    let matched = 0, shown = 0, galpao = '';
+    for (const t of P.trechos(streets, opts.galpao)) {
+      const { rua, lado } = t;
       const st = P.STREETS[+rua];
       if (!st) continue;
       let heights = baseHeights.filter((h) => h >= st.min);
       const positions = new Map();
       let streetMatched = 0, streetShown = 0;
       for (const a of an.addresses) {
-        if (a.rua !== rua) continue;
+        if (!P.noTrecho(t, a.endereco)) continue;
         const pos = +a.endereco.slice(3, 5);
         if (!positions.has(pos)) positions.set(pos, new Map());
         if (opts.onlyAddrs && !opts.onlyAddrs.has(a.endereco)) continue;
@@ -118,14 +121,16 @@
       };
       const headSide = (sd) => `<div class="pos head ${sd}">Pos.</div>` + heights.map((h) => `<div class="hh ${sd}">Alt. ${U.pad2(h)}</div>`).join('');
       let rowsHtml = '';
-      for (let i = 0; i < n; i++) rowsHtml += side(odd[i], 'sd-o') + side(even[i], 'sd-e');
+      for (let i = 0; i < n; i++) rowsHtml += (lado === 'e' ? '' : side(odd[i], 'sd-o')) + (lado === 'o' ? '' : side(even[i], 'sd-e'));
+      if (galpao !== t.galpao) { galpao = t.galpao; parts.push(`<h2 class="galpao-t">🏭 ${t.nome} <span class="small">${P.trechos(null, t.galpao).map((x) => x.rotulo).join(' · ')}</span></h2>`); }
+      const lados = [lado === 'e' ? '' : `ímpar 01–${U.pad2(st.impar)}`, lado === 'o' ? '' : `par 02–${U.pad2(st.par)}`].filter(Boolean).join(' · ');
       parts.push(`
-        <section class="map-street ${mobSide(odd, even, positions, opts)}" aria-label="Rua ${rua}">
-          <h3>Rua ${rua} <span class="muted small">ímpar 01–${U.pad2(st.impar)} · par 02–${U.pad2(st.par)} · alturas ${opts.compactHeights ? heights.map(U.pad2).join(', ') : `${U.pad2(st.min)}–06`}</span></h3>
-          ${RF.layout.isMobile() ? '<div class="map-sides seg big" role="group" aria-label="Lado da rua"><button type="button" data-side="o">◀ Lado ímpar</button><button type="button" data-side="e">Lado par ▶</button></div>' : '<div class="map-sides"><span>◀ Lado ímpar</span><span>Lado par ▶</span></div>'}
+        <section class="map-street ${mobSide(odd, even, positions, opts, lado)}" aria-label="${t.rotulo}">
+          <h3>${t.rotulo} <span class="muted small">${lados} · alturas ${opts.compactHeights ? heights.map(U.pad2).join(', ') : `${U.pad2(st.min)}–06`}</span></h3>
+          ${lado ? '' : RF.layout.isMobile() ? '<div class="map-sides seg big" role="group" aria-label="Lado da rua"><button type="button" data-side="o">◀ Lado ímpar</button><button type="button" data-side="e">Lado par ▶</button></div>' : '<div class="map-sides"><span>◀ Lado ímpar</span><span>Lado par ▶</span></div>'}
           <div class="map-grid" style="--h:${heights.length}">
-            <div class="street" style="grid-column:${heights.length + 2};grid-row: 1 / span ${n + 1}"><span>RUA ${rua}</span></div>
-            ${headSide('sd-o')}${headSide('sd-e')}
+            <div class="street" style="grid-column:${lado === 'e' ? 1 : heights.length + 2};grid-row: 1 / span ${n + 1}"><span>RUA ${rua}</span></div>
+            ${lado === 'e' ? '' : headSide('sd-o')}${lado === 'o' ? '' : headSide('sd-e')}
             ${rowsHtml}
           </div>
         </section>`);
@@ -147,10 +152,10 @@
   const MODO_KEY = 'rf_mapa_modo';
   const modo = () => { try { return g.localStorage.getItem(MODO_KEY) === 'plano' ? 'plano' : '3d'; } catch (_) { return '3d'; } };
 
-  /** Mapa em 3D (padrão) ou plano, com o botão de troca. Sem WebGL, ou com opts.plano (impressão), só o plano. */
+  /** Mapa em 3D (padrão) ou plano, com o botão de troca. No coletor, sem WebGL ou com opts.plano (impressão), só o plano. */
   function render(host, an, opts) {
     opts = opts || {};
-    if (opts.plano || !RF.ui.map3d || !RF.ui.map3d.ok()) return renderPlano(host, an, opts);
+    if (opts.plano || RF.layout.isMobile() || !RF.ui.map3d || !RF.ui.map3d.ok()) return renderPlano(host, an, opts);
     host.onclick = null;
     host.classList.add('mapa-host');
     host.innerHTML = `<div class="mapa-modo seg" role="group" aria-label="Tipo de mapa" data-noprint>${[['3d', '🧊 3D'], ['plano', '▦ Plano']].map(([k, l]) => `<button type="button" class="btn sm" data-modo="${k}">${l}</button>`).join('')}</div><div class="mapa-corpo"></div>`;
@@ -169,6 +174,23 @@
     // a impressão da página sai sempre com o mapa plano
     host.__plano = () => { const t = document.createElement('div'); renderPlano(t, an, opts); return t.innerHTML; };
     return desenhar();
+  }
+
+  /** Filtros de galpão e rua, ligados entre si. `mem` guarda { galpao, rua }; `fn` é chamada a cada troca. */
+  const localHtml = '<label class="dt-field"><span>Galpão</span><select data-loc="galpao"></select></label><label class="dt-field"><span>Rua</span><select data-loc="rua"></select></label>';
+  function ligarLocal(el, mem, fn) {
+    const sg = el.querySelector('[data-loc=galpao]'), sr = el.querySelector('[data-loc=rua]');
+    const pintar = () => {
+      const l = P.trechos(null, mem.galpao);
+      if (!l.some((t) => t.rua === mem.rua)) mem.rua = '';
+      sg.innerHTML = '<option value="">Todos</option>' + P.GALPOES.map((x) => `<option value="${x.galpao}">${x.nome}</option>`).join('');
+      sr.innerHTML = '<option value="">Todas</option>' + [...new Set(l.map((t) => t.rua))].map((r) => `<option value="${r}">${mem.galpao ? l.find((t) => t.rua === r).rotulo : 'Rua ' + r}</option>`).join('');
+      sg.value = mem.galpao || ''; sr.value = mem.rua || '';
+    };
+    sg.onchange = () => { mem.galpao = sg.value; pintar(); fn(); };
+    sr.onchange = () => { mem.rua = sr.value; fn(); };
+    pintar();
+    return pintar;
   }
 
   /** Legenda padrão — as mesmas cores em todos os mapas. */
@@ -192,12 +214,13 @@
     return h + RF.suggestions.locais(fs).map(([t, l]) => `<br><strong>${t}:</strong> ${l.map(loc).join(', ')}.`).join('');
   }
 
-  /** Produto em sequência 1 fora do endereço fixo dele: mostra qual é o fixo e quanto há lá. */
+  /** Produto no endereço fixo de outro, ou em sequência 1 fora do fixo dele: mostra qual é o fixo certo e quanto há lá. */
   function fixoDoProduto(r, an, addr) {
-    if (!an.hasImport || r.sequencia !== 1 || !(Number(r.estoque) > 0)) return '';
+    const errado = Number(r.estoque) > 0 && an.fixoCerto(r).length > 0;
+    if (!an.hasImport || (r.sequencia !== 1 && !errado) || !(Number(r.estoque) > 0)) return '';
     const fixos = RF.suggestions.fixosDoProduto(an, r.codigo);
     if (!fixos.length || fixos.some((f) => f.endereco === addr)) return '';
-    return `<div class="fx-hint"><b>★ Tem endereço fixo:</b> ${fixos.map((f) => `<button type="button" class="link addr" data-go-addr="${esc(f.endereco)}">${esc(f.endereco)}</button> <span>${esc(f.texto)}</span>`).join(' · ')}</div>`;
+    return `<div class="fx-hint${errado ? ' errado' : ''}"><b>${errado ? '⚠ Está no endereço fixo errado. O fixo correto dele é:' : '★ Tem endereço fixo:'}</b> ${fixos.map((f) => `<button type="button" class="link addr" data-go-addr="${esc(f.endereco)}">${esc(f.endereco)}</button> <span>${esc(f.texto)}</span>`).join(' · ')}</div>`;
   }
 
   /** Conteúdo exato de um endereço (independe de filtros anteriores). */
@@ -257,6 +280,7 @@
           ${a && a.status === 'ocupado' && a.paleteFechado ? RF.ui.pill('Palete fechado', 'blue', '▣') : ''}
           ${a && a.areaControlados ? RF.ui.pill('Área de controlados', 'purple', '▌') : ''}
           ${f ? RF.ui.pill('Endereço fixo', 'orange', '★') : ''}
+          ${P.galpaoOf(addr) ? RF.ui.pill(P.galpaoNome(P.galpaoOf(addr)), 'gray', '🏭') : ''}
         </div>
       </div>
       ${f ? `<p class="fixed-info"><strong>★ Fixo de:</strong> ${esc(f.codigo)} — ${RF.ui.prodName(f, 'sem nome no cadastro')}</p>` : ''}
@@ -281,5 +305,5 @@
   }
 
   RF.ui = RF.ui || {};
-  RF.ui.map = { render, cellInfo, legend, showAddress, STATUS_LABEL };
+  RF.ui.map = { render, localHtml, ligarLocal, cellInfo, legend, showAddress, STATUS_LABEL };
 })(window);

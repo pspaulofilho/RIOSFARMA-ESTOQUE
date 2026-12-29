@@ -47,6 +47,7 @@
       <div class="wms-fontes" role="radiogroup" aria-label="De onde vêm os dados">
         ${fonte('arquivo', '📗 Arquivo do Excel', 'Não instala nada. O sistema acompanha o relatório que você já atualiza no Excel.')}
         ${fonte('ponte', '🔌 Ponte WMS', 'Lê o WMS sem abrir o Excel, mas precisa baixar uma pasta e instalar neste computador.')}
+        ${fonte('portal', '🌐 Serviço do Portal da Logística', 'A mesma integração do portal, para o computador da logística que já tem o serviço ligado.')}
       </div>
       <div data-fonte="arquivo">
         <ol class="small wms-passos">
@@ -65,6 +66,14 @@
         </ol>
         <div class="row-btns"><button class="btn primary sm" id="wms-baixar">📁 Baixar pasta para a Área de Trabalho</button><button class="btn secondary sm" id="wms-test">🔗 Vincular ao sistema</button><span id="wms-espera" class="small"></span></div>
       </div>
+      <div data-fonte="portal">
+        <ol class="small wms-passos">
+          <li>Use o computador da logística em que o botão <strong>Atualizar do WMS</strong> do portal funciona.</li>
+          <li>Clique em <strong>Conectar</strong>. Se o navegador pedir acesso à rede local, permita.</li>
+          <li>Traz o pulmão, o flowrack e a doca. A verificação automática é feita no máximo uma vez por minuto.</li>
+        </ol>
+        <div class="row-btns"><button class="btn primary sm" id="wms-portal">🔗 Conectar</button></div>
+      </div>
       <div class="row-btns wms-ctl">
         <button class="btn secondary sm" id="wms-now">⟳ Atualizar agora</button>
         <label class="wms-auto"><input type="checkbox" id="wms-on" ${c.ativo ? 'checked' : ''}> Verificar automaticamente a cada</label>
@@ -80,7 +89,7 @@
     const $ = (s) => el.querySelector(s);
     const paint = () => {
       if (!document.body.contains(box)) { RF.wms.offStatus(paint); return; }
-      const w = RF.wms.status, c = RF.wms.config(), arq = c.fonte !== 'ponte';
+      const w = RF.wms.status, c = RF.wms.config(), arq = c.fonte === 'arquivo';
       const linha = [
         w.estado === 'lendo' ? (arq ? '⏳ Lendo o arquivo…' : '⏳ Lendo o WMS…') : w.estado === 'erro' || w.estado === 'permissao' ? `<span class="warn-text">✖ ${esc(w.msg)}</span>` : w.estado === 'ok' ? (arq ? '✔ Acompanhando o arquivo' : '✔ Conectado') : c.ativo ? '' : 'Atualização automática desligada.',
         arq && w.salvoEm ? `<strong>arquivo salvo no Excel em ${esc(U.fmtDateTime(w.salvoEm))}</strong>` : '',
@@ -122,6 +131,7 @@
       RF.wms.esperarPonte(vinculado);
     });
     botao('#wms-test', async () => vinculado(await RF.wms.vincular()));
+    botao('#wms-portal', async () => { await agora(); on.checked = true; RF.wms.ativar(true, int.value); });
     botao('#wms-now', agora);
     el.querySelectorAll('[name="wms-fonte"]').forEach((r) => (r.onchange = () => { RF.wms.usarFonte(r.value); paint(); }));
     on.onchange = () => { RF.wms.ativar(on.checked, int.value); RF.ui.toast(on.checked ? `Atualização automática ligada: a cada ${int.selectedOptions[0].text}.` : 'Atualização automática desligada.'); };

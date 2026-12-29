@@ -445,7 +445,7 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     const { JSDOM } = require('jsdom');
     const dom = new JSDOM('<!DOCTYPE html><body><div id="h"></div></body>', { runScripts: 'outside-only' });
     const w = dom.window;
-    for (const s of ['js/core/util.js', 'js/ui/dom.js', 'js/ui/table.js']) w.eval(fs.readFileSync(path.join(H.FRONT, s), 'utf8'));
+    for (const s of ['js/core/util.js', 'js/domain/physical.js', 'js/ui/dom.js', 'js/ui/table.js']) w.eval(fs.readFileSync(path.join(H.FRONT, s), 'utf8'));
     const rows = Array.from({ length: 120 }, (_, i) => ({ endereco: `0${1 + (i % 6)}.01.01`, codigo: String(i), descricao: 'Item ' + i, estoque: (i * 37) % 101, sequencia: 1 + (i % 5), validade: `2027-${String(1 + (i % 12)).padStart(2, '0')}-01` }));
     let clicked = null;
     const t = w.RF.ui.table(w.document.getElementById('h'), {
@@ -639,8 +639,10 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     eq(R.store.state.lastImport.data, ref, 'mesmo relatório');
     eq(R.store.state.stock.length, 3, 'estoque atualizado');
     assert(R.store.sugMarks()['chave-x'], 'marcas continuam valendo');
-    eq((await R.store.listImports()).length, 1, 'histórico não cresce');
-    eq((await R.store.listImports())[0].quantidade, 3, 'histórico do dia com a última leitura');
+    const hist = async () => (await R.store.listImports());
+    eq((await hist()).filter((x) => !x.parcial).length, 1, 'um relatório por dia no histórico');
+    eq((await hist()).filter((x) => x.parcial).map((x) => x.snapshot.length), [2], 'o horário anterior fica guardado para comparar');
+    eq((await hist())[0].quantidade, 3, 'histórico do dia com a última leitura');
     // recarregar o aparelho mantém o relatório do dia
     await R.store.load();
     linhas = linhas.slice(0, 2);
@@ -650,7 +652,7 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     await R.store.load();
     linhas = [...linhas, linha(1005, '01.04.01', 3, 1)];
     assert((await R.wms.atualizar()).novo, 'primeira mudança de outro dia cria relatório novo');
-    eq((await R.store.listImports()).length, 2, 'histórico com um relatório por dia');
+    eq((await hist()).filter((x) => !x.parcial).length, 2, 'histórico com um relatório por dia');
     // resposta sem colunas obrigatórias não altera nada
     const antes = R.store.state.stock.length;
     linhas = [['a', 'b']];
@@ -735,6 +737,105 @@ function sheetFrom(rows) { return { name: 'Teste', raw: rows, text: rows.map((r)
     let erro = null;
     try { R.ponte.montar('null'); } catch (e) { erro = e; }
     assert(erro && /endereço do site/.test(erro.message), 'arquivo local: orienta a abrir pelo site');
+  });
+  await test('36. Galpões: Rua 03 dividida; todo endereço pertence a um só', () => {
+    const { RF } = H.createContext({ fresh: true }), P = RF.physical;
+    eq(['01.01.01', '02.30.05', '03.01.03', '03.02.03', '04.01.01', '05.02.02', '06.01.01', '07.01.01'].map(P.galpaoOf), ['1', '1', '1', '2', '2', '2', '2', ''], 'galpão de cada rua');
+    eq(P.trechos().map((t) => t.id), ['01', '02', '03o', '03e', '04', '05', '06'], 'trechos em ordem');
+    eq(P.trechos(null, '2').map((t) => t.id), ['03e', '04', '05', '06'], 'trechos do galpão 02');
+    for (const a of P.allAddresses()) { const t = P.trechos().filter((x) => P.noTrecho(x, a)); assert(t.length === 1 && t[0].galpao === P.galpaoOf(a), 'trecho único: ' + a); }
+  });
+  await test('37. Flowrack: endereço 05 é controlado; outro produto no endereço gera alerta e nunca vira dono sozinho', async () => {
+    const c = H.createContext({ fresh: true }), R = c.RF;
+    await R.migrate.ensure(); await R.store.load();
+    const f = (e, cod, q) => ({ endereco: e, codigo: String(cod), descricao: 'P' + cod, estoque: q == null ? 5 : q, lote: 'L' });
+    const aplica = (flowrack) => R.store.applyImport({ records: [rec('01.01.01', 900, 5, 1)], arquivo: 'a', usuario: 'u', modelo: 'm', flowrack });
+    await aplica([f('05.101', 501), f('13.271', 700)]);
+    let an = R.store.analysis();
+    eq(an.flowTrocados.length, 0, 'primeira leitura: cada endereço aprende o seu produto');
+    assert(an.isControlledCode('501') && !an.isControlledCode('700'), 'só o 05 é controlado');
+    await aplica([f('05.101', 501), f('05.101', 700, 2), f('13.271', 700)]);
+    an = R.store.analysis();
+    eq(an.flowTrocados.map((t) => [t.endereco, t.esperado, t.codigo, t.esperadoPresente, t.corretos]), [['05.101', '501', '700', true, ['13.271']]], 'produto misturado');
+    assert(!an.isControlledCode('700'), 'o produto colocado errado não vira controlado');
+    await aplica([f('05.101', 700), f('13.271', 700)]);
+    await R.store.load(); // reabrir o sistema não esquece o dono
+    an = R.store.analysis();
+    eq([an.flowTrocados.length, an.flowTrocados[0].esperadoPresente], [1, false], 'produto substituído continua em alerta');
+    await R.store.saveControlled({ ...R.store.state.controlledCodes, 55: { descricao: 'MANUAL' } });
+    eq(Object.keys(await R.db.get('kv', 'controlledCodes')), ['55'], 'só o cadastro manual é gravado');
+    assert(R.store.analysis().isControlledCode('501'), 'o do flowrack continua na lista');
+    await R.store.trocarDono('05.101', '700', 'P700');
+    an = R.store.analysis();
+    assert(an.flowTrocados.length === 0 && an.isControlledCode('700'), 'troca aceita no computador');
+    await aplica([]);
+    eq(R.store.state.flowrack.stock.length, 2, 'relatório sem flowrack não apaga o que existe');
+  });
+  await test('38. Produto no endereço fixo de outro mostra o fixo correto dele, em qualquer sequência', () => {
+    const fixed = { '01.01.02': { codigo: '10', descricao: 'DEZ' }, '01.02.02': { codigo: '20', descricao: 'VINTE' } };
+    const an = A.analyze(baseState([rec('01.01.02', 20, 5, 3), rec('01.02.02', 99, 5, 1)], { fixed }));
+    eq(an.fixoCerto({ endereco: '01.01.02', codigo: '20' }), ['01.02.02'], 'tem fixo próprio');
+    eq(an.fixoCerto({ endereco: '01.02.02', codigo: '99' }), [], 'sem fixo próprio');
+    const o = an.outOfPlace.filter((r) => r.tipo === 'Produto incorreto no fixo');
+    assert(/Endereço fixo errado.*01\.02\.02/.test(o.find((r) => String(r.codigo) === '20').detalhe), 'detalhe indica o fixo correto');
+    assert(!/errado/.test(o.find((r) => String(r.codigo) === '99').detalhe), 'sem fixo, só mostra o esperado');
+  });
+  await test('39. Comparação por horário: mudanças de endereço, entradas, saídas e quantidade', () => {
+    const K = RF.compare;
+    const m = K.movimentos([rec('01.01.01', 1, 10, 1), rec('01.02.01', 2, 8, 1), rec('01.03.01', 3, 4, 1)], [rec('01.05.01', 1, 10, 1), rec('01.02.01', 2, 6, 1), rec('01.04.01', 4, 3, 1)]);
+    eq(m.map((x) => [x.tipo, x.codigo, x.de, x.para, x.dif]).sort(), [['Entrou', '4', '', '01.04.01', 3], ['Mudou de endereço', '1', '01.01.01', '01.05.01', 0], ['Quantidade mudou', '2', '01.02.01', '01.02.01', -2], ['Saiu', '3', '01.03.01', '', -4]].sort(), 'mudanças');
+    eq(K.movimentos([rec('01.01.01', 1, 10, 1)], [rec('01.01.01', 1, 10, 1)]), [], 'sem mudança');
+  });
+  await test('40. Menu: Dashboard primeiro e os últimos em ordem fixa; coletor com as telas pedidas', () => {
+    const t = fs.readFileSync(path.join(H.FRONT, 'js/ui/layout.js'), 'utf8');
+    const k = [...t.slice(t.indexOf('const MENU'), t.indexOf('];', t.indexOf('const MENU'))).matchAll(/key: '(\w+)'/g)].map((m) => m[1]);
+    eq(k[0], 'dashboard', 'primeiro');
+    eq(k.slice(-6), ['relatorios', 'validades', 'comparacao', 'importar', 'historico', 'configuracoes'], 'últimos');
+    assert(/MOBILE_KEYS = \['produtos', 'mapa', 'doca', 'vazios', 'fora', 'sequencia', 'lotes', 'fixos', 'controlados', 'nuvem'\]/.test(t), 'telas do coletor');
+    assert(/MOBILE_TABS = \[\['mapa'[^\]]*\], \['vazios'[^\]]*\], \['fixos'[^\]]*\]\]/.test(t), 'barra de baixo do coletor');
+  });
+
+  await test('41. Serviço do portal: traz pulmão, flowrack e doca, guarda e envia ao coletor', async () => {
+    const c = H.createContext({ fresh: true });
+    const R = c.RF;
+    await R.migrate.ensure(); await R.store.load();
+    c.sessionStorage.setItem('rf_session', 'RiosFarma');
+    c.localStorage.setItem('rf_wms', JSON.stringify({ fonte: 'portal' }));
+    const colunas = ['CodigoProduto', 'DescricaoProduto', 'Fornecedor', 'ValidadeLote', 'Classificacao', 'IdLote', 'Lote', 'Sequencia', 'Estoque', 'Endereco', 'Grupo'];
+    const l = (cod, setor, end, q) => [cod, 'PROD ' + cod, 'F', '2028-06-01', setor, 7, 'L' + cod, 1, q, end, 'G'];
+    let linhas = [l(1, 'PULMAO', '01.01.01', 10), l(2, 'FLOWRACK', '05.101', 4), l(3, 'DOCA', 'DC01.01.01', 8), l(4, 'SEGREGADO', '99 X', 8)];
+    c.fetch = async (url) => { eq(String(url), 'http://127.0.0.1:4180/estoque', 'mesmo endereço do portal'); return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify({ consultadoEm: '2026-12-29T10:00:00Z', colunas, linhas })) }; };
+    assert((await R.wms.atualizar()).mudou, 'aplicou');
+    const st = R.store.state;
+    eq([st.stock.length, st.flowrack.stock.length, st.doca.stock.length], [1, 1, 1], 'cada setor no seu lugar');
+    eq([st.stock[0].lote, st.doca.stock[0].endereco], ['L1', 'DC01.01.01'], 'lote não se confunde com IdLote');
+    assert(st.controlledCodes['2'], 'produto do flowrack 05 é controlado');
+    assert(!(await R.wms.atualizar()).mudou, 'sem mudança, nada é aplicado');
+    linhas = linhas.slice(0, 2);
+    assert((await R.wms.atualizar()).mudou, 'mudou só a doca');
+    eq(R.store.state.doca.stock.length, 0, 'doca esvaziada');
+    linhas = [linhas[0]];
+    await R.wms.atualizar();
+    assert(R.store.state.flowrack.stock.length === 1, 'fonte sem flowrack não apaga o último lido');
+    c.fetch = async () => { throw new (require('vm').runInContext('TypeError', c))('x'); };
+    let m = ''; try { await R.wms.atualizar(); } catch (e) { m = e.message; }
+    assert(/serviço de WMS do portal não respondeu/.test(m), 'mensagem própria');
+    eq(R.store.state.stock.length, 1, 'estoque preservado');
+  });
+  await test('42. Doca: sequência provável, mesmo lote, vazio compatível e sem repetir endereço', () => {
+    const d = (end, cod, val, lote, q) => ({ endereco: end, codigo: String(cod), descricao: 'P' + cod, validade: val, lote, estoque: q });
+    const p = (end, cod, val, lote, q, seq) => ({ ...d(end, cod, val, lote, q), sequencia: seq });
+    const st = baseState([p('01.01.01', 11, '2027-01-01', 'A', 5, 1), p('01.01.06', 11, '2028-01-01', 'B', 5, 2)]);
+    const an = A.analyze(st);
+    const r = RF.doca.sugestoes([d('DC2', 11, '2028-01-01', 'B', 3), d('DC1', 11, '2027-01-01', 'A', 3), d('DC3', 12, '2028-01-01', 'C', 3), d('DC4', 13, '2028-01-01', 'C', 3), d('DC5', 14, '2028-01-01', 'C', 0)], an, st.fixed);
+    eq(r.map((x) => x.endereco), ['DC1', 'DC2', 'DC3', 'DC4'], 'ordem das docas, só com saldo');
+    eq([r[0].seqPrevista, r[1].seqPrevista, r[1].aFrente], [1, 2, 8], 'sequência junta pulmão e doca');
+    eq(r[0].mesmoLote.map((x) => x.endereco), ['01.01.01'], 'junta ao mesmo lote');
+    const v = r.map((x) => x.vazio).filter(Boolean);
+    assert(v.length >= 3 && new Set(v).size === v.length, 'vazio sugerido uma única vez');
+    for (const x of r) if (x.vazio) assert(x.alturas.includes(RF.physical.parse(x.vazio).alt), 'altura permitida');
+    eq(RF.doca.buscar('dc 1', r).length, 1, 'busca pela doca');
+    eq(RF.doca.buscar('p11', r).length, 2, 'busca pelo produto');
   });
   await test('33. Mapa 3D: passagens formam vãos completos de duas posições; mapa ligado à página', () => {
     const { RF } = H.createContext({ fresh: true });

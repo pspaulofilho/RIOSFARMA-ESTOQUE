@@ -1,4 +1,5 @@
 /* RIOSFARMA — Comparação de relatórios: como estava no relatório anterior e como está no atual.
+ * Cada lado é escolhido pelo dia e pelo horário da importação.
  * Somente no computador. Gráficos: evolução do percentual no lugar certo e barras anterior × atual. */
 (function (g) {
   'use strict';
@@ -30,9 +31,12 @@
       .map((l) => `<div class="cb-row"><span class="cb-l">${esc(l.nome)}</span><div>${barra(l, 'anterior', 'anterior')}${barra(l, 'atual', 'atual')}</div></div>`).join('')}</div>`;
   }
 
+  const partes = (iso) => U.fmtDateTime(iso).split(/[ ,]+/);
+  const hora = (iso) => partes(iso).pop();
+
   /** Linha: percentual no lugar certo nas últimas importações (pontos: [data, arquivo, percentual, marca]). */
   function evolucao(pts) {
-    const W = 900, H = 230, L = 52, R = 30, T = 26, B = 34;
+    const W = 900, H = 246, L = 52, R = 34, T = 26, B = 50;
     const v = pts.map((p) => p.pct);
     let lo = Math.min(...v), hi = Math.max(...v);
     const folga = Math.max((hi - lo) * 0.25, 0.5);
@@ -46,11 +50,13 @@
       <polyline class="cl-l" points="${pts.map((p, i) => `${x(i)},${y(p.pct)}`).join(' ')}"/>
       ${pts.map((p, i) => `<g class="cl-p${p.marca ? ' on' : ''}"><circle cx="${x(i)}" cy="${y(p.pct)}" r="${p.marca ? 6 : 4}"/>
         ${p.marca || pts.length <= 6 ? `<text class="cl-v" x="${x(i)}" y="${y(p.pct) - 12}" text-anchor="middle">${pct(p.pct)}</text>` : ''}
-        <text class="cl-t" x="${x(i)}" y="${H - 10}" text-anchor="middle">${esc(dia(p.data))}</text>
+        <text class="cl-t" x="${x(i)}" y="${H - 26}" text-anchor="middle">${esc(dia(p.data))}</text><text class="cl-t" x="${x(i)}" y="${H - 10}" text-anchor="middle">${esc(hora(p.data))}</text>
         <circle class="cl-hit" cx="${x(i)}" cy="${y(p.pct)}" r="20"><title>${esc(`${U.fmtDateTime(p.data)}${p.arquivo ? ' — ' + p.arquivo : ''}: ${pct(p.pct)} no lugar certo`)}</title></circle></g>`).join('')}</svg>`;
   }
 
-  function paint(host, c, pts) {
+  let ver = 'resolvidos', mov = 'Mudou de endereço'; // listas abertas, mantidas quando a página se atualiza
+
+  function paint(host, c, pts, movs) {
     const [tit, txt] = VEREDITO[c.situacao];
     const lado = (nome, r, p) => `<div class="cmp-side"><span>${nome}</span><strong>${pct(p)}</strong><small>${esc(U.fmtDateTime(r.data))}</small><small class="muted">${esc(r.arquivo || '')}</small></div>`;
     host.innerHTML = `
@@ -64,14 +70,17 @@
         <p class="small muted">Últimas ${pts.length} importações com cópia guardada. Quanto mais alto, melhor. Os pontos maiores são os relatórios comparados; passe o mouse para ver a data e o arquivo. A escala não começa em zero, para a diferença ficar visível.</p></section>
       <div class="panel-grid">
         <section class="panel"><h2>Divergências por tipo</h2>${barras(c.indicadores.filter((l) => RF.compare.TIPOS.includes(l.nome)), 'Divergências por tipo')}${tabela('Situação', c.indicadores.filter((l) => !l.neutro))}</section>
+        <section class="panel"><h2>Divergências por galpão</h2>${barras(c.galpoes, 'Divergências por galpão')}${tabela('Galpão', c.galpoes)}</section>
         <section class="panel"><h2>Divergências por rua</h2>${c.ruas.length ? barras(c.ruas, 'Divergências por rua') + tabela('Rua', c.ruas) : '<p class="muted">Nenhuma divergência nos dois relatórios.</p>'}</section>
-        <section class="panel"><h2>Movimento do estoque</h2>${tabela('Informação', c.indicadores.filter((l) => l.neutro))}</section>
+        <section class="panel"><h2>Totais do estoque</h2>${tabela('Informação', c.indicadores.filter((l) => l.neutro))}</section>
       </div>
-      <section class="panel"><h2>O que mudou</h2>
-        <div class="seg cmp-seg" role="group" aria-label="O que mudou"></div><div id="cmp-list"></div></section>`;
+      <section class="panel"><h2>Divergências que mudaram</h2>
+        <div class="seg cmp-seg" role="group" aria-label="Divergências que mudaram"></div><div id="cmp-list"></div></section>
+      <section class="panel"><h2>Mudanças no estoque</h2>
+        <p class="small muted">Produtos que mudaram de endereço, entraram, saíram ou tiveram a quantidade alterada entre os dois horários. Cada produto é conferido por código e lote.</p>
+        <div class="seg cmp-seg cmp-mov" role="group" aria-label="Mudanças no estoque"></div><div id="cmp-movs"></div></section>`;
     const LISTAS = [['resolvidos', '✔ Resolvidas'], ['novos', '⚠ Novas'], ['continuam', 'Continuam']];
     const VAZIO = { resolvidos: 'Nenhuma divergência foi resolvida.', novos: 'Nenhuma divergência nova.', continuam: 'Nenhuma divergência continua.' };
-    let ver = 'resolvidos';
     const seg = host.querySelector('.cmp-seg');
     const lista = () => {
       seg.innerHTML = LISTAS.map(([k, l]) => `<button type="button" class="btn ${k === ver ? 'primary' : 'secondary'}" data-l="${k}" aria-pressed="${k === ver}">${l} (${U.fmtNum(c[k].length)})</button>`).join('');
@@ -82,32 +91,71 @@
     };
     seg.onclick = (e) => { const b = e.target.closest('[data-l]'); if (b) { ver = b.dataset.l; lista(); } };
     lista();
+
+    const segM = host.querySelector('.cmp-mov');
+    const end = (k, label) => ({ key: k, label, width: '6.5rem', render: (r) => (r[k] ? `<button class="link addr" data-open-addr="${esc(r[k])}">${esc(r[k])}</button>` : '—') });
+    const listaMov = () => {
+      const conta = (t) => movs.filter((m) => m.tipo === t).length;
+      if (!conta(mov)) mov = RF.compare.MOVIMENTOS.find(conta) || mov;
+      segM.innerHTML = RF.compare.MOVIMENTOS.map((t) => `<button type="button" class="btn ${t === mov ? 'primary' : 'secondary'}" data-m="${t}" aria-pressed="${t === mov}">${t} (${U.fmtNum(conta(t))})</button>`).join('');
+      RF.ui.table(host.querySelector('#cmp-movs'), {
+        id: 'comparacao-mov', title: `Mudanças no estoque — ${mov}`, rows: movs.filter((m) => m.tipo === mov), sort: 'endereco', seqKey: null, emptyText: 'Nenhuma mudança deste tipo.',
+        columns: [
+          ...(mov === 'Mudou de endereço' ? [end('de', 'De'), end('para', 'Para')] : [end('endereco', 'Endereço')]), C.codigo, C.descricao, C.lote,
+          { key: 'antes', label: 'Antes', type: 'num', width: '6rem' }, { key: 'depois', label: 'Depois', type: 'num', width: '6rem' }, { key: 'dif', label: 'Diferença', type: 'num', width: '6rem' },
+        ],
+      });
+    };
+    segM.onclick = (e) => { const b = e.target.closest('[data-m]'); if (b) { mov = b.dataset.m; listaMov(); } };
+    listaMov();
   }
+
+  /** Importações escolhidas (nº); null = a mais nova e a anterior a ela, acompanhando as atualizações. */
+  const escolha = { ant: null, atu: null };
 
   RF.router.register('comparacao', {
     title: 'Comparação de relatórios',
     render(el) {
-      el.innerHTML = `${RF.layout.heading('Comparação de relatórios', 'Como o estoque estava no relatório anterior e como está no atual.')}<div id="cmp-sel"></div><div id="cmp"><p class="muted">Calculando…</p></div>`;
+      el.innerHTML = `${RF.layout.heading('Comparação de relatórios', 'Escolha o dia e o horário das duas importações para ver se melhorou ou piorou e o que mudou.')}<div id="cmp-sel"></div><div id="cmp"><p class="muted">Calculando…</p></div>`;
       bindAddrLinks(el);
       const host = el.querySelector('#cmp');
       const aviso = (t) => { host.innerHTML = `<p class="alert info">${t}</p>`; };
       RF.store.listImports().then((all) => {
         if (!host.isConnected) return;
         const list = all.filter((x) => Array.isArray(x.snapshot));
-        if (list.length < 2) { aviso('A comparação aparece a partir do segundo relatório importado.'); return; }
-        const opts = (sel) => list.map((x, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(U.fmtDateTime(x.data))}${x.arquivo ? ' — ' + esc(x.arquivo) : ''}${i === 0 ? ' (último)' : ''}</option>`).join('');
+        if (list.length < 2) { aviso('A comparação aparece a partir da segunda importação.'); return; }
+        const quando = (x) => x.atualizadoEm || x.data, dia = (x) => partes(quando(x))[0];
+        const dias = [...new Set(list.map(dia))];
+        // duas importações no mesmo minuto: mostra os segundos
+        const rotulo = (x) => (list.some((y) => y !== x && U.fmtDateTime(quando(y)) === U.fmtDateTime(quando(x))) ? new Date(quando(x)).toLocaleTimeString('pt-BR') : hora(quando(x)));
         const sel = el.querySelector('#cmp-sel');
-        sel.innerHTML = `<div class="filters-bar cmp-filtros"><label class="dt-field"><span>Relatório anterior</span><select data-c="ant">${opts(1)}</select></label><label class="dt-field"><span>Relatório atual</span><select data-c="atu">${opts(0)}</select></label></div>`;
+        const lado = (k, nome) => `<fieldset class="cmp-lado"><legend>${nome}</legend><label class="dt-field"><span>Dia</span><select data-d="${k}"></select></label><label class="dt-field"><span>Horário da importação</span><select data-h="${k}"></select></label></fieldset>`;
+        sel.innerHTML = `<div class="filters-bar cmp-filtros">${lado('ant', 'Relatório anterior')}${lado('atu', 'Relatório atual')}<button type="button" class="btn secondary" data-ult>Comparar os dois últimos</button></div>`;
+        const atual = (k) => list.find((x) => x.id === escolha[k]) || (k === 'atu' ? list[0] : list[1]);
+        const pintar = () => {
+          for (const k of ['ant', 'atu']) {
+            const x = atual(k), D = sel.querySelector(`[data-d=${k}]`), H = sel.querySelector(`[data-h=${k}]`);
+            D.innerHTML = dias.map((d) => `<option${d === dia(x) ? ' selected' : ''}>${esc(d)}</option>`).join('');
+            H.innerHTML = list.filter((y) => dia(y) === dia(x)).map((y) => `<option value="${y.id}"${y === x ? ' selected' : ''}>${esc(rotulo(y))}${y.arquivo ? ' — ' + esc(y.arquivo) : ''}${y === list[0] ? ' (último)' : ''}</option>`).join('');
+          }
+        };
         const run = () => {
-          let a = list[+sel.querySelector('[data-c=ant]').value], b = list[+sel.querySelector('[data-c=atu]').value];
-          if (a === b) { aviso('Escolha dois relatórios diferentes.'); return; }
-          if (a.id > b.id) [a, b] = [b, a]; // o mais antigo é sempre o "anterior"
+          pintar();
+          let a = atual('ant'), b = atual('atu');
+          if (a === b) { aviso('Os dois lados estão no mesmo horário. Escolha horários diferentes para comparar.'); return; }
+          if (list.indexOf(a) < list.indexOf(b)) [a, b] = [b, a]; // o mais antigo é sempre o "anterior"
           const ult = list.slice(0, 10);
           for (const x of [a, b]) if (!ult.includes(x)) ult.push(x);
-          const pts = ult.sort((x, y) => x.id - y.id).map((x) => ({ data: x.data, arquivo: x.arquivo, pct: RF.compare.percentual(RF.store.resumoImport(x)), marca: x === a || x === b }));
-          paint(host, RF.compare.comparar(RF.store.resumoImport(a), RF.store.resumoImport(b)), pts);
+          const pts = ult.sort((x, y) => list.indexOf(y) - list.indexOf(x)).map((x) => ({ data: quando(x), arquivo: x.arquivo, pct: RF.compare.percentual(RF.store.resumoImport(x)), marca: x === a || x === b }));
+          paint(host, RF.compare.comparar(RF.store.resumoImport(a), RF.store.resumoImport(b)), pts, RF.compare.movimentos(a.snapshot, b.snapshot));
         };
-        sel.onchange = run;
+        sel.onchange = (e) => {
+          const { d, h } = e.target.dataset;
+          if (d) escolha[d] = list.find((x) => dia(x) === e.target.value).id; // o horário mais novo do dia
+          else if (h) escolha[h] = +e.target.value;
+          run();
+        };
+        sel.querySelector('[data-ult]').onclick = () => { escolha.ant = escolha.atu = null; run(); };
         run();
       }).catch((e) => { host.innerHTML = `<p class="warn-text">Não foi possível comparar: ${esc(e.message)}</p>`; });
     },

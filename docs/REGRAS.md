@@ -201,3 +201,20 @@ Toda página tem o botão **🖨 Imprimir página**. Ele imprime, ou salva em PD
 - Palete fechado: um volume único. Dois ou mais produtos: caixas empilhadas. Vazio: vão livre com moldura verde (grossa no fixo vazio). ★ endereço fixo e ⚠ alerta. O tamanho da carga é ilustrativo e não representa a quantidade.
 - As medidas e a distância entre as ruas são ilustrativas.
 - Quando os dados se atualizam sozinhos, a vista e a posição da câmera são mantidas. A **impressão** usa sempre o mapa plano.
+
+## Galpões, flowrack, fixo errado e comparação por horário (v9.14.0)
+- **Galpões** (`domain/physical.js`): Galpão 01 = Ruas 01, 02 e lado ímpar da Rua 03. Galpão 02 = lado par da Rua 03 e Ruas 04, 05 e 06. Separa mapas, vazios, ocupação e comparação, e é filtro nas tabelas. Não muda as regras de sugestão nem de distância.
+- **Flowrack** (`domain/flowrack.js`): cada endereço tem um único produto. O primeiro produto visto no endereço fica registrado como o dele (`flowrackDono`). Se já houver mais de um na primeira leitura, vale o do cadastro fixo (coluna END) ou o de maior quantidade. Outro produto com saldo no endereço gera alerta de **prioridade máxima** até sair. A troca só é aceita no computador, com confirmação.
+- **Controlados do flowrack**: os produtos dos endereços que começam com **05** entram na lista de controlados. Um produto colocado errado no 05 não entra.
+- **Produto no fixo errado**: se o produto está no fixo de outro e tem fixo próprio, o sistema mostra o fixo correto, em qualquer sequência.
+- **Pegar palete fechado** (Endereços fixos): fixos vazios cuja origem sugerida é um palete fechado.
+- **Comparação**: cada importação é um horário. Na atualização automática, guarda no máximo um horário a cada 30 minutos; ficam os 24 mais recentes e o último de cada dia. Mudanças no estoque são conferidas por código e lote.
+- **Menu**: Dashboard é sempre o primeiro. A ordem final é fixa: Relatórios, Validades, Comparação de relatórios, Importar relatórios, Histórico de importações e Backup/dados. Páginas novas entram acima.
+- **Coletor**: só Mapa, Produtos, Endereços vazios, Fora do endereço, Sequência irregular, Lotes, Endereços fixos e Controlados (e Nuvem, para a conexão). Barra de baixo: Mapa, Vazios e Fixos. A tela Sugestões saiu; mapa só plano.
+
+## Serviço do portal e Doca (v9.15.0)
+- **Fontes do WMS**: arquivo do Excel (padrão), Ponte WMS e o serviço local do Portal da Logística (`127.0.0.1:4180/estoque`, somente leitura). As três passam pela mesma validação. O serviço do portal é consultado no máximo uma vez por minuto na verificação automática.
+- O serviço não faz parte deste projeto e pode recusar outros sites. O pedido feito pelo celular, que o portal tem, não existe aqui: o coletor recebe o que o computador envia para a nuvem.
+- **Ponte 1.1.0**: além do pulmão, entrega o flowrack e a doca (setor DOCA ou STAGING com endereço que começa com DC).
+- **Doca** (`domain/doca.js`): a sequência provável junta os lotes do pulmão e da doca, por validade; no empate, pelo nome do lote. Destino: mesmo lote em altura permitida; depois vazio, com preferência para o fixo do produto. Sequência 1 vai para as alturas de baixo; as demais, para o vazio mais alto permitido. Cada vazio é sugerido uma vez.
+- Uma fonte que só traz o pulmão não apaga a última doca nem o último flowrack lidos.

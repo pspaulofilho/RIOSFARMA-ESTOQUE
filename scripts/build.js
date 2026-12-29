@@ -76,7 +76,7 @@ function zip(files) {
   return Buffer.concat([...parts, cd, end]);
 }
 
-const EXCLUDE = [/^node_modules\//, /^dist\/.*\.zip$/, /^\.git\//, /^tests\/output\//, /\.xlsx?$/i, /backup.*\.json$/i, /^\.claude\//, /^para-o-gerente\//];
+const EXCLUDE = [/^node_modules\//, /^dist\/.*\.zip$/, /^\.git\//, /^tests\/output\//, /\.xlsx?$/i, /backup.*\.json$/i, /^\.claude\//, /^para-o-gerente\//, /^portal-unificado\//];
 
 function collect(dir, base, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

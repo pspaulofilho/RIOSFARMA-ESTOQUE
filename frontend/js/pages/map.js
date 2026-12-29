@@ -4,7 +4,7 @@
   const RF = (g.RF = g.RF || {});
   const U = RF.util;
   const { esc } = U;
-  const mem = { rua: '01', filtro: 'todos', seq: '1', q: '' };
+  const mem = { galpao: '', rua: '01', filtro: 'todos', seq: '1', q: '' };
 
   const FILTERS = [
     ['todos', 'Todos os endereços'], ['ocupados', 'Ocupados'], ['vazios', 'Vazios'], ['vazios-controlados', 'Vazios de controlados'],
@@ -16,14 +16,14 @@
     title: 'Mapa do pulmão',
     render(el, params) {
       const an = RF.store.analysis();
-      if (params.rua) mem.rua = params.rua;
-      if (params.filtro) { mem.filtro = params.filtro; if (!params.rua) mem.rua = ''; }
+      if (params.rua) { mem.rua = params.rua; mem.galpao = params.galpao || ''; }
+      if (params.filtro) { mem.filtro = params.filtro; if (!params.rua) mem.rua = mem.galpao = ''; }
       if (!an.streets.includes(mem.rua) && mem.rua !== '') mem.rua = an.streets[0] || '';
       el.innerHTML = `
         ${RF.layout.heading('Mapa do pulmão', 'Rua central, posições ímpares à esquerda e pares à direita. Clique em um endereço para ver exatamente o que há nele.')}
-        ${RF.layout.noImportNotice()}
+        ${RF.layout.noImportNotice()}${RF.flowrackUI.aviso(an)}
         <div class="filters-bar" role="search">
-          <label class="dt-field"><span>Rua</span><select id="m-rua"><option value="">Todas</option>${an.streets.map((s) => `<option value="${s}">Rua ${s}</option>`).join('')}</select></label>
+          ${RF.ui.map.localHtml}
           <label class="dt-field"><span>Mostrar</span><select id="m-filtro">${FILTERS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
           <label class="dt-field" id="m-seq-wrap"><span>Sequência</span><select id="m-seq"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="4+">4 ou maior</option><option value="5">5</option><option value="6+">6 ou maior</option><option value="irr">Sequência irregular (5+ baixa)</option></select></label>
           <label class="dt-search"><span class="sr">Destacar produto</span><input id="m-q" type="search" placeholder="Destacar produto (código, produto ou lote)…"></label>
@@ -34,7 +34,6 @@
         ${RF.ui.map.legend()}
         <div id="map"></div>`;
       const $ = (s) => el.querySelector(s);
-      $('#m-rua').value = mem.rua;
       $('#m-filtro').value = mem.filtro;
       $('#m-seq').value = mem.seq;
       $('#m-q').value = mem.q;
@@ -61,10 +60,10 @@
         }[mem.filtro] || (() => true);
         const match = (a) => f(a) && (!q || a.registros.some((r) => Number(r.estoque) > 0 && U.fold(`${r.codigo} ${r.descricao} ${r.lote}`).includes(q)));
         curMatch = mem.filtro === 'todos' && !q ? null : match;
-        const res = RF.ui.map.render($('#map'), an, { streets: mem.rua ? [mem.rua] : an.streets, match: curMatch });
+        const res = RF.ui.map.render($('#map'), an, { streets: mem.rua ? [mem.rua] : an.streets, galpao: mem.galpao, match: curMatch });
         $('.map-count').innerHTML = `${U.fmtNum(res.shown)} endereço(s) físico(s) exibido(s)${mem.filtro !== 'todos' || q ? ` · <strong>${U.fmtNum(res.matched)}</strong> atendem ao filtro (os demais ficam esmaecidos)` : ''}`;
       };
-      $('#m-rua').onchange = (e) => { mem.rua = e.target.value; draw(); };
+      RF.ui.map.ligarLocal(el, mem, draw);
       $('#m-filtro').onchange = (e) => { mem.filtro = e.target.value; draw(); };
       $('#m-seq').onchange = (e) => { mem.seq = e.target.value; draw(); };
       $('#m-q').oninput = U.debounce((e) => { mem.q = e.target.value; draw(); }, 200);
@@ -73,11 +72,11 @@
         const streets = mem.rua ? [mem.rua] : an.streets;
         const filtroTxt = FILTERS.find((f) => f[0] === mem.filtro)[1] + (mem.filtro === 'sequencia' ? ` ${mem.seq}` : '') + (mem.q ? ` · produto “${mem.q}”` : '');
         const pages = [];
-        for (const rua of streets) {
+        for (const { rua, lado, galpao, nome, rotulo } of RF.physical.trechos(streets, mem.galpao)) {
           const tmp = document.createElement('div');
-          const res = RF.ui.map.render(tmp, an, { streets: [rua], match: curMatch, plano: true });
+          const res = RF.ui.map.render(tmp, an, { streets: [rua], galpao: lado ? galpao : '', match: curMatch, plano: true });
           if (!tmp.querySelector('.map-street')) continue;
-          pages.push(`<section class="map-print-page${pages.length ? ' pb' : ''}"><h2 class="print-sub">Rua ${esc(rua)} · ${esc(filtroTxt)}${curMatch ? ` · ${U.fmtNum(res.matched)} destacado(s)` : ''}</h2>${RF.ui.map.legend()}${tmp.innerHTML}</section>`);
+          pages.push(`<section class="map-print-page${pages.length ? ' pb' : ''}"><h2 class="print-sub">${nome} · ${rotulo} · ${esc(filtroTxt)}${curMatch ? ` · ${U.fmtNum(res.matched)} destacado(s)` : ''}</h2>${RF.ui.map.legend()}${tmp.innerHTML}</section>`);
         }
         if (!pages.length) { alert('Nenhuma rua para imprimir com este filtro.'); return; }
         RF.ui.printHtml(mem.rua ? `Mapa do pulmão — Rua ${mem.rua}` : 'Mapa do pulmão — por rua', `<div class="print-page">${pages.join('')}</div>`, { landscape: true });

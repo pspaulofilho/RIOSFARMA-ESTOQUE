@@ -1,4 +1,4 @@
-# RIOSFARMA — Gestão de Estoque e Pulmão (v9.13.0)
+# RIOSFARMA — Gestão de Estoque e Pulmão (v9.15.0)
 
 Sistema local para consultar e organizar o estoque do pulmão: importa relatórios, substitui o estoque pelo mais recente e calcula ocupação, vazios, irregularidades de sequência e altura, endereços fixos, controlados, validades e lotes em vários endereços.
 
@@ -59,4 +59,6 @@ npm run build
 O modo padrão acompanha o arquivo do Excel que já atualiza com o WMS, sem instalar nada (Chrome ou Edge no computador). A Ponte abaixo é opcional.
 
 ## Ponte WMS (opcional)
+No computador da logística que já tem o serviço do Portal da Logística, também dá para usar o mesmo serviço (Importar relatórios → Serviço do Portal da Logística).
+
 A pasta `ponte/` tem a Ponte WMS: um script PowerShell que roda no computador da empresa a mesma consulta somente leitura do relatório do Excel e entrega os dados ao sistema aberto naquele computador, para a atualização automática. Pode ser baixada pelo próprio sistema (Importar relatórios → Ponte WMS). Veja `ponte/LEIA-ME.txt` e `docs/REGRAS.md`.

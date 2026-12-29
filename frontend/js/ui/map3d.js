@@ -13,6 +13,7 @@
   const D = 1.15;        // profundidade da longarina
   const AISLE = 3.2;     // rua (corredor)
   const PITCH = AISLE + 2 * D + 0.5; // distância entre ruas
+  const GAP = 3;         // espaço entre os dois galpões
   const BASE = 0.2;      // topo da primeira longarina
   const FOV = 45 * Math.PI / 180;
 
@@ -57,7 +58,7 @@
     return isNaN(n) ? [0.5, 0.5, 0.5] : [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
   }
   function palette() {
-    const s = getComputedStyle(document.documentElement);
+    const s = getComputedStyle(cur.wrap); // no portal as cores ficam no módulo, não na raiz da página
     const v = (k) => hex(s.getPropertyValue(k));
     const dark = document.documentElement.dataset.theme === 'escuro';
     return {
@@ -224,14 +225,18 @@
   function collect(an, opts) {
     const streets = [];
     let matched = 0, shown = 0;
-    for (const rua of opts.streets || an.streets) {
+    let gap = 0, ant = '';
+    for (const t of P.trechos(opts.streets || an.streets, opts.galpao)) {
+      const { rua, lado, galpao, nome, rotulo, id } = t;
       const st = P.STREETS[+rua];
       if (!st) continue;
-      const cells = an.addresses.filter((a) => a.rua === rua).map((a) => ({ a, pos: +a.endereco.slice(3, 5), h: +a.endereco.slice(6), on: !opts.match || !!opts.match(a) }));
+      const cells = an.addresses.filter((a) => P.noTrecho(t, a.endereco)).map((a) => ({ a, pos: +a.endereco.slice(3, 5), h: +a.endereco.slice(6), on: !opts.match || !!opts.match(a) }));
       const m = cells.filter((c) => c.on).length;
       if (!cells.length || (opts.match && !m)) continue;
       matched += m; shown += cells.length;
-      streets.push({ rua, st, cells, cx: streets.length * PITCH });
+      if (ant && ant !== galpao) gap += GAP; // espaço entre os galpões
+      ant = galpao;
+      streets.push({ rua, lado, galpao, nome, rotulo, id, st, cells, cx: streets.length * PITCH + gap });
     }
     return { streets, matched, shown };
   }
@@ -240,6 +245,10 @@
   const levels = (st) => 7 - st.min;
   const rackH = (st) => BASE + levels(st) * LH;
   const sideLen = (st, odd) => (odd ? (st.impar + 1) / 2 : st.par / 2);
+
+  /** O trecho tem este lado? A Rua 03 tem só um em cada galpão. */
+  const tem = (s, odd) => !s.lado || (s.lado === 'o') === odd;
+  const runLen = (s) => Math.max(tem(s, true) ? sideLen(s.st, true) : 0, tem(s, false) ? sideLen(s.st, false) : 0) * CW;
 
   function build() {
     const { streets, an, opts, state } = cur;
@@ -265,14 +274,23 @@
     const UP = [0, 1, 0];
     const picks = [];
     const lado = state.view === 'o' || state.view === 'e' ? state.view : '';
-    const vis = lado ? streets.filter((s) => s.rua === state.foc) : streets;
-    const maxLen = Math.max(...vis.map((s) => Math.max(sideLen(s.st, true), sideLen(s.st, false)))) * CW;
+    const vis = lado ? streets.filter((s) => s.id === state.foc) : streets;
+    const maxLen = Math.max(...vis.map(runLen));
     const x0 = vis[0].cx - PITCH / 2 - 0.6, x1 = vis[vis.length - 1].cx + PITCH / 2 + 0.6;
     box(solid, (x0 + x1) / 2, -0.06, -maxLen / 2 + 0.6, x1 - x0, 0.1, maxLen + 6, C.floor);
 
+    // nome de cada galpão, no piso e suspenso na entrada
+    if (!lado) for (const n of [...new Set(vis.map((s) => s.galpao))]) {
+      const l = vis.filter((s) => s.galpao === n), a = l[0].cx, b = l[l.length - 1].cx, m = (a + b) / 2, y = Math.max(...l.map((s) => rackH(s.st))) + 2.15;
+      write(l[0].nome.toUpperCase(), [m, 0.02, 2.85], [1, 0, 0], [0, 0, -1], 1.1, b - a + AISLE + 1, C.sign);
+      box(solid, m, y, 0.1, 5.6, 1.05, 0.1, C.beam, C.white, 0.04);
+      write(l[0].nome.toUpperCase(), [m, y, 0.17], [1, 0, 0], UP, 0.95, 5.2, C.ink);
+      write(l[0].nome.toUpperCase(), [m, y, 0.03], [-1, 0, 0], UP, 0.95, 5.2, C.ink);
+    }
+
     for (const s of vis) {
       const { cx, st } = s;
-      const len = Math.max(sideLen(st, true), sideLen(st, false)) * CW;
+      const len = runLen(s);
       const H = rackH(st);
       // rua: piso, faixas amarelas e eixo tracejado
       box(solid, cx, -0.005, -len / 2 + 0.6, AISLE - 0.1, 0.02, len + 4.4, C.aisle);
@@ -289,7 +307,7 @@
       }
 
       for (const odd of [true, false]) {
-        if (lado && (lado === 'o') !== odd) continue;
+        if ((lado && (lado === 'o') !== odd) || !tem(s, odd)) continue;
         const n = odd ? 1 : -1;                       // para onde a frente olha
         const front = cx - n * (AISLE / 2), mid = front - n * D / 2;
         const right = [0, 0, -n];                     // direita de quem olha da rua
@@ -385,7 +403,7 @@
 
   function homeCam() {
     const { streets, state } = cur;
-    const s = streets.find((x) => x.rua === state.foc) || streets[0];
+    const s = streets.find((x) => x.id === state.foc) || streets[0];
     const H = rackH(s.st), as = aspect(), t = Math.tan(FOV / 2);
     if (state.view === 'o' || state.view === 'e') {
       const odd = state.view === 'o';
@@ -629,23 +647,29 @@
   function paintBar() {
     const { wrap, state, streets } = cur;
     for (const b of wrap.querySelectorAll('[data-v]')) { const on = b.dataset.v === state.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+    const s = streets.find((x) => x.id === state.foc) || streets[0];
     for (const b of wrap.querySelectorAll('[data-r]')) { const on = b.dataset.r === state.foc && state.view !== 'geral'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
     const full = wrap.querySelector('[data-c="cheia"]'), on = wrap.classList.contains('cheia');
     full.textContent = on ? '✕' : '⛶';
     full.title = on ? 'Sair da tela cheia (Esc)' : 'Tela cheia';
     full.setAttribute('aria-label', full.title);
-    const s = streets.find((x) => x.rua === state.foc) || streets[0];
     GL.canvas.setAttribute('role', 'img');
-    GL.canvas.setAttribute('aria-label', `Mapa do pulmão em 3D${state.view === 'geral' ? '' : `, Rua ${s.rua}`}. Setas andam, + e − aproximam. Para leitor de tela, use o mapa plano.`);
+    GL.canvas.setAttribute('aria-label', `Mapa do pulmão em 3D${state.view === 'geral' ? '' : `, ${s.nome}, ${s.rotulo}`}. Setas andam, + e − aproximam. Para leitor de tela, use o mapa plano.`);
   }
-  function setView(v, rua) {
+  function setView(v, id) {
     const { state, streets, opts } = cur;
-    if (rua) state.foc = rua;
+    if (id) state.foc = id;
     if (v === 'lado') { // lado com destaque; na dúvida, o último usado
-      const s = streets.find((x) => x.rua === state.foc) || streets[0];
+      const s = streets.find((x) => x.id === state.foc) || streets[0];
       const has = (k) => s.cells.some((c) => c.on && (c.pos % 2 === 1) === (k === 'o'));
       v = opts.match && !has(ladoMemo) && has(ladoMemo === 'o' ? 'e' : 'o') ? (ladoMemo === 'o' ? 'e' : 'o') : ladoMemo;
-    } else if (v === 'o' || v === 'e') ladoMemo = v;
+    } else if (!id && (v === 'o' || v === 'e')) ladoMemo = v;
+    if (v === 'o' || v === 'e') {
+      // Rua 03: o outro lado fica no outro galpão
+      const s = streets.find((x) => x.id === state.foc) || streets[0];
+      const par = s.lado && s.lado !== v && !id && streets.find((x) => x.rua === s.rua && x.lado === v);
+      if (par) state.foc = par.id; else if (s.lado) v = s.lado;
+    }
     state.view = v;
     build();
     paintBar();
@@ -659,16 +683,16 @@
       return { matched: 0, shown: 0 };
     }
     const mob = RF.layout.isMobile();
-    const sig = data.streets.map((s) => s.rua).join() + (mob ? 'm' : '');
+    const sig = data.streets.map((s) => s.id).join() + (mob ? 'm' : '');
     const state = memo[id] || (memo[id] = { view: mob ? 'lado' : 'geral' });
     const same = state.sig === sig && state.cam;
     state.sig = sig;
     if (!RF.router.auto) state.cheia = false; // a tela cheia só continua quando a própria página se atualiza sozinha
-    if (!data.streets.some((s) => s.rua === state.foc)) state.foc = data.streets[0].rua;
+    if (!data.streets.some((s) => s.id === state.foc)) state.foc = data.streets[0].id;
     host.innerHTML = `<div class="m3${state.cheia ? ' cheia' : ''}">
       <div class="m3-bar" role="group" aria-label="Vista do mapa 3D">
         <div class="m3-seg">${VIEWS.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>
-        ${data.streets.length > 1 ? `<div class="m3-seg" role="group" aria-label="Rua">${data.streets.map((s) => `<button type="button" data-r="${s.rua}" title="Ir para a Rua ${s.rua}">Rua ${s.rua}</button>`).join('')}</div>` : ''}
+        ${data.streets.length > 1 ? `<div class="m3-seg" role="group" aria-label="Galpão e rua">${data.streets.map((s, i) => `${i && data.streets[i - 1].galpao !== s.galpao || !i ? `<span class="m3-gal">${s.nome}</span>` : ''}<button type="button" data-r="${s.id}" title="Ir para a ${s.rotulo}">${s.rotulo}</button>`).join('')}</div>` : ''}
       </div>
       <div class="m3-area"></div>
       <div class="m3-ctl" role="group" aria-label="Mover e aproximar">

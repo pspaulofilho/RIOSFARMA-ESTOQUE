@@ -1,8 +1,9 @@
-/* RIOSFARMA — Atualização automática com os dados do WMS (somente no computador). Duas fontes:
+/* RIOSFARMA — Atualização automática com os dados do WMS (somente no computador). Três fontes:
  *  - "arquivo" (padrão): acompanha o arquivo do Excel que já atualiza com o WMS. Não instala nada: o navegador
  *    pede permissão de leitura uma vez, e cada vez que o Excel salva o arquivo os dados entram no sistema.
  *  - "ponte": pede os dados à Ponte WMS instalada neste computador (http://127.0.0.1:8765), que roda a mesma
  *    consulta somente leitura do relatório do Excel.
+ *  - "portal": usa o mesmo serviço do Portal da Logística (http://127.0.0.1:4180/estoque), para o computador que já o tem.
  * Os dados passam pela mesma validação da importação manual.
  * Só aplica quando algo mudou: a primeira mudança do dia vira relatório novo no histórico; as seguintes
  * atualizam o relatório do dia (as marcas de Feito e Ignorar continuam valendo). */
@@ -12,6 +13,9 @@
   const U = RF.util;
   const KEY = 'rf_wms';
   const PADRAO = { ativo: false, intervalo: 10, porta: 8765, fonte: 'arquivo', arquivoSig: '' };
+  const URL_PORTAL = 'http://127.0.0.1:4180/estoque';
+  const SEM_PORTAL = 'O serviço de WMS do portal não respondeu a este sistema. Ele precisa estar ligado neste computador, aceitar o endereço deste site, e o navegador precisa permitir o acesso à rede local. Se continuar assim, use a “Ponte WMS” ou o “Arquivo do Excel”.';
+  const FONTES = ['arquivo', 'ponte', 'portal'];
   const INTERVALOS = [10, 30, 60, 300];
 
   function config() {
@@ -26,18 +30,18 @@
     for (const fn of listeners) try { fn(status); } catch (e) { console.error(e); }
   }
 
-  async function pedir(caminho, limiteMs) {
+  async function pedir(caminho, limiteMs, semResposta) {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const t = setTimeout(() => ctl && ctl.abort(), limiteMs);
     try {
-      const r = await g.fetch(`http://127.0.0.1:${config().porta}${caminho}`, { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+      const r = await g.fetch(/^http/.test(caminho) ? caminho : `http://127.0.0.1:${config().porta}${caminho}`, { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
       let b = null;
       try { b = await r.json(); } catch (_) {}
-      if (!r.ok) throw new Error((b && b.erro) || `Erro ${r.status} na ponte.`);
+      if (!r.ok) throw new Error((b && b.erro) || `Erro ${r.status} no serviço do WMS.`);
       return b;
     } catch (e) {
-      if (e && e.name === 'AbortError') throw new Error('A ponte demorou demais para responder.');
-      if (e instanceof TypeError) throw new Error('O programa “Ponte WMS” não respondeu. Isso não quer dizer que falta o WMS: a Ponte é um programa à parte, que precisa ser instalado neste computador (botão “Baixar pasta”). Para não instalar nada, escolha “Arquivo do Excel”.');
+      if (e && e.name === 'AbortError') throw new Error('O WMS demorou demais para responder. O sistema tenta de novo em seguida.');
+      if (e instanceof TypeError) throw new Error(semResposta || 'O programa “Ponte WMS” não respondeu. Isso não quer dizer que falta o WMS: a Ponte é um programa à parte, que precisa ser instalado neste computador (botão “Baixar pasta”). Para não instalar nada, escolha “Arquivo do Excel”.');
       throw e;
     } finally {
       clearTimeout(t);
@@ -46,7 +50,7 @@
 
   /** Converte a resposta da ponte (colunas + linhas) em registros. */
   function paraRegistros(d) {
-    if (!d || !Array.isArray(d.colunas) || !Array.isArray(d.linhas)) throw new Error('Resposta da ponte em formato inesperado.');
+    if (!d || !Array.isArray(d.colunas) || !Array.isArray(d.linhas)) throw new Error('Resposta do WMS em formato inesperado.');
     const raw = [d.colunas, ...d.linhas];
     return validar([{ name: 'WMS', raw, text: raw.map((r) => r.map((v) => U.cellText(v))) }], 'A consulta do WMS');
   }
@@ -131,7 +135,7 @@
   }
 
   async function lerPonte() {
-    const d = await pedir('/dados', 150000);
+    const d = config().fonte === 'portal' ? await pedir(URL_PORTAL, 90000, SEM_PORTAL) : await pedir('/dados', 150000);
     return { v: paraRegistros(d), info: { arquivo: '', salvoEm: null }, ms: Number(d.ms) || 0, total: Number(d.total) || 0 };
   }
 
@@ -141,19 +145,21 @@
     if (rodando) return rodando;
     const gesto = !!(opts && opts.gesto);
     rodando = (async () => {
-      if (config().fonte === 'ponte' || gesto) set({ estado: 'lendo' });
+      if (config().fonte !== 'arquivo' || gesto) set({ estado: 'lendo' });
       try {
-        const lido = config().fonte === 'ponte' ? await lerPonte() : await lerArquivo(gesto);
+        const lido = config().fonte !== 'arquivo' ? await lerPonte() : await lerArquivo(gesto);
         if (lido.igual) {
           set({ estado: 'ok', msg: '', ultimaLeitura: new Date().toISOString(), ...lido.info });
           return { mudou: false, novo: false, registros: RF.store.state.stock.length, erros: 0 };
         }
         const v = lido.v;
-        const mudou = assinatura(v.records) !== assinatura(RF.store.state.stock);
+        const flow = RF.store.state.flowrack;
+        const mudou = assinatura(v.records) !== assinatura(RF.store.state.stock) || (v.flowrack.length > 0 && assinatura(v.flowrack) !== assinatura(flow && flow.stock))
+          || (!!v.doca && (!RF.store.state.doca || assinatura(v.doca) !== assinatura(RF.store.state.doca.stock)));
         let novo = false;
         if (mudou) {
           novo = await RF.store.applyWms({
-            records: v.records, descartadas: v.errors, usuario: (RF.auth && RF.auth.current && RF.auth.current()) || '',
+            records: v.records, flowrack: v.flowrack, doca: v.doca, descartadas: v.errors, usuario: (RF.auth && RF.auth.current && RF.auth.current()) || '',
             ...(lido.nome ? { arquivo: lido.nome, modelo: 'Arquivo do Excel — atualização automática' } : {}),
             ignorados: { ...v.ignored, rua07: v.rua07, alturaInexistente: v.alturaInexistente.length, semSequencia: v.hasSeq ? 0 : v.semSequencia },
           });
@@ -184,7 +190,9 @@
   function agendar() {
     clearTimeout(timer);
     if (!ligado()) return;
-    const seg = status.estado === 'erro' && config().fonte === 'ponte' ? Math.max(30, config().intervalo) : Math.max(5, config().intervalo);
+    const f = config().fonte;
+    const minimo = f === 'portal' ? 60 : f === 'ponte' && status.estado === 'erro' ? 30 : 5; // o serviço do portal consulta o WMS a cada pedido
+    const seg = Math.max(minimo, config().intervalo);
     timer = setTimeout(async () => { try { await atualizar(); } catch (_) {} agendar(); }, seg * 1000);
   }
   function start() {
@@ -222,7 +230,7 @@
 
   /** Troca a fonte dos dados: 'arquivo' ou 'ponte'. */
   function usarFonte(f) {
-    salvar({ fonte: f === 'ponte' ? 'ponte' : 'arquivo' });
+    salvar({ fonte: FONTES.includes(f) ? f : 'arquivo' });
     set({ msg: '', ultimaLeitura: null, registros: 0, erros: 0, ms: 0, salvoEm: null });
     start();
   }

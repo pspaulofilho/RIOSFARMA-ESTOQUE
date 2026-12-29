@@ -144,3 +144,12 @@ Execução de 10/12/2026, v8.9.1. Todos os testes usaram **bancos isolados**: In
 - Teste 35: ZIP da Ponte íntegro (CRC), igual à pasta `ponte/`, com o endereço do site; recusado no arquivo local.
 - Ciclo completo em pasta isolada, com conexão ODBC fictícia: ZIP extraído pelo Windows, instalador com o relatório aberto por outro programa, Ponte iniciada e página vinculada sozinha (160 registros). Com o relatório real, sem WMS nesta máquina, o instalador explica a falha e não instala.
 - Não testado: a conexão real com o WMS, a conexão de 32 bits e a janela "Salvar" do Chrome (simulada).
+
+## v9.14.0
+- Testes 36 a 40: galpões, flowrack (dono, alerta, controlados do 05), fixo errado, mudanças entre horários e ordem do menu. O teste 32 passou a conferir os horários guardados no dia.
+- Navegador, com o relatório real num servidor local de teste: 2.494 endereços do flowrack, 217 do 05; todas as telas do computador e do coletor sem erro.
+- Não testado: o WMS real.
+
+## v9.15.0
+- Testes 41 e 42: serviço do portal (simulado) e Doca. Ponte 1.1.0 testada com banco simulado. Navegador: conexão e aba Doca no computador e no coletor.
+- Não testado: o serviço e o WMS reais.

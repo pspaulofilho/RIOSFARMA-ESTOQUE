@@ -12,7 +12,7 @@
   const TABLE = 'riosfarma_dados';
   const TABLE_FEITOS = 'riosfarma_feitos';
   const ROW = 'principal';
-  const SYNC_KEYS = ['stock', 'fixed', 'positions', 'blocked', 'controlledCodes', 'lastImport', 'sugMarks'];
+  const SYNC_KEYS = ['stock', 'fixed', 'positions', 'blocked', 'controlledCodes', 'lastImport', 'sugMarks', 'flowrack', 'flowrackDono', 'doca'];
 
   const listeners = new Set();
   const status = { estado: 'desligado', msg: '', ultimaEnvio: null, ultimaLeitura: null, dadosDe: null };
@@ -167,7 +167,7 @@
   /* Envio automático no computador: alguns segundos depois de cada alteração dos dados sincronizados. */
   let timer = null, lastSig = null, ultimoEnvio = 0;
   const MIN_ENTRE_ENVIOS = 60000; // atualização automática do WMS: no máximo um envio por minuto
-  const sig = () => { const st = RF.store.state; return [st.lastImport && st.lastImport.data, st.lastImport && st.lastImport.atualizadoEm, JSON.stringify(st.fixed).length, JSON.stringify(st.controlledCodes).length, JSON.stringify(st.sugMarks || {}).length, (st.positions || []).length, st.stock.length].join('|'); };
+  const sig = () => { const st = RF.store.state; return [st.lastImport && st.lastImport.data, st.lastImport && st.lastImport.atualizadoEm, JSON.stringify(st.fixed).length, JSON.stringify(st.controlledCodes).length, JSON.stringify(st.sugMarks || {}).length, (st.positions || []).length, st.stock.length, st.flowrack && st.flowrack.data, st.doca && st.doca.data, JSON.stringify(st.flowrackDono || {}).length].join('|'); };
   function watch() {
     lastSig = sig();
     RF.store.onChange(() => {

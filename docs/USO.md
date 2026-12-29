@@ -22,9 +22,9 @@
 | Validades | Vencidos e a vencer em até 14 meses. |
 | Importar relatórios | Estoque e cadastro fixo, sempre com revisão antes de aplicar. |
 | Histórico de importações | Data, arquivo, usuário e quantidade. Permite ver as linhas desconsideradas e restaurar um estoque anterior. |
-| Comparação de relatórios | Mostra se o estoque melhorou ou piorou entre dois relatórios: percentual no lugar certo, divergências por tipo e por rua, resolvidas e novas, com gráficos. Só no computador. |
+| Comparação de relatórios | Escolha o **dia** e o **horário** de cada importação. Mostra se o estoque melhorou ou piorou, as divergências por tipo, galpão e rua, as resolvidas e as novas, e as mudanças no estoque: o que mudou de endereço, entrou, saiu ou teve a quantidade alterada. Só no computador. |
 | Relatórios | Exportação em CSV e impressão/PDF de cada consulta, com os filtros aplicados. |
-| Configurações | Tema (Claro vivo ou Escuro), backup completo, restauração e informações do armazenamento. |
+| Backup, dados e configurações | Tema (Claro vivo ou Escuro), backup completo, restauração e informações do armazenamento. |
 | Minha conta | Trocar a própria senha e sair. |
 
 ## Clique em um endereço
@@ -54,7 +54,7 @@ Em qualquer mapa ou tabela, clicar em um endereço abre **exatamente o conteúdo
 - Sem coluna de sequência, a revisão pede para complementar a sequência na grade ou confirmar a aplicação sem ela.
 
 ## Backup e transferência
-*Configurações → Baixar backup completo* gera um arquivo JSON com tudo, inclusive o histórico e os hashes das senhas. Em outro computador ou navegador, use *Restaurar backup*. O arquivo é validado, um resumo aparece antes, e a restauração substitui todos os dados daquele navegador. Backups do sistema anterior também são aceitos.
+*Backup, dados e configurações → Baixar backup completo* gera um arquivo JSON com tudo, inclusive o histórico e os hashes das senhas. Em outro computador ou navegador, use *Restaurar backup*. O arquivo é validado, um resumo aparece antes, e a restauração substitui todos os dados daquele navegador. Backups do sistema anterior também são aceitos.
 
 ## Imprimir
 Toda página tem o botão **🖨 Imprimir página**, no canto superior direito. Ele imprime, ou salva em PDF, o que a página mostra: indicadores, mapas, cartões e **todas as linhas** das tabelas com os filtros aplicados, sem paginação. Cada tabela tem também o botão **🖨 Imprimir**, só para ela. A janela de um endereço também tem o botão Imprimir.
@@ -82,7 +82,8 @@ O coletor tem usuário e senha próprios e mostra só as telas de consulta. Os d
 - **Posição inteira**: digite, por exemplo, `01.01` para ver todas as alturas, de cima para baixo.
 - **◀ ▶ ▲ ▼** na janela do endereço: passam para a posição ou a altura vizinha. Deslizar o dedo para os lados também funciona.
 - **Mapa**: mostra um lado da rua por vez.
-- **Sugestões**: endereços que precisam de atenção, por rua; endereço fixo mostra de onde pegar e para onde levar, com filtros (Endereço fixo, Altura irregular, Palete fechado e Controlado) e o botão **✔ Feito**. Marcar como feito não altera o estoque nem o mapa, que só mudam com o próximo relatório.
+- **Endereços fixos**: mostra de onde pegar o produto de cada fixo vazio, com o filtro **▣ palete fechado** e o botão **✔ Feito**. Marcar como feito não altera o estoque nem o mapa, que só mudam com a próxima atualização.
+- O mapa do coletor é sempre o plano, separado por galpão.
 
 A página **Nuvem** guarda os dados de conexão do computador e do coletor.
 
@@ -100,8 +101,18 @@ A página **Nuvem** guarda os dados de conexão do computador e do coletor.
 Deixe o sistema aberto numa aba. Minimizado, o navegador pode espaçar as leituras para cerca de uma por minuto. Para remover: **Desinstalar ponte.cmd**.
 
 ## Mapa em 3D
-- **Visão geral**, **Dentro da rua**, **Lado ímpar** e **Lado par** mudam a vista. Com várias ruas, os botões **Rua 01 a 06** levam até cada uma.
+- **Visão geral**, **Dentro da rua**, **Lado ímpar** e **Lado par** mudam a vista. Com várias ruas, os botões de cada galpão levam até cada rua.
 - **Computador**: clique no endereço para abrir. Arraste para girar (nos lados ímpar e par, para andar); o botão direito faz o contrário. A roda do mouse aproxima depois de clicar no mapa. Teclado: setas, `+`, `−` e Home.
-- **Coletor**: toque para abrir, arraste para andar, dois dedos para aproximar. Tocar na placa com o número da posição abre a posição inteira.
+- Só no computador. O coletor usa o mapa plano.
 - **‹ ›** andam pela longarina, **⟲** volta ao início e **⛶** abre em tela cheia (Esc sai).
 - **Plano** mostra o mapa anterior, em quadrados.
+
+## Atualização pelo serviço do Portal da Logística (computador da logística)
+1. No computador em que o botão **Atualizar do WMS** do portal funciona, abra o sistema e vá em **Importar relatórios**.
+2. Escolha **🌐 Serviço do Portal da Logística** e clique em **🔗 Conectar**. Se o navegador pedir acesso à rede local, permita.
+3. O pulmão, o flowrack e a doca passam a entrar sozinhos, no máximo uma vez por minuto. O coletor recebe pela nuvem.
+
+Se não conectar, o serviço pode estar desligado ou aceitar só o endereço do portal. Nesse caso, use a **Ponte WMS** ou o **Arquivo do Excel**. Quem já instalou a Ponte precisa baixar a pasta e instalar de novo para receber o flowrack e a doca.
+
+## Doca
+A aba **📥 Doca** (computador e coletor) mostra as docas com produto e onde guardar cada um: primeiro junto do mesmo lote, depois num endereço vazio compatível.

@@ -131,6 +131,8 @@
     for (const v of fixedByCode.values()) v.sort();
     const fixedOf = (code) => fixedByCode.get(String(code)) || [];
     const isOwnFixed = (r) => !!fixed[r.endereco] && String(fixed[r.endereco].codigo) === String(r.codigo);
+    /** Produto no endereço fixo de outro, tendo fixo próprio: devolve os fixos corretos dele (senão, lista vazia). */
+    const fixoCerto = (r) => (fixed[r.endereco] && P.isOperational(r.endereco) && !isOwnFixed(r) ? fixedOf(r.codigo) : []);
 
     // ---------- Palete fechado: endereço com um único produto com saldo ----------
     const isClosedAddr = (addr) => { const e = byAddr.get(addr); return !!e && e.produtos.size === 1; };
@@ -261,7 +263,8 @@
     for (const f of fixedWrong) {
       for (const r of byAddr.get(f.endereco).registros) {
         if (!isPositive(r) || String(r.codigo) === f.codigo) continue;
-        outOfPlace.push({ tipo: 'Produto incorreto no fixo', ...pick(r), detalhe: `Esperado ${f.codigo}${f.descricao ? ' — ' + f.descricao : ''}${f.esperadoPresente ? ' (também presente)' : ' (ausente)'}` });
+        const certos = fixoCerto(r);
+        outOfPlace.push({ tipo: 'Produto incorreto no fixo', ...pick(r), fixosCorretos: certos, detalhe: `${certos.length ? `Endereço fixo errado: o fixo correto deste produto é ${certos.join(', ')}. ` : ''}Esperado ${f.codigo}${f.descricao ? ' — ' + f.descricao : ''}${f.esperadoPresente ? ' (também presente)' : ' (ausente)'}` });
       }
     }
     for (const r of controlledOutside) outOfPlace.push({ tipo: 'Controlado fora da área', ...pick(r), detalhe: 'Área permitida: Rua 03, alturas 02–06' });
@@ -341,14 +344,21 @@
       else if (x.status === 'vazio') s.vazios++;
     }
 
+    // Ocupação por trecho de rua, separada por galpão
+    const byTrecho = P.trechos().map((t) => {
+      const l = addresses.filter((x) => P.noTrecho(t, x.endereco));
+      return { ...t, total: l.length, ocupados: l.filter((x) => x.status === 'ocupado').length, vazios: l.filter((x) => x.status === 'vazio').length };
+    });
+
     const result = {
       today: todayIso, validityLimit: limit, hasImport,
       records: op, recordsPositive: opPositive, rua07, outsideMap,
-      addresses, addrIndex, byStreet: Object.values(byStreet).sort((a, b) => (a.rua < b.rua ? -1 : 1)),
+      addresses, addrIndex, byStreet: Object.values(byStreet).sort((a, b) => (a.rua < b.rua ? -1 : 1)), byTrecho,
       streets: [...new Set(addresses.map((x) => x.rua))].sort(),
       empties, emptyCounts,
       seqIrregular, fixedStatus, fixedEmpty, fixedWrong, fixedWithoutCorrect, fixedInvalid, controlledOutside, outOfPlace,
-      validity, semValidade, multiLots, units, occupied, seq1High, closedIrregular, isClosedPallet, isClosedAddr, seqByHeight, seq1Locations, productLocations, fixedOf,
+      validity, semValidade, multiLots, units, occupied, seq1High, closedIrregular, isClosedPallet, isClosedAddr, seqByHeight, seq1Locations, productLocations, fixedOf, fixoCerto,
+      flowTrocados: RF.flowrack && state.flowrack ? RF.flowrack.trocados(state.flowrack.stock, state.flowrackDono) : [],
       isControlledProduct: isCtrl,
       isControlledCode: (c) => ctrlCodes.has(String(c)),
       isSeqIrregular: (r) => isSeqIrregular(r, isCtrl(r)),

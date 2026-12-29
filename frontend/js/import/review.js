@@ -305,7 +305,7 @@
       btn.disabled = true; btn.textContent = 'Aplicando…';
       try {
         await RF.store.applyImport({
-          records: r.records, arquivo: ctx.file.name, usuario: RF.auth.current(), modelo,
+          records: r.records, flowrack: r.flowrack, doca: r.doca, arquivo: ctx.file.name, usuario: RF.auth.current(), modelo,
           descartadas: r.errors, ignorados: { ...r.ignored, rua07: r.rua07, alturaInexistente: r.alturaInexistente.length, semSequencia: r.hasSeq ? 0 : r.semSequencia },
         });
         RF.ui.toast(`Relatório aplicado: ${U.fmtNum(r.records.length)} registros.`);

@@ -34,6 +34,9 @@ RIOSFARMA-ESTOQUE/
 | Regras físicas | `domain/physical.js` |
 | Análise do estoque (vazios, irregularidades, fixos, controlados, validades, lotes) | `domain/analysis.js` |
 | Sugestões | `domain/suggestions.js` |
+| Flowrack: dono de cada endereço, trocas e controlados do 05 | `domain/flowrack.js`, `pages/flowrack-alerta.js` |
+| Doca | `domain/doca.js`, `pages/doca.js` |
+| Comparação de relatórios | `domain/compare.js`, `pages/compare.js` |
 | Leitores e revisão de arquivos | `import/readers.js`, `import/mapping.js`, `import/validate.js`, `import/review.js` |
 | Dashboard | `pages/dashboard.js` |
 | Mapas | `ui/map.js` (componente), `pages/map.js` |

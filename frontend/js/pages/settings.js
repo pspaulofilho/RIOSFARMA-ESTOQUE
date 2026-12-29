@@ -40,11 +40,11 @@
 
   /* ---------------- Configurações ---------------- */
   RF.router.register('configuracoes', {
-    title: 'Configurações',
+    title: 'Backup, dados e configurações',
     render(el) {
       const st = RF.store.state;
       el.innerHTML = `
-        ${RF.layout.heading('Configurações', 'Aparência, backup completo e restauração.')}
+        ${RF.layout.heading('Backup, dados e configurações', 'Aparência, backup completo e restauração.')}
         <section class="panel">
           <h2>Aparência</h2>
           <label class="dt-field"><span>Tema</span><select id="set-theme">${Object.entries(RF.theme.THEMES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>

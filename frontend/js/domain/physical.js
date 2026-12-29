@@ -8,6 +8,7 @@
  *   Rua 05: 05.01.01 a 05.39.01 · 05.02.01 a 05.40.01 — começa na altura 01
  *   Rua 06: 06.01.01 a 06.39.01 · 06.02.01 a 06.40.01 — começa na altura 01
  * Rua 07: fora das consultas operacionais.
+ * Galpão 01: Ruas 01, 02 e lado ímpar da Rua 03 · Galpão 02: lado par da Rua 03 e Ruas 04, 05 e 06.
  * Posições que começam na altura 04 (somente 04, 05 e 06 existem).
  * Área de controlados: Rua 03, lados ímpar e par, alturas 02–06 (respeitando as exceções físicas). */
 (function (g) {
@@ -37,6 +38,12 @@
     5: [21, 22, 23, 24],
     6: [21, 23],
   };
+
+  /** Ruas de cada galpão: [rua, lado] — 'o' = só o lado ímpar, 'e' = só o par, '' = os dois. */
+  const GALPOES = [
+    { galpao: '1', nome: 'Galpão 01', ruas: [['01', ''], ['02', ''], ['03', 'o']] },
+    { galpao: '2', nome: 'Galpão 02', ruas: [['03', 'e'], ['04', ''], ['05', ''], ['06', '']] },
+  ];
 
   const CONTROLLED_STREET = 3;
   const CONTROLLED_MIN_HEIGHT = 2;
@@ -137,6 +144,29 @@
     return out;
   }
 
+  /** Galpão do endereço: '1', '2' ou '' (fora do mapa). */
+  function galpaoOf(addr) {
+    const p = parse(addr);
+    if (!p || !positionExists(p.rua, p.pos)) return '';
+    return p.rua < 3 || (p.rua === 3 && p.pos % 2 === 1) ? '1' : '2';
+  }
+  const galpaoNome = (n) => (GALPOES.find((x) => x.galpao === n) || { nome: '' }).nome;
+
+  /** Trechos de rua em ordem de galpão: a Rua 03 aparece uma vez em cada um, só com o lado dela. */
+  function trechos(ruas, galpao) {
+    const out = [];
+    for (const x of GALPOES) {
+      if (galpao && x.galpao !== galpao) continue;
+      for (const [rua, lado] of x.ruas) {
+        if (ruas && !ruas.includes(rua)) continue;
+        out.push({ galpao: x.galpao, nome: x.nome, rua, lado, id: rua + lado, rotulo: `Rua ${rua}${lado === 'o' ? ' (ímpar)' : lado === 'e' ? ' (par)' : ''}` });
+      }
+    }
+    return out;
+  }
+  /** O endereço faz parte do trecho? */
+  const noTrecho = (t, addr) => addr.slice(0, 2) === t.rua && (!t.lado || (+addr.slice(3, 5) % 2 === 1) === (t.lado === 'o'));
+
   /** Lista todos os endereços operacionais a partir das posições conhecidas ("RR.PP"). */
   function expandPositions(positions) {
     const out = [];
@@ -160,6 +190,6 @@
     UPPER_ONLY, STREETS, EXCLUDED_STREETS, CONTROLLED_STREET, CONTROLLED_MIN_HEIGHT, MAX_HEIGHT,
     normalizeAddr, parse, isWellFormed, minHeight, heightExists, isOperational, isControlledArea,
     isExcludedStreet, heightsFor, classify, specialPositions, expandPositions, ruaOf, isOdd,
-    positionExists, allPositions, allAddresses,
+    positionExists, allPositions, allAddresses, GALPOES, galpaoOf, galpaoNome, trechos, noTrecho,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
